@@ -299,7 +299,7 @@ const base={hy:.8,hz:-.55,hU:0,sU:0,cU:0,nU:0,dU:0,hY:0,sY:0,cY:0,nY:0,dY:0,rl:0
 const P=(o)=>({...base,...o});
 const poses={
  stand:P({nU:-17,dU:13,hy:.835,hlz:-.75,hrz:-.75,flz:.41,frz:.41,flx:.08,frx:-.08,hlx:.105,hrx:-.105,tU:46,tC:3,tH:26}),
- walk:P({hy:.79,hU:-1,cU:-3,nU:-29,dU:15,flz:.49,frz:.49,hlz:-.5,hrz:-.5,tU:66,tC:1.6,tH:26}),
+ walk:P({hy:.86,hU:-4,sU:-3,cU:-2,nU:-27,dU:15,flz:.47,frz:.47,hlz:-.65,hrz:-.65,tU:66,tC:1.6,tH:26}),
  alert:P({nU:8,tU:62,tC:3}),
  sit:P({hy:.29,hz:-.4,hU:58,sU:40,cU:18,nU:10,dU:0,kn:.45,flz:.41,frz:.415,flx:.052,frx:-.052,hlx:.185,hrx:-.185,hlz:.0,hrz:.0,m:1,tU:-9,tC:1.5,tY:-25,tW:-22}),
  lavabo:P({hy:.3,hz:-.36,hU:13,sU:15,cU:8,nU:0,dU:-15,hY:5,cY:-6,nY:-9,dY:-9,dR:7,flx:.15,fly:.22,flz:.87,frx:-.2,fry:.18,frz:.85,dr:1,hlx:.21,hrx:-.21,hlz:-.2,hrz:-.2,m:1,kn:1,tU:-6,tC:1.2,tY:-50,tW:-34,lid:.78}),
@@ -414,7 +414,9 @@ function applyPose(t,dt){
  {const sit_=S.pose=='sit'||S.pose=='groom'||S.pose.startsWith('lech');if(sit_&&!S.wasSit)S.tExt=Math.random()<.65?1:0;S.wasSit=sit_;S.tx=(S.tx||0)+((sit_&&S.tExt?1:0)-(S.tx||0))*(1-Math.exp(-dt*3));c.tY=lerp(c.tY,22+6*Math.sin(t*.31),S.tx);c.tW=lerp(c.tW,4+2.5*Math.sin(t*.47),S.tx)}
  // marche de funambule : les pattes viennent se poser presque sur une seule ligne
  const nar=g*(1-rn)*smoothstep(S.v,.2,.7);c.flx=lerp(c.flx,.022,nar);c.frx=lerp(c.frx,-.022,nar);c.hlx=lerp(c.hlx,.05,nar);c.hrx=lerp(c.hrx,-.05,nar);
- const bob=g*((.013+.02*Math.max(0,tr_))*Math.cos(ph*4*Math.PI)*(1-rn)+rn*.06*Math.sin(ph*4*Math.PI-.6)),sway=g*Math.sin(ph*2*Math.PI);
+ // au pas, la croupe est au plus haut quand la patte arrière passe sous elle, et l'avant monte quand elle descend ; au trot, tout le corps rebondit ensemble
+ const pas_=g*(1-Math.min(1,S.ga||0)),bp_=pas_*Math.cos((ph-.33)*4*Math.PI),bt_=g*(.013+.02*Math.max(0,tr_))*Math.cos(ph*4*Math.PI)*(1-rn)*Math.min(1,S.ga||0)+g*rn*.06*Math.sin(ph*4*Math.PI-.6),bob=bt_+.013*bp_,bobA=bt_-.01*bp_,sway=g*Math.sin(ph*2*Math.PI),
+  hanche=lerp(sway,-g*Math.cos((ph-.08)*2*Math.PI),1-Math.min(1,S.ga||0)); // la hanche avance avec sa patte
  const bend=clamp(S.turn*(S.v>1.7?8:13),-30,30),up0_=c.hy>.44&&c.rl<20;
  // inertie : il se penche dans les virages, pique au freinage, se cabre à l'accélération
  {const lean=ress(CO.r,clamp(-S.turn*S.v*2.6,-15,15),2.5,.42,dt),ac=ress(CO.a,clamp(S.ac||0,-9,9),2.7,.38,dt),pl=clamp(ress(CO.t,0,2.5,.36,dt),-15,9);if(up0_){c.hy-=.42*Math.sin(pl*D);c.hU+=pl;c.sU+=pl;c.cU+=pl;c.nU-=pl*.35}c.rl+=lean;c.hz+=ac*.007;c.cU+=clamp(ac*.8,-8,5);c.sU+=clamp(ac*.5,-5,4);c.hU+=clamp(ac*.45,-4,4);c.nU-=clamp(ac*.8,-8,5);c.sY+=(S.slip||0)*14}
@@ -434,13 +436,13 @@ function applyPose(t,dt){
  {const F=k=>FT[k]?.pg||0,on=S.on&&!S.air&&!S.flow&&!S.tp?1:0,av=(F('fL')+F('fR'))/2,ar=(F('hL')+F('hR'))/2,ga_=(F('fL')+F('hL'))/2,dr_=(F('fR')+F('hR'))/2,K_=1-Math.exp(-dt*12),Z=S.ap_||(S.ap_={y:0,a:0,r:0});
   Z.y+=(on*(av+ar)/2*.85-Z.y)*K_;Z.a+=(on*clamp(Math.atan2(av-ar,.84),-.3,.3)-Z.a)*K_;Z.r+=(on*clamp(Math.atan2(ga_-dr_,.34),-.12,.12)*.7-Z.r)*K_;
   if(up0_){c.hy+=Z.y;const g_=Z.a/D;c.hy-=.42*Math.sin(Z.a)*.6;c.hU+=g_*.8;c.sU+=g_*.8;c.cU+=g_*.7;c.nU+=g_*.3;c.rl-=Z.r/D}}
- chain('hips',V(c.hx+sway*.014,c.hy+bob+S.sq*.9,c.hz),qe(c.hU+g*(1-rn)*1.6*Math.sin(ph*4*Math.PI)+rn*(15*flex-1),c.hY-bend*.5+sway*(1-rn)*5.5,c.rl+sway*(1-rn)*4.2));
+ chain('hips',V(c.hx+sway*.014,c.hy+bob+S.sq*.9,c.hz),qe(c.hU-1.6*bp_+(g-pas_)*(1-rn)*1.6*Math.sin(ph*4*Math.PI)+rn*(15*flex-1),c.hY-bend*.5+hanche*(1-rn)*6.5,c.rl+sway*(1-rn)*4.2));
  chain('spine',rel('spine','hips'),qe(c.sU+rn*3*flex,c.sY+sway*(1-rn)*1.2,c.rl));
  chain('chest',rel('chest','spine'),qe(c.cU-rn*(13*flex-2)-g*(1-rn)*1.3*Math.sin(ph*4*Math.PI+1.2),c.cY+bend*.6-sway*(1-rn)*4.2,c.rl*(S.rw=(S.rw??.6)+((['wrestle','onback','fish'].includes(S.pose)?.94:.6)-(S.rw??.6))*Math.min(1,dt*6))+c.cR-sway*(1-rn)*3.2));
  const q_=S.pose=='flat'||S.pose=='chin'?.12:S.pose=='groom'||S.pose.startsWith('lech')?0:1,ly=S.lookY*q_,lu=S.lookU*q_;
  {const d=retard('nu',cat.localToWorld(V(0,.28,.45).applyQuaternion(quat.chest).add(pos.chest)),4.6,.58,dt,.1),n_=clamp(d.y*q_*62,-9,6);c.nU+=n_;c.dU-=n_*.3}
  chain('neck',rel('neck','chest').lerp(pos.chest,.1),qe(c.nU+lu*.35,c.nY+bend+ly*.4,(S.rw-.6)/.34*(c.rl*.45+c.dR*.4)));
- {const h_=R.head.clone().sub(R.neck).multiplyScalar(c.co||.54).applyQuaternion(quat.neck).add(pos.neck);h_.y-=bob*.65;pos.head0=h_}chain('head',pos.head0,qe(c.dU+lu-g*1.5*Math.sin(ph*4*Math.PI+1),c.dY+bend*1.1+ly,c.dR));headB.scale.setScalar(HS);
+ {const h_=R.head.clone().sub(R.neck).multiplyScalar(c.co||.54).applyQuaternion(quat.neck).add(pos.neck);h_.y-=bobA*.65;pos.head0=h_}chain('head',pos.head0,qe(c.dU+lu-g*1.5*Math.sin(ph*4*Math.PI+1),c.dY+bend*1.1+ly,c.dR));headB.scale.setScalar(HS);
  {const st=S.startle>0||S.pose=='fight'||S.v>2.4||S.dv>.3?1:0,al=['playbow','over','dab','alert2','stalk','peek','crouch'].includes(S.pose)?1:0;for(const[k,s]of[['L',1],['R',-1]]){const e=S['e'+k]||(S['e'+k]={t:rnd(1,5),v:0});e.t-=dt;if(e.t<0){e.v=1;e.t=rnd(1.5,c.lid>.9?14:7)}e.v*=Math.exp(-dt*9);const tw=e.v*Math.sin(t*42)*16;S.eb=(S.eb||0)+(((CO.e.q>0?-20:st*-38)+al*8)-(S.eb||0))*Math.min(1,dt*7);const eb_=R['ear'+k].clone().sub(R.head).multiplyScalar(HS).applyQuaternion(quat.head).add(pos.head),d=retard('o'+k,cat.localToWorld(V(s*.06,.17,-.03).applyQuaternion(quat.head).add(eb_)),7.4,.2,dt,.075).clone().applyQuaternion(quat.head.clone().invert());chain('ear'+k,eb_,quat.head.clone().multiply(qe(S.eb*.7+Math.sin(t*.61+s)*2-d.z*480,s*(-S.eb*.75+tw+7*Math.sin(t*.43+s*2)),s*tw*.4-d.x*480-s*d.y*260)))}}
  {const q=c.kn*(c.rl<40?1:.3),dp=c.lid>.9?1.7:1;bone('hips').scale.set(1+.13*q,1-.05*q,1);bone('spine').scale.set(1+.018*br*dp+.17*q,1+.014*br*dp-.06*q,1);bone('chest').scale.set(1+.01*br*dp+.1*q,1+.008*br*dp-.04*q,1)}
  {const hw=S.dv>.02?cat.localToWorld(pos.head.clone().add(V(0,.1,.1).applyQuaternion(quat.head))).x:9,k=S.dv>.02?lerp(1,.34,smoothstep(XE+.12-hw,0,.22)*S.dv):1-.5*smoothstep(S.duck||0,.6,.95);S.es=(S.es||1)+(k-(S.es||1))*Math.min(1,dt*14);bone('earL').scale.setScalar(S.es*HS);bone('earR').scale.setScalar(S.es*HS)}
@@ -471,7 +473,7 @@ function applyPose(t,dt){
    {const h=Pc&&Pc.h&&up_?clamp(Pc.h(Pc.ax=='z'?f.w.z:f.w.x)-S.y,-.6,.6):0,ch=mou_?(up_?.05:.02)*(sw>.03?0:1)*(1+.5*clamp(S.v/2,0,1)):0,n=Math.max(1,Math.ceil(dt/.009));f.e??=0;f.ev??=0;for(let i=0;i<n;i++){f.ev+=((ch-f.e)*260-f.ev*(ch>f.e?17:24))*dt/n;f.e+=f.ev*dt/n}f.h=(f.h||0)+(h-(f.h||0))*(1-Math.exp(-dt*(sw>.03?16:40)));f.pg=Pc?f.h-f.e:0;if(!Pc)f.e=f.ev=f.h=0;gd+=f.pg}
    const l=cat.worldToLocal(f.w.clone());return[V(l.x+f.gx,y+dy+gd,l.z),sw]};
   // avant
-  {let[t0,sw]=foot('f'+k,S.ga<1?lerp(s>0?.25:.75,s>0?.5:1,S.ga||0):lerp(s>0?.5:1,s>0?.52:.64,rn),c['f'+l+'x'],c['f'+l+'y'],c['f'+l+'z']);
+  {let[t0,sw]=foot('f'+k,S.ga<1?lerp(s>0?.75:.25,s>0?.5:0,S.ga||0):lerp(s>0?.5:1,s>0?.52:.64,rn),c['f'+l+'x'],c['f'+l+'y'],c['f'+l+'z']);
    if(c.fold>.5&&s>0&&S.pose=='groom')t0.y+=Math.sin(t*5.5)*.035;
    if(S.paw&&S.paw.s==s&&S.paw.w>.005){const o=S.paw.o.b.position,T=cat.worldToLocal(V(o.x,o.y,o.z));T.y=Math.max(.05,T.y+S.paw.up);T.x+=S.paw.side;t0.lerp(T,S.paw.w)}
    if(S.grip&&S.hold){const o=S.hold.b.position,T=cat.worldToLocal(V(o.x,o.y,o.z)),q=V(s*.05,.0,-.02).applyQuaternion(quat.chest),w=Math.min(1,(S.hold.hb??1)*1.2)*(s>0&&S.gx>.2&&Math.sin(t*2.3)>.7?.45:1);t0.lerp(T.add(q),w)}
