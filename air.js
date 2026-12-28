@@ -19,6 +19,7 @@ const{THREE,CANNON,scene,solides,dyn,FEN,PAL,S,FT,catB}=ctx,G=39,PI=Math.PI,clam
 // ouvertures : centre, sens de a vers b, largeur, bas et haut
 const BA={
  s:{a:'cour',b:'s',x:-.1,z:9.1,nx:0,nz:-1,w:4.4,y0:1.1,y1:8.8},b:{a:'rue',b:'b',x:-3.65,z:-23.8,nx:0,nz:1,w:4.1,y0:1.1,y1:9.1},p:{a:'pal',b:'h',x:-26,z:6.1,nx:1,nz:0,w:2.7,y0:0,y1:8.2},
+ k:{a:'cour',b:'k',x:-13.25,z:8,nx:0,nz:-1,w:4,y0:1.9,y1:8.3},
  bs:{a:'b',b:'s',x:-6.4,z:-7.2,nx:0,nz:1,w:3.5,y0:0,y1:8.6},sk:{a:'s',b:'k',x:-8.8,z:6.02,nx:-1,nz:0,w:3.4,y0:0,y1:8.6},kh:{a:'k',b:'h',x:-17.7,z:6.17,nx:-1,nz:0,w:2.9,y0:0,y1:8.1},hd:{a:'h',b:'d',x:-24.1,z:3.7,nx:0,nz:-1,w:2.4,y0:0,y1:8},
  // bouches d'aération de la cuisine et de la salle de bain : elles tirent un peu, tout le temps
  vk:{a:'bouche',b:'k',A:.35},vd:{a:'bouche',b:'d',A:.35}};
@@ -28,7 +29,7 @@ const vents=t=>{const W=.58+.3*Math.sin(t*.013+1.1)+.16*Math.sin(t*.047),cap=cla
  // la rue prend le vent de plein fouet, la cour est abritée ; une façade pousse pendant que l'autre aspire
  P.rue=k*(.12+.95*r)*(.35+.9*cap);P.cour=k*(.1+.75*r2)*(.3-.75*cap);P.pal=-k*(.12+.42*ctx.rafale(t-2.6))};
 const ouverture=k=>{const F=FEN[k];return F?Math.max(FUITE,F.o*F.o*(3-2*F.o)*.92):FUITE};
-function debits(dt){BA.s.ov=ouverture('s');BA.b.ov=ouverture('b');const p=PAL.P;BA.p.ov=Math.max(FUITE,clamp(Math.sin(Math.min(1.4,p.o))*.98,0,1));
+function debits(dt){BA.s.ov=ouverture('s');BA.b.ov=ouverture('b');BA.k.ov=ouverture('k');const p=PAL.P;BA.p.ov=Math.max(FUITE,clamp(Math.sin(Math.min(1.4,p.o))*.98,0,1));
  for(let i=0;i<4;i++){for(const o of LI){const d=P[o.a]-P[o.b];o.g=.62*o.A*o.ov/Math.sqrt(Math.abs(d)+.06)}
   for(const n of NOEUDS){let a=0,b=0;for(const o of LI){if(o.a==n){a+=o.g*P[o.b];b+=o.g}else if(o.b==n){a+=o.g*P[o.a];b+=o.g}}if(b)P[n]+=(a/b-P[n])*.85}}
  // l'air a une masse : le débit suit avec un léger retard ; u : vitesse dans l'ouverture, v : ramenée à toute sa surface
@@ -36,21 +37,21 @@ function debits(dt){BA.s.ov=ouverture('s');BA.b.ov=ouverture('b');const p=PAL.P;
 
 /* ---------- 2. Vitesse de l'air en un point ---------- */
 // dans chaque pièce, l'air va d'une ouverture à l'autre en suivant une courbe
-const K=12,PIECES={s:['s','bs','sk'],b:['b','bs'],k:['sk','kh'],h:['kh','p','hd'],d:['hd']},TUBES={};
+const K=12,PIECES={s:['s','bs','sk'],b:['b','bs'],k:['sk','kh','k'],h:['kh','p','hd'],d:['hd']},TUBES={};
 for(const r in PIECES){TUBES[r]=[];const L=PIECES[r],dedans=o=>o.b==r?1:-1;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const A=BA[L[i]],B=BA[L[j]],sa=dedans(A),sb=dedans(B),D=hyp(A.x-B.x,A.z-B.z)*.42,c={i:A,j:B,sa,sb,f:0,p:new Float32Array(K*2),t:new Float32Array(K*2),l:new Float32Array(K),y0:new Float32Array(K),y1:new Float32Array(K),a:new Float32Array(K)};
   const q=[[A.x,A.z],[A.x+A.nx*sa*D,A.z+A.nz*sa*D],[B.x+B.nx*sb*D,B.z+B.nz*sb*D],[B.x,B.z]];for(let k=0;k<K;k++){const u=k/(K-1),v=1-u,w=[v*v*v,3*v*v*u,3*v*u*u,u*u*u],e=[-3*v*v,3*v*v-6*v*u,6*v*u-3*u*u,3*u*u];let x=0,z=0,X=0,Z=0;for(let m=0;m<4;m++){x+=w[m]*q[m][0];z+=w[m]*q[m][1];X+=e[m]*q[m][0];Z+=e[m]*q[m][1]}const l=hyp(X,Z)||1,g=Math.sin(u*PI);
    c.p[k*2]=x;c.p[k*2+1]=z;c.t[k*2]=X/l;c.t[k*2+1]=Z/l;c.l[k]=lerp(A.w,B.w,u)*.5*(1+.45*g);c.y0[k]=lerp(A.y0,B.y0,u);c.y1[k]=lerp(A.y1,B.y1,u);c.a[k]=1/(1+.3*g)}TUBES[r].push(c)}}
 // part de chaque courbe, puis remous de chaque pièce
-const agite={s:0,b:0,k:0,h:0,d:0,p:0,c:0,r:0},bouffe={s:0,b:0};
+const agite={s:0,b:0,k:0,h:0,d:0,p:0,c:0,r:0},bouffe={s:0,b:0,k:0};
 function partages(t){for(const r in TUBES){let e=0;const L=PIECES[r].map(k=>{const o=BA[k],q=o.v*o.A*(o.b==r?1:-1);if(q>0)e+=q;return[o,q]});agite[r]=Math.abs(e)/75;
   for(const c of TUBES[r]){const a=L.find(q=>q[0]==c.i)[1],b=L.find(q=>q[0]==c.j)[1];c.f=e<.4||a*b>=0?0:(a>0?1:-1)*Math.min(Math.abs(a),Math.abs(b))/Math.min(c.i.A,c.j.A)}}
  // une fenêtre ouverte seule respire : l'air entre et sort par bouffées, sans traverser
- for(const k of['s','b']){const o=ouverture(k),w=10.2*Math.sqrt(FORCE)*(.58+.3*Math.sin(t*.013+1.1))*(k=='b'?1:.86);bouffe[k]=o<.03?0:o*w*(.25+.75*raf)*(.62*Math.sin(t*1.13+(k=='b'?2:0))+.38*Math.sin(t*2.71+1)+.22);agite[k]+=Math.abs(o<.03?0:o*w*raf)*.16}}
+ for(const k of['s','b','k']){const o=ouverture(k),w=10.2*Math.sqrt(FORCE)*(.58+.3*Math.sin(t*.013+1.1))*(k=='b'?1:.86);bouffe[k]=o<.03?0:o*w*(.25+.75*raf)*(.62*Math.sin(t*1.13+(k=='b'?2:0))+.38*Math.sin(t*2.71+1)+.22);agite[k]+=Math.abs(o<.03?0:o*w*raf)*.16}}
 const chocs=[],SO={x:0,y:0,z:0},sillage={x:0,y:0,z:0,vx:0,vz:0,v:0};
 function vent(x,y,z,r=ctx.roomOf(x,z)){let X=0,Y=0,Z=0;const T=TUBES[r];
  if(T)for(const c of T){const w=c.f;if(w<.04&&w>-.04)continue;let b=1e9,k=0;const p=c.p;for(let i=0;i<K;i++){const dx=x-p[i*2],dz=z-p[i*2+1],d=dx*dx+dz*dz;if(d<b){b=d;k=i}}
   const m=b/(c.l[k]*c.l[k]);if(m>8)continue;const v=w/(1+m*m*m)*c.a[k]*(.42+.58*ss(y,c.y0[k]-1.1,c.y0[k]+.3))*(1-.75*ss(y,c.y1[k]-.4,c.y1[k]+1.4));X+=c.t[k*2]*v;Z+=c.t[k*2+1]*v}
- const w=r=='s'||r=='b'?BA[r]:null;if(w&&bouffe[r]){const d=(z-w.z)*w.nz,l=Math.max(0,Math.abs(x-w.x)-w.w*.5),v=bouffe[r]*Math.exp(-d*d/16)/(1+l*l*.28)*(.4+.6*ss(y,.2,1.5))*(1-.8*ss(y,8.8,10));Z+=w.nz*v;X+=Math.sign(x-w.x)*v*.3*Math.min(1,l)}
+ const w=r=='s'||r=='b'||r=='k'?BA[r]:null;if(w&&bouffe[r]){const d=(z-w.z)*w.nz,l=Math.max(0,Math.abs(x-w.x)-w.w*.5),v=bouffe[r]*Math.exp(-d*d/16)/(1+l*l*.28)*(.4+.6*ss(y,.2,1.5))*(1-.8*ss(y,8.8,10));Z+=w.nz*v;X+=Math.sign(x-w.x)*v*.3*Math.min(1,l)}
  // ce qui court pousse l'air devant et l'entraîne derrière
  {const q=sillage;if(q.v>.9){const dx=x-q.x,dy=y-q.y-.4,dz=z-q.z,d=dx*dx+dy*dy+dz*dz;if(d<2.6){const f=.6*Math.exp(-d/.55);X+=q.vx*f;Z+=q.vz*f;Y+=q.v*.18*f}}}
  for(const q of passants){const dx=x-q.x,dz=z-q.z,d=dx*dx+dz*dz;if(d<3.4&&y<7){const f=.62*Math.exp(-d/.8);X+=q.vx*f;Z+=q.vz*f}}
@@ -146,7 +147,7 @@ function pas(f,h){const p=f.p,q=f.q,N=f.N,W=f.W,c=f.c,ih=1/h;normales(f);let mx=
   if(y<y0){const pen=y0-y;p[k+1]=y0;const dx=x-q[k],dz=z-q[k+2],d=Math.sqrt(dx*dx+dz*dz),l=.42*Math.min(pen,.02)+(f.calmeAir?.002:0);if(d<=l){p[k]=q[k];p[k+2]=q[k+2]}else{const m=l/d;p[k]-=dx*m;p[k+2]-=dz*m}if(q[k+1]<y0)q[k+1]=y0}
   else if(carte(x,z)>y+.13)for(const b of pres)if(b.y1>y+.1&&b.y0<y&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1){const e0=x-b.x0,e1=b.x1-x,e2=z-b.z0,e3=b.z1-z,m=Math.min(e0,e1,e2,e3);if(m>.6)break;if(m==e0)p[k]=b.x0;else if(m==e1)p[k]=b.x1;else if(m==e2)p[k+2]=b.z0;else p[k+2]=b.z1;break}
   // vitres : ouvertes, elles laissent passer
-  z=p[k+2];if(z>9&&x>-2.5&&x<2.3&&y>1.06&&FEN.s.o<.5&&z<9.6)p[k+2]=9;if(z<-23.7&&x>-5.9&&x<-1.4&&y>1.06&&FEN.b.o<.5&&z>-24.3)p[k+2]=-23.7;if(p[k+1]>10.6)p[k+1]=10.6;
+  z=p[k+2];if(z>9&&x>-2.5&&x<2.3&&y>1.06&&FEN.s.o<.5&&z<9.6)p[k+2]=9;if(z>7.9&&z<8.6&&x>-15.3&&x<-11.2&&y>1.85&&FEN.k.o<.5)p[k+2]=7.9;if(z<-23.7&&x>-5.9&&x<-1.4&&y>1.06&&FEN.b.o<.5&&z>-24.3)p[k+2]=-23.7;if(p[k+1]>10.6)p[k+1]=10.6;
   if(f.tenu[i]){p[k]=q[k];p[k+2]=q[k+2]}}}
 const aimant=f=>{const p=f.p,m=f.m;for(const i of[2,NX+2]){const k=i*3;p[k]=m?m[k]:f.x;p[k+1]=m?m[k+1]:f.y+f.l/2-(i>NX?f.dy:0);p[k+2]=m?m[k+2]:f.z}for(let i=0;i<NN;i++)if(p[i*3+2]<f.z-.02)p[i*3+2]=f.z-.02};
 // maille fine, lissée, et ses normales
@@ -244,7 +245,7 @@ function poudre(dt){const r=ctx.piece(),D=ctx.poussiere,q=ctx.boite(r);if(!q||!T
  D.G.attributes.position.needsUpdate=true}
 
 /* ---------- 8. Le souffle qu'on entend ---------- */
-let voix=null,vz=0;function siffle(){let g=0,f=300;for(const k of['s','b','p']){const o=BA[k];if(o.ov<.05)continue;const e=ctx.ecoute({x:o.x,y:4,z:o.z}),v=Math.abs(o.u)*Math.sqrt(o.ov)+Math.abs(bouffe[k]||0)*.55,a=clamp(v*v*.0011,0,.085)*e;if(a>g){g=a;f=210+v*46+(o.ov<.35?260:0)}}
+let voix=null,vz=0;function siffle(){let g=0,f=300;for(const k of['s','b','k','p']){const o=BA[k];if(o.ov<.05)continue;const e=ctx.ecoute({x:o.x,y:4,z:o.z}),v=Math.abs(o.u)*Math.sqrt(o.ov)+Math.abs(bouffe[k]||0)*.55,a=clamp(v*v*.0011,0,.085)*e;if(a>g){g=a;f=210+v*46+(o.ov<.35?260:0)}}
  if(!voix&&g<.0015)return;ctx.snd((c,T)=>{if(!voix){const L=c.sampleRate*3|0,b=c.createBuffer(1,L,c.sampleRate),x=b.getChannelData(0);let l=0;for(let i=0;i<L;i++){l+=(Math.random()*2-1-l)*.12;x[i]=l*3.2*Math.min(1,i/3000,(L-i)/3000)}const s=c.createBufferSource(),F=c.createBiquadFilter(),A=c.createGain();s.buffer=b;s.loop=true;F.type='bandpass';F.Q.value=.8;A.gain.value=0;s.connect(F).connect(A).connect(ctx.sortie());s.start(T);voix={s,F,A}}
   const p=voix.A.gain;p.cancelScheduledValues(T);p.setTargetAtTime(g,T,.22);p.setTargetAtTime(0,T+.6,.25);voix.F.frequency.setTargetAtTime(f,T,.3);if(g<.0015){if(++vz>240){voix.s.stop(T+.5);voix=null;vz=0}}else vz=0})}
 
