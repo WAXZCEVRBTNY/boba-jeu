@@ -21,6 +21,6 @@ Graphify décrit le dernier envoi indexé, pas les changements en cours. Une ré
 3. Modifier une copie de `index.html`, contrôler (`node --check`, `#test`, 5 minutes simulées), mettre le jeu en ligne.
 4. `bash outils/envoyer.sh DOSSIER VERSION` : contrôle la syntaxe, copie, envoie. Graphify réindexe seul.
 5. `graph_stats` : l'index est à jour quand `commitSha` est celui de l'envoi. D'ici là, il décrit l'ancienne version.
-6. `remember` : une phrase par décision ou piège durable, avec le nom de la fonction. Rien sur ce que le code dit déjà.
+6. `remember` : une phrase par décision ou piège durable, avec le nom de la fonction. Rien sur ce que le code dit déjà. La note n'est rendue par `recall` qu'une fois acceptée par l'utilisateur sur app.graphify.com ; avant, `recall` avec `profile` `audit`.
 
 Limite connue : les activités (`lavabo`, `litiere`…) sont des clés de `HA` et de `B`, pas des fonctions. Graphify ne les liste pas : `extrait.py -c`.
