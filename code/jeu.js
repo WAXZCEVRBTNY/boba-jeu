@@ -633,26 +633,29 @@ float f_=.04+.96*pow(1.-clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.),5
    Chaque heure de la journée mélange les couches : ciel, soleil, lampes, télé. Remplace l'ambiance uniforme de chaque pièce. ---------- */
 const VOL=await(async()=>{const A=window.APPART;if(!A)return null;window.APPART=null;const[nx,ny,nz]=A.n,N=nx*ny*nz*6,NS=A.k.length,soi=o=>{o.clone=()=>o;return o};
  const T_=Array.from({length:NS},()=>new Uint8Array(N));for(let b=0;b<A.im.length;b++){const i=new Image();i.src=A.im[b];await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data;for(let r=0;r<c.height;r++){const q=T_[b*5+(r/(6*nz)|0)],l=r%(6*nz),ax=l/nz|0,iz=l%nz;for(let u=0;u<c.width;u++)q[u%nx+nx*(ax*ny+(u/nx|0)+6*ny*iz)]=d[(r*c.width+u)*4]}}
- const D3=new Uint16Array(N*4),t=soi(new THREE.Data3DTexture(D3,nx,ny*6,nz));t.format=THREE.RGBAFormat;t.type=THREE.HalfFloatType;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
- const P=soi(new THREE.Vector4(0,1/A.pas,.12,.1)),O=soi(new THREE.Vector4(...A.o,.3)),C=soi(new THREE.Vector4(0,0,0,0)),NV=soi(new THREE.Vector3(nx,ny,nz)),LUT=Float32Array.from({length:256},(_,i)=>(i/255)**4),F=new Float32Array(N*3),H=THREE.DataUtils.toHalfFloat;
- for(const k of['standard','physical'])Object.assign(THREE.ShaderLib[k].uniforms,{volT:{value:t},volP:{value:P},volO:{value:O},volC:{value:C},volN:{value:NV}});
+ const B=window.PALIER_LUM,ND=nz+(B?52:0),D3=new Uint16Array(nx*ny*6*ND*4),t=soi(new THREE.Data3DTexture(D3,nx,ny*6,ND));t.format=THREE.RGBAFormat;t.type=THREE.HalfFloatType;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
+ const P=soi(new THREE.Vector4(0,1/A.pas,.12,.1)),O=soi(new THREE.Vector4(...A.o,.3)),C=soi(new THREE.Vector4(0,0,0,0)),NV=soi(new THREE.Vector3(nx,ny,nz)),LUT=Float32Array.from({length:256},(_,i)=>(i/255)**4),F=new Float32Array(N*3),H=THREE.DataUtils.toHalfFloat,PC=soi(new THREE.Vector3()),PM=soi(new THREE.Vector4(0,0,0,.3)); if(B){window.PALIER_LUM=null;const[bx,by,bz]=B.n,i=new Image();i.src=B.im;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data,T2=B.e.map((e,s)=>Uint16Array.from(LUT,v=>H(s?v*e:v*e/(1+v*e/.07)))); /* palier : x en profondeur, y en largeur, z en hauteur ; rouge = jour des fenêtres, alpha = minuterie */ for(let s=0;s<2;s++)for(let a=0;a<6;a++)for(let iz=0;iz<bz;iz++)for(let iy=0;iy<by;iy++)for(let ix=0;ix<bx;ix++)D3[4*(iy+nx*((a%3)*44+iz+6*ny*(nz+(a/3|0)*26+ix)))+3*s]=T2[s][d[4*(((s*6+a)*bz+iz)*bx*by+iy*bx+ix)]]}
+ for(const k of['standard','physical'])Object.assign(THREE.ShaderLib[k].uniforms,{volT:{value:t},volP:{value:P},volO:{value:O},volC:{value:C},volN:{value:NV},palC:{value:PC},palM:{value:PM}});
  THREE.ShaderChunk.lights_physical_pars_fragment+=`
-uniform highp sampler3D volT;uniform vec4 volP,volO,volC;uniform vec3 volN;
-vec3 volA(vec3 c,float a){vec4 t=texture(volT,vec3((c.x+.5)/volN.x,(c.y+a*volN.y+.5)/(volN.y*6.),(c.z+.5)/volN.z));return t.rgb+t.a*volC.rgb;}
+uniform highp sampler3D volT;uniform vec4 volP,volO,volC,palM;uniform vec3 volN,palC;
+vec3 volA(vec3 c,float a){vec4 t=texture(volT,vec3((c.x+.5)/volN.x,(c.y+a*volN.y+.5)/(volN.y*6.),(c.z+.5)/${ND}.));return t.rgb+t.a*volC.rgb;}
+${B?`vec2 palA(vec3 c,float a){float k=a>2.5?1.:0.;return texture(volT,vec3((c.y+.5)/${nx}.,((a-3.*k)*44.+c.z+.5)/${ny*6}.,(${nz}.+k*26.+c.x+.5)/${ND}.)).ra;}
+vec3 palier_(vec3 w,vec3 n){vec3 c=clamp((w+n*.3-vec3(${B.o.map(v=>v.toFixed(2))}))*${(1/B.pas).toFixed(1)},vec3(0.),vec3(${B.n.map(v=>v-1+'.')})),q=n*n;vec2 v=q.x*palA(c,n.x>0.?0.:1.)+q.y*palA(c,n.y>0.?2.:3.)+q.z*palA(c,n.z>0.?4.:5.);return v.x*palC+v.y*palM.rgb;}`:''}
 // lumière reçue en ce point par une surface tournée vers n ; ce qui vient d'en bas a pris la teinte du parquet, ce qui vient des côtés celle des murs
 vec3 volume_(vec3 w,vec3 n){vec3 c=clamp((w+n*volO.w-volO.xyz)*volP.y,vec3(0.),volN-1.),q=n*n;return q.x*volA(c,n.x>0.?0.:1.)*vec3(1.03,1.,.95)+q.y*(n.y>0.?volA(c,2.):volA(c,3.)*vec3(1.16,.98,.79))+q.z*volA(c,n.z>0.?4.:5.)*vec3(1.03,1.,.95);}
 `;
  THREE.ShaderChunk.lights_fragment_maps+=`
 #if defined( RE_IndirectDiffuse ) && defined( STANDARD )
 if(volP.x>.001){vec3 vw_=cameraPosition+(vec4(geometryPosition,0.)*viewMatrix).xyz,vn_=inverseTransformDirection(geometryNormal,viewMatrix);
-if(vw_.x>-26.2&&vw_.x<6.2&&vw_.z>-23.98&&vw_.z<9.28&&vw_.y<11.2){vec3 vv_=volume_(vw_,vn_);
+bool va_=vw_.x>-26.2&&vw_.x<6.2&&vw_.z>-23.98&&vw_.z<9.28&&vw_.y<11.2,vb_=${B?'!va_&&vw_.x<-18.2&&vw_.x>-31.2&&vw_.z>3.4&&vw_.z<23.6':'false'};
+if(va_||vb_){vec3 vv_;if(va_)vv_=volume_(vw_,vn_);${B?'else vv_=palier_(vw_,vn_);':''}
 ${DOUX?`#if defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0
 // ce que les meubles, Boba et les humains cachent de la fenêtre : une ombre large et douce, seulement dans la pièce éclairée
-if(omS.w>.001&&omF<1.&&vw_.x>omB.x&&vw_.x<omB.y&&vw_.z>omB.z&&vw_.z<omB.w){vec3 L_=omS.xyz-vw_;float dL=length(L_);vv_*=1.-omS.w*(1.-omF)*(.3+.7*smoothstep(-.15,.55,dot(vn_,L_/dL)))*smoothstep(22.,7.,dL)*smoothstep(.28,.52,abs(L_.z)/dL);}
+if(va_&&omS.w>.001&&omF<1.&&vw_.x>omB.x&&vw_.x<omB.y&&vw_.z>omB.z&&vw_.z<omB.w){vec3 L_=omS.xyz-vw_;float dL=length(L_);vv_*=1.-omS.w*(1.-omF)*(.3+.7*smoothstep(-.15,.55,dot(vn_,L_/dL)))*smoothstep(22.,7.,dL)*smoothstep(.28,.52,abs(L_.z)/dL);}
 #endif`:''}
 irradiance*=mix(1.,volP.z,volP.x);iblIrradiance=mix(iblIrradiance,PI*vv_+iblIrradiance*volP.z,volP.x);
 #ifdef RE_IndirectSpecular
-float vl_=dot(vv_,vec3(.2126,.7152,.0722));radiance*=mix(1.,clamp(pow(vl_/volP.w,.6),.3,1.7),.75*volP.x);
+float vl_=dot(vv_,vec3(.2126,.7152,.0722));radiance*=mix(1.,clamp(pow(vl_/(va_?volP.w:palM.w),.6),.3,1.7),.75*volP.x);
 #endif
 }}
 #endif
@@ -663,7 +666,7 @@ float vl_=dot(vv_,vec3(.2126,.7152,.0722));radiance*=mix(1.,clamp(pow(vl_/volP.w
   avance=ms=>{const t0=performance.now();while(M&&!M.fin){const s=M.L[M.i],q1=Math.min(N,M.q+8192);if(s){const[i,a,b,c]=s,d=T_[i],e=A.e[i];for(let q=M.q;q<q1;q++){const v=d[q];if(v){const w=LUT[v]*e,z=q*3;F[z]+=w*a;F[z+1]+=w*b;F[z+2]+=w*c}}}
     else{const d=T_[M.tv],e=A.e[M.tv];for(let q=M.q;q<q1;q++){const z=q*3,y=q*4;D3[y]=H(F[z]);D3[y+1]=H(F[z+1]);D3[y+2]=H(F[z+2]);D3[y+3]=H(LUT[d[q]]*e)}}
     if((M.q=q1)==N){M.q=0;if(++M.i>M.L.length)M.fin=1}if(performance.now()-t0>ms)break}return!!M?.fin},pose=()=>{M=null;t.needsUpdate=true};
- return{P,C,t,src,prepare,avance,pose,pret:n=>!!M?.fin&&M.nom==n,melange(l,tv){prepare(l,tv);avance(1e9);pose()}}})();
+ return{P,C,PC,PM,pal:!!B,t,src,prepare,avance,pose,pret:n=>!!M?.fin&&M.nom==n,melange(l,tv){prepare(l,tv);avance(1e9);pose()}}})();
 // ENV : la seule image de reflets de la scène. On en change le contenu, jamais l'objet : sinon chaque matière refait tous ses réglages à l'image suivante. env0 : un studio neutre.
 const[ENV,env0]=(()=>{const pm=new THREE.PMREMGenerator(ren),s=new RoomEnvironment();return[0,1].map(()=>pm.fromScene(s,.04,.1,100,{size:DOUX?256:128}))})();scene.environment=ENV.texture;
 scene.add(cat);
@@ -1586,12 +1589,15 @@ const doseVol=(m,l)=>{const c=new THREE.Color(),R=[],w=new Map();c.set({day:'#fb
 if(VOL){const vu=new Set();for(const m in L)for(const n of['li','lb','lk','lh','ld'])for(const q of L[m][n]){if(vu.has(q)||!q[2])continue;vu.add(q);if(VS.some(v=>Math.hypot(v[1]-q[0][0],v[2]-q[0][1],v[3]-q[0][2])<.7))continue;const fen=q[0][2]>7.9||q[0][2]<ZB+.1||n=='lb'&&q[0][2]<ZB-1||q[0][2]==KZ1+2;q.b0=q[2];q[2]*=fen?VK.ap.f:VK.ap.x}}
 // l'œil s'adapte à la pièce : côté cour, le jour, il fait plus sombre
 const VX_={s:{day:1.36,gold:1.24,night:1.1},k:{day:1.12,gold:1.1},b:{day:1.04},h:{day:1.05}};
+// le palier : le jour des fenêtres suit l'heure, les lampes suivent la minuterie en direct ; la fausse lampe de fenêtre s'efface
+const VKP={ciel:{day:60,gold:42,eve:.5,night:8},lampe:62,sol:.2},palLum=()=>{if(!VOL?.pal)return;const m=mood||'eve',c=new THREE.Color({day:'#e6eefb',gold:'#ffd9ae',eve:'#8ea4cf',night:'#8b9ccf'}[m]),k=VKP.ciel[m],i=VKP.lampe*PAL.MI.f;VOL.PC.set(c.r*k,c.g*k,c.b*k);c.set('#fff3e2');VOL.PM.set(c.r*i,c.g*i,c.b*i,.04+.26*PAL.MI.f)};
+if(VOL?.pal)for(const m in L){const l=L[m].lp;l[1][2]*=.12;l[2][2]*=.6;l[3][2]*=.5}
 let volM='';const volHeure=()=>{if(!VOL||volM==mood||!mood)return;volM=mood;if(VOL.pret(mood))VOL.pose();else VOL.melange(doseVol(mood,L[mood]),'source3');VOL.P.x=1;VOL.P.w={day:.2,gold:.16,eve:.2,night:.09}[mood]},telC=new THREE.Color();
 // les lampes, le soleil et ce qui est visible depuis la pièce r
 const eclaire=r=>{const l=L[mood],cs={s:[-1.2,.6],b:[-2.4,-14.7],k:[-13.3,4],h:[-22,5],d:[-22,1],p:[-25.4,14.6],c:[-1.2,10],r:[-3.6,-24.7]}[r],day=mood!='eve';l['l'+r].forEach(([p,col,i,rg],k)=>{const q=PL[k];q.position.set(...p);q.color.set(col);q.intensity=q.userData.i=i;q.distance=rg});
  const win='sbkr'.includes(r);sun.color.set(l.sun[0]);sun.intensity=l.sun[1]*.8*(r=='c'?.02:day&&!win?.16:1);for(const k in occ)occ[k].visible=day&&k==(r=='r'?'b':r);const p=r=='p'?[-5.6,17,.5]:day?((q=>r=='b'||r=='r'?[-3,q,-17]:win?[-4,q,17]:[3,18,5])({day:15,gold:7.5,night:12}[mood])):r=='b'?[9,14,-8]:r=='s'?[-5,14,-9]:[1.5,18,2];sun.position.set(cs[0]+p[0],p[1],cs[1]+p[2]);sun.target.position.set(cs[0],0,cs[1]);
- for(const[o,q]of tagged)o.visible=VIS[r].includes(q);PAL.DR.visible=VIS[r].includes('h')||r=='p';hemi.color.set(r=='p'?'#cdd8e8':l.hs);hemi.groundColor.set(r=='p'?'#a79c8c':l.hg);if(r=='p'){sun.color.set('#fff0dc');sun.intensity=1.6}mirror.visible=r=='d'||r=='h';lampePort(r)};
-function setLights(){volHeure();const r=room||'s';eclaire(r);sun.shadow.needsUpdate=true;LS.shadow.needsUpdate=LS.intensity>0;ren.toneMappingExposure=r=='p'?1.42:L[mood].ex*(VOL?VX_[r]?.[mood]??1:1);tvOn();atmos();if(room)roomLight()}
+ for(const[o,q]of tagged)o.visible=VIS[r].includes(q);PAL.DR.visible=VIS[r].includes('h')||r=='p';hemi.color.set(r=='p'?'#cdd8e8':l.hs);hemi.groundColor.set(r=='p'?'#a79c8c':l.hg);if(r=='p'){sun.color.set('#fff0dc');sun.intensity=1.6*(VOL?.pal?VKP.sol:1)}mirror.visible=r=='d'||r=='h';lampePort(r)};
+function setLights(){volHeure();palLum();const r=room||'s';eclaire(r);sun.shadow.needsUpdate=true;LS.shadow.needsUpdate=LS.intensity>0;ren.toneMappingExposure=r=='p'?1.42:L[mood].ex*(VOL?VX_[r]?.[mood]??1:1);tvOn();atmos();if(room)roomLight()}
 // toutes les matières transparentes et lisses deviennent du vrai verre ; les vitres sont presque incolores
 glassM.opacity=.035;let nVer=0;scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(m.isMeshStandardMaterial&&m.transparent&&m.opacity<.6&&m.roughness<=.3&&!m.map&&!m.alphaMap&&!('VERRE'in(m.defines||{}))){verre(m,m==glassM?m.opacity:m.opacity*.62);nVer++}});
 const cubeRT=new THREE.WebGLCubeRenderTarget(DOUX?256:192,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),cubeC=new THREE.CubeCamera(.1,260,cubeRT),pmG=new THREE.PMREMGenerator(ren),envC=new Map();
@@ -1610,11 +1616,11 @@ const garde_=()=>{const A=[],n=(o,...K)=>{for(const k of K)A.push([o,k,o[k]])},v
 const refPas=()=>{const j=REF.j,{r,i}=j,p=i>6,f=i%7,l=L[mood];j.i++;
  if(f==6){if(!p){REF.tmp=pmG.fromCubemap(cubeRT.texture,REF.tmp);return}const a=envDe(r),e=pmG.fromCubemap(cubeRT.texture,a?.[1]);if(a)envC.delete(a[0]);envC.set(r+mood,e);REF.j=null;if(!REF.tout&&r==room)roomLight();return}
  const rend=garde_(),mi=PAL.MI.f;try{eclaire(r);if(r=='s'||r=='c')PL[2].color.set(j.tv);poseCap(r);if(!p)RFL.c.w=0;for(const o of[cat,HUM0.G,HUM1.G,mirror,dust,...Object.values(beams),...halos.map(h=>h[0])])o.visible=false;OUT.c.visible='skhc'.includes(r);OUT.r.visible='br'.includes(r);
-  if(mi<.995){PAL.MI.f=1;PAL.tick(0,0)}rimL.intensity=0;hemi.intensity=l.hi*(p?.3:1);scene.environmentIntensity=p?.85:l.env;if(!REF.tout||i%7==0)envMet(p?REF.tmp:env0);
+  if(mi<.995){PAL.MI.f=1;PAL.tick(0,0);palLum()}rimL.intensity=0;hemi.intensity=l.hi*(p?.3:1);scene.environmentIntensity=p?.85:l.env;if(!REF.tout||i%7==0)envMet(p?REF.tmp:env0);
   if(!REF.tout||!i){sun.shadow.needsUpdate=true;LS.shadow.needsUpdate=LS.intensity>0;ren.shadowMap.needsUpdate=true}
   if(cubeC.coordinateSystem!==ren.coordinateSystem){cubeC.coordinateSystem=ren.coordinateSystem;cubeC.updateCoordinateSystem()}cubeC.updateMatrixWorld();
   const a=ren.getRenderTarget(),t=cubeRT.texture;t.generateMipmaps=f==5;ren.setRenderTarget(cubeRT,f);ren.render(scene,cubeC.children[f]);t.generateMipmaps=true;ren.setRenderTarget(a)}
- finally{rend();if(mi<.995){PAL.MI.f=mi;PAL.tick(0,0)}if(!REF.tout){envMet(REF.vu);sun.shadow.needsUpdate=true;LS.shadow.needsUpdate=LS.intensity>0}}};
+ finally{rend();if(mi<.995){PAL.MI.f=mi;PAL.tick(0,0);palLum()}if(!REF.tout){envMet(REF.vu);sun.shadow.needsUpdate=true;LS.shadow.needsUpdate=LS.intensity>0}}};
 const refJob=r=>({r,m:mood,i:0,tv:cab.col()});
 function roomLight(){const k=room+mood;poseCap();if(!envC.has(k)&&REF.tout){REF.j=refJob(room);while(REF.j)refPas();sun.shadow.needsUpdate=true;LS.shadow.needsUpdate=LS.intensity>0}
  envMet(REF.vu=envC.get(k)||envDe(room)?.[1]||env0);scene.environmentIntensity={day:.9,gold:1,eve:1,night:1.1}[mood]*({k:.66,d:.78,h:.86,p:.8}[room]||1.12);PAL.env=scene.environmentIntensity;hemi.intensity=L[mood].hi*.55}
@@ -3184,8 +3190,8 @@ function palTick(dt,t){const P=PAL.P,MI=PAL.MI,o0=P.o,ici=S.x<-26.2||S.z>9.3&&S.
  const v=P.o>.02;{const d=cam.getWorldDirection(V()),c=cam.position,q=v?(d.x<-.12&&(c.x>-17||c.z>3.2)?1:0)|(d.x>.1&&c.z<11?2:0)|(c.z<13?4:0):0;if(q!=(PT.vu||0)){PT.vu=q;enfilade(q)}}
  // minuterie : elle s'éteint toute seule ; il fait noir un instant, puis quelqu'un (ou Boba) la rallume
  if(room=='p'||ici||v){MI.t-=dt;if(MI.t<0)PAL.allume(MI.on?0:1)}
- const r=room||'s',f=MI.f,a=P.o/P.max;PAL.cour.mur.visible=r=='p';
- if(r=='p'){const l=L[mood].lp;for(const[k,q]of[[0,f],[1,1],[2,f],[3,f],[4,a]])PL[k].intensity=l[k][2]*q;sun.intensity=1.6*f+.04;hemi.intensity=L[mood].hi*.55*lerp(.3,1,f);scene.environmentIntensity=PAL.env*lerp(mood=='day'||mood=='gold'?.4:.13,1,f);ren.toneMappingExposure=lerp(L[mood].ex*1.15,1.42,f)}
+ palLum();const r=room||'s',f=MI.f,a=P.o/P.max;PAL.cour.mur.visible=r=='p';
+ if(r=='p'){const l=L[mood].lp;for(const[k,q]of[[0,f],[1,1],[2,f],[3,f],[4,a]])PL[k].intensity=l[k][2]*q;sun.intensity=(1.6*f+.04)*(VOL?.pal?VKP.sol:1);hemi.intensity=L[mood].hi*.55*lerp(.3,1,f);scene.environmentIntensity=PAL.env*lerp(mood=='day'||mood=='gold'?.4:.13,1,f);ren.toneMappingExposure=lerp(L[mood].ex*1.15,1.42,f)}
  else if((r=='h'||r=='k')&&v){const l=PL[4];l.position.set(-28.4,8.2,8.6);l.color.set('#fff3e2');l.distance=16;l.intensity=30*f*a}
  else if((r=='h'||r=='k')&&PT.k4)PL[4].intensity=0;PT.k4=v;
 }
@@ -3564,12 +3570,12 @@ let ofi_=0;if(DOUX)ombresFixes();
 async function chauffe(){const r0=room,dit=v=>{$('wait').textContent='Le chat arrive… '+Math.round(v*100)+' %'};
  // la première fois après une mise à jour, la carte fabrique ses programmes : on montre où elle en est
  ren.setRenderTarget(rtA);{const c=ren.compileAsync(scene,cam),P=ren.info.programs,h=setInterval(()=>{let n=0;for(const p of P)if(p.isReady())n++;dit(.62*n/P.length)},180);await Promise.race([c,new Promise(r=>setTimeout(r,75000))]);clearInterval(h)}dit(.62);
- const vus=new Set();scene.traverse(o=>{for(const m of[o.material].flat())if(m)for(const v of[...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u&&u.value)])if(v&&v.isTexture&&!v.isRenderTargetTexture&&!v.isDepthTexture&&v.image&&v.version>0)vus.add(v)});let n=0;for(const t of vus){ren.initTexture(t);if(!(++n%6))await souffle()}dit(.68);n=0;
+ if(DOUX)await PAL.cour.toutes(ren,souffle);const vus=new Set();scene.traverse(o=>{for(const m of[o.material].flat())if(m)for(const v of[...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u&&u.value)])if(v&&v.isTexture&&!v.isRenderTargetTexture&&!v.isDepthTexture&&v.image&&v.version>0)vus.add(v)});let n=0;for(const t of vus){ren.initTexture(t);if(!(++n%6))await souffle()}dit(.68);n=0;
  for(const q of['p','d','h','k','b','r','c','s']){dit(.68+.018*n++);if(q==(r0||'s'))continue;room=q;setLights();await souffle()}room=r0;setLights();dit(.83);
  if(DOUX){try{await cab.prepare(ren,souffle);dit(.92);if(!NET.on)await NET.prepare(ren,souffle);dit(.96)}catch(e){console.warn('écrans',e)}}
  // une image où rien n'est caché, pour envoyer toutes les formes d'un coup
  const L=[];scene.traverse(o=>{if(o.isLight)return;L.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false});ren.shadowMap.needsUpdate=true;ren.setRenderTarget(rtA);try{ren.render(scene,cam)}finally{for(const[o,v,f]of L){o.visible=v;o.frustumCulled=f}ren.setRenderTarget(null)}mCp.uniforms.t.value=rtT[ti].texture;pass(mCp,rtP);for(const p of ren.info.programs)if(!p.garde){p.garde=1;p.usedTimes++}await souffle();AIR.releve(ren);for(let i=0;i<3;i++)tick(.016);first=1;furLOD(1);render()}
-if(location.hash=='#test'){manual=true;setInterval=()=>0;window.T={path,LODS,VIE,eyes,PRE,OFM,OFX,OFP,ombresFixes,ombresSuit,AIR,PE,pendu,attire,grab,drop,LIQ,PHY,enVue,RFL,verre,nVer,glassM,CARTE,HAB,intrigue,champVue,approche,recul,curioTick,OM,lampePort,hleve,hasseoir,hallonge,voile,collee,masque_,hidden,capsules,headW,bodyW,CO,recoit,rafale,glissant,HUM0,HUM1,hpose,hva,hfin,hlazy,htourne,HA,HP,hstart,LS,LO,VOL,VK,volRefait:()=>{volM='';volHeure()},doseVol,L,bone,patA,dent,chauffe,envC,REF,ENV,refSuite,versHeure,heurePas,PIG,PLACES,envol,FEN,OUT,DEH,AUTO,bougeFen,arrivee,auBord,fenTick,dehVis,ville,PAL,PALIER,relief,surMarche,dehors,rentre,PT,ouvrePorte,palTick,enfilade,setLights,setR:q=>{room=q;setLights()},THREE,V,PL,sun,cab,niche,NET,vueOrdi,PERS,qui,avec,tous,get H(){return Hu},get par(){return par},set par(v){par=v;qui(v)},doitSortir,agenda,dodo,dial,dGob,appelH,get HUM(){return HUM},piece:r=>{if(room!=r){room=r;setLights()}},PLD,HA,HP,hstart,evt,hs,HG,surPlaid,trainer_,nidPlaid,hw,N,mem,hpath,rout:()=>rout,grimpeR,rebond,murDevant,chute,wcPlan,rideauProche,uni,dSac,CRQ,jeuSac,prendSac,ouvre,toPerch,LIENS,bas,GR,plafond,PLA,perch,leap_,mordR,lacheR,tire,ourlet,dRem,LIB,scr,tvU,cat,vueTele,libVa,libSort,inBox,dSpr,flurry,pin_,dab,wrestle,fishing,bout,by_,spot,tvToggle,C,K_,ctl,takeOver,FT,E,fly,shock,flow,jump,go,face2,swat,toFloor,dBall,catB,dot,cloths,rubn,shells,drape,setLv,uni,rtA,get food(){return food},set food(v){food=v},render,fx,get sh(){return sh},camera,N,B,start,mem,hidden_,dPil,tvU,vigor,get doing(){return doing},ren,shards,tidy,pranks,prank,pends,TWR,get room(){return room},walls,free,dyn,solids,S,cur,poses,cam,ren,scene,tick,setMood,setQ,opt,acts,run,pose,set plan(p){plan=p},get plan(){return plan}}}
+if(location.hash=='#test'){manual=true;setInterval=()=>0;window.T={VKP,palLum,path,LODS,VIE,eyes,PRE,OFM,OFX,OFP,ombresFixes,ombresSuit,AIR,PE,pendu,attire,grab,drop,LIQ,PHY,enVue,RFL,verre,nVer,glassM,CARTE,HAB,intrigue,champVue,approche,recul,curioTick,OM,lampePort,hleve,hasseoir,hallonge,voile,collee,masque_,hidden,capsules,headW,bodyW,CO,recoit,rafale,glissant,HUM0,HUM1,hpose,hva,hfin,hlazy,htourne,HA,HP,hstart,LS,LO,VOL,VK,volRefait:()=>{volM='';volHeure()},doseVol,L,bone,patA,dent,chauffe,envC,REF,ENV,refSuite,versHeure,heurePas,PIG,PLACES,envol,FEN,OUT,DEH,AUTO,bougeFen,arrivee,auBord,fenTick,dehVis,ville,PAL,PALIER,relief,surMarche,dehors,rentre,PT,ouvrePorte,palTick,enfilade,setLights,setR:q=>{room=q;setLights()},THREE,V,PL,sun,cab,niche,NET,vueOrdi,PERS,qui,avec,tous,get H(){return Hu},get par(){return par},set par(v){par=v;qui(v)},doitSortir,agenda,dodo,dial,dGob,appelH,get HUM(){return HUM},piece:r=>{if(room!=r){room=r;setLights()}},PLD,HA,HP,hstart,evt,hs,HG,surPlaid,trainer_,nidPlaid,hw,N,mem,hpath,rout:()=>rout,grimpeR,rebond,murDevant,chute,wcPlan,rideauProche,uni,dSac,CRQ,jeuSac,prendSac,ouvre,toPerch,LIENS,bas,GR,plafond,PLA,perch,leap_,mordR,lacheR,tire,ourlet,dRem,LIB,scr,tvU,cat,vueTele,libVa,libSort,inBox,dSpr,flurry,pin_,dab,wrestle,fishing,bout,by_,spot,tvToggle,C,K_,ctl,takeOver,FT,E,fly,shock,flow,jump,go,face2,swat,toFloor,dBall,catB,dot,cloths,rubn,shells,drape,setLv,uni,rtA,get food(){return food},set food(v){food=v},render,fx,get sh(){return sh},camera,N,B,start,mem,hidden_,dPil,tvU,vigor,get doing(){return doing},ren,shards,tidy,pranks,prank,pends,TWR,get room(){return room},walls,free,dyn,solids,S,cur,poses,cam,ren,scene,tick,setMood,setQ,opt,acts,run,pose,set plan(p){plan=p},get plan(){return plan}}}
 debutVie();VIE.debut();{let vu=0;try{vu=localStorage.getItem('boba-cour');localStorage.setItem('boba-cour','1')}catch{}if(!vu&&!manual)arrivee()}camera(1,0);
 if(!manual)try{await chauffe()}catch(e){console.warn('préparation',e)}
 REF.tout=manual?1:0;requestAnimationFrame(t=>{last=t;loop(t);$('wait').style.opacity=0});
