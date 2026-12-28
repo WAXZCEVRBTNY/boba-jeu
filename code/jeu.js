@@ -2317,7 +2317,7 @@ Object.assign(poses,{
  joueH:P({hy:.3,hz:-.52,rl:46,hU:3,sU:5,cU:10,nU:10,dU:-8,hY:-4,cY:8,nY:16,dY:26,dR:-6,flx:.5,fly:.5,flz:.82,frx:.62,fry:.46,frz:.66,pf:1,hlx:.62,hly:.3,hlz:-.78,hrx:.6,hry:.2,hrz:-1.0,m:.4,kn:.3,tU:-10,tC:1,tY:-20,tW:-8,lid:1}),
  buste:BU({}),busteD:BU({hU:8,cU:20,nU:-2,dU:-46,nY:48,dY:46,dR:-12,lid:1}),
  jamH:P({dU:6,dY:26,dR:24,nY:14,cY:10,rl:6,tU:62,tC:-4,lid:.6})});
-const evt=(k,p=1)=>{if(S.on=='bras'||ctl()||S.air||S.flow||Math.random()>p)return;if((['pipi','caca','humCalin','croquettes'].includes(doing)||['air','rambarde','corniche','voitures'].includes(doing)&&(auBord()||k!='gamelle'))&&k!='humDescend')return;if(k=='gamelle'){if(N.faim>.12||Math.random()<.3)start('croquettes');else{S.att={x:bowl1.b.position.x,y:.3,z:bowl1.b.position.z,t:2.5}}return}if(k=='regarde'){S.att={x:Hu.x,y:5,z:Hu.z,t:3};return}if((S.pose=='curl'||S.pose=='side')&&Math.random()<.5)return;if(B[k]){par=qI;start(k)}};
+const evt=(k,p=1)=>{if(S.on=='bras'||ctl()||S.air||S.flow||Math.random()>p)return;if((['pipi','caca','humCalin','croquettes'].includes(doing)||['air','rambarde','corniche','voitures','pigeon'].includes(doing)&&(auBord()||k!='gamelle'))&&k!='humDescend')return;if(k=='gamelle'){if(N.faim>.12||Math.random()<.3)start('croquettes');else{S.att={x:bowl1.b.position.x,y:.3,z:bowl1.b.position.z,t:2.5}}return}if(k=='regarde'){S.att={x:Hu.x,y:5,z:Hu.z,t:3};return}if((S.pose=='curl'||S.pose=='side')&&Math.random()<.5)return;if(B[k]){par=qI;start(k)}};
 const la=()=>Hu.et!='dehors',surC=()=>la()&&Hu.et=='couche'&&!Hu.gl;
 const versH=(r=1.1,sp=1.3)=>lazy(()=>{const a=Math.atan2(S.x-Hu.x,S.z-Hu.z);if(Hu.et!='debout')return[go(clamp(Hu.et=='assis'?Hu.x:2.6,-1,3.6),-.15,sp)];return[go(Hu.x+Math.sin(a)*r,Hu.z+Math.cos(a)*r,sp)]});
 const regH=(T=2)=>()=>{const p=hw('hea',0,.3,.2);S.att={x:p.x,y:p.y,z:p.z,t:T};return true};
@@ -3467,6 +3467,10 @@ const envol=(q,n)=>{const g=q.g;q.a=g.position.clone();q.p=n;const P=n<0?[rnd(-1
 const libreP=()=>{const l=PLACES.map((_,i)=>i).filter(i=>!PIG.some(q=>q.p==i)&&!(PLACES[i][3]==0&&auBord()=='s'&&Math.hypot(PLACES[i][0]-S.x,PLACES[i][2]-S.z)<7));return l.length?pick(l):-1};
 let pigR=3;const pigTick=dt=>{const jour=mood=='day'||mood=='gold',bord=auBord()=='s';for(const q of PIG){const g=q.g;q.t-=dt;
   if(q.e==0){if(jour&&q.t<0){const n=libreP();if(n<0){q.t=5;continue}g.position.set(rnd(-14,10),52,rnd(20,42));g.visible=true;envol(q,n)}continue}
+  if(q.proie>0)q.proie-=dt;
+  if(q.e==1&&q.proie>0&&jour){// chassé sans le savoir : il picore dos tourné, puis relève la tête d'un coup
+   if((q.gt=(q.gt||0)-dt)<0){q.guet=q.guet?0:1;q.gt=q.guet?rnd(.7,1.5):rnd(1.3,2.6);q.r2=q.guet?(Math.random()<.5?-1:1)*Math.PI/2:(g.position.x>S.x?0:Math.PI)+rnd(-.3,.3)}
+   q.ry+=ad(q.r2-q.ry)*Math.min(1,dt*(q.guet?9:4));q.k+=dt*3;g.rotation.set(0,q.ry,q.guet?.1:-.42*Math.max(0,Math.sin(q.k*2.2)),'YXZ');q.pl.visible=true;q.A[0].visible=q.A[1].visible=false;continue}
   if(q.e==1){// posé : il picore, regarde, fait trois pas
    if(!jour||bord&&Math.hypot(g.position.x-S.x,g.position.z-S.z)<3.1){envol(q,jour&&Math.random()<.6?libreP():-1);continue}
    if(q.t<0){q.t=rnd(9,34);if(Math.random()<.45){envol(q,Math.random()<.25?-1:libreP());continue}}
@@ -3479,6 +3483,30 @@ let pigR=3;const pigTick=dt=>{const jour=mood=='day'||mood=='gold',bord=auBord()
   if(q.u>=1){if(q.p<0){q.e=0;g.visible=false;q.t=rnd(8,40)}else{q.e=1;q.t=rnd(8,30);q.w=0;q.r2=q.ry=Math.random()<.5?0:Math.PI}}}
  // elle les suit des yeux, de la fenêtre ou de la corniche
  if((pigR-=dt)<0){pigR=rnd(2.5,6);if((bord||S.on&&Math.abs(S.x-FEN.s.x||0)<4&&S.z>7||doing=='air')&&!ctl()){let b=null,d=60;for(const q of PIG)if(q.e){const k=q.g.position.distanceTo(cat.position)-(q.e==2?12:0);if(k<d){d=k;b=q}}if(b){const p=b.g.position;S.att={x:p.x,y:p.y+.5,z:p.z,t:rnd(1.5,3)};if(Math.random()<.22)say('ek-ek-ek !',1.1)}}}};
+/* ---------- Chasse au pigeon : elle s'aplatit, avance quand il picore, se fige quand il lève la tête, bondit ; il s'envole toujours à temps ---------- */
+const surCorn=q=>q.e==1&&q.p>=0&&!PLACES[q.p][3],PORTEE=2.3;
+// la proie : un pigeon déjà posé à bonne distance, sinon il en vient un
+const proie=()=>{const L=PIG.filter(q=>surCorn(q)&&Math.abs(q.g.position.x-S.x)>2.9&&Math.abs(q.g.position.x-S.x)<10).sort((a,b)=>Math.abs(a.g.position.x-S.x)-Math.abs(b.g.position.x-S.x));let q=L[0];
+ if(!q){const n=[0,1,2,3].filter(i=>{const d=Math.abs(PLACES[i][0]-S.x);return d>3.6&&d<13&&!PIG.some(o=>o.p==i)}),l=PIG.filter(o=>o.e==0||o.e==1&&!surCorn(o));if(!n.length||!l.length)return null;q=pick(l);if(q.e==0){q.g.position.set(rnd(-14,10),40,rnd(20,36));q.g.visible=true}envol(q,pick(n))}
+ q.proie=2;q.guet=0;q.gt=rnd(1.5,2.5);return q};
+const vise=q=>{const p=q.g.position;q.proie=2;S.att={x:p.x,y:p.y+.4,z:p.z,t:.3};return p},perduP=q=>!(q.e==1&&q.proie>0);
+// personne à portée : elle attend, assise, qu'il en revienne un
+const guetP=m=>{let t=0,n=0;return dt=>{t+=dt;S.want=0;S.tr=0;S.pose=t<1?'alert2':'sit';S.k=4;if((n-=dt)<0){n=.6;m.q=proie()}return!!m.q||t>16}};
+// elle le voit arriver
+const voitP=q=>{let t=0;return dt=>{t+=dt;const p=vise(q);S.want=0;S.pose='alert2';S.k=5;S.tr=clamp(ad((p.x>S.x?1:-1)*Math.PI/2-S.yaw)*3,-2.2,2.2);return t>9||t>1.1&&q.e==1||q.e==0}};
+const approcheP=q=>{let t=0,pr=0;return dt=>{t+=dt;if(perduP(q)||t>40){S.want=0;return true}const p=vise(q),d=Math.abs(p.x-S.x),e=ad(Math.atan2(p.x-S.x,(11.5-S.z)*1.5)-S.yaw);S.pose='stalk';S.k=6;S.hd=0;
+ // un temps de réaction, puis plus un poil ne bouge
+ pr=q.guet?pr+dt:0;if(pr>.12){S.want=0;S.tr=0;return false}
+ S.tr=clamp(e*4,-2.2,2.2);S.want=Math.abs(e)>.7?.1:d>PORTEE+1.4?.85:.5;return d<PORTEE}};
+// l'arrière-train se dandine, les yeux ne quittent pas la proie
+const dandineP=(q,T)=>{let t=0;return dt=>{t+=dt;S.want=0;S.pose='crouch';S.k=8;if(perduP(q))return true;const p=vise(q);S.tr=clamp(ad((p.x>S.x?1:-1)*Math.PI/2-S.yaw)*4,-2,2);if(t>T-.5)q.guet=0,q.gt=2;return t>T}};
+const bondP=q=>lazy(()=>{if(perduP(q))return[];const p=q.g.position,s=p.x>S.x?1:-1,x=clamp(p.x-s*.75,-13.9,9.1),j=jump(x,perch.corn.h(x),11.5,'corn',.3,.5);let f=0;
+ return[dt=>{if(!f)q.proie=2;if(S.air&&!f){f=1;q.proie=0;puff(5,V(p.x,p.y+.6,p.z),'#aab0b8',.017,.55,3,1.1);envol(q,Math.random()<.5?-1:pick([4,5,6,7,8].filter(i=>!PIG.some(o=>o.p==i)))??-1);mem.pig=(mem.pig||0)+1}return j(dt)},()=>{sScratch();return true}]});
+const depitP=q=>{let t=0,k=0;return dt=>{t+=dt;S.want=0;S.pose='alert2';S.k=6;if(q.e==2){const p=q.g.position;S.att={x:p.x,y:p.y,z:p.z,t:.3}}if(t>.7&&!k){k=1;say(pick(['ek-ek-ek !','k-k-k-k…','Mrrf.']),1.3)}return t>2.4}};
+B.pigeon=['chasse un pigeon sur la corniche',()=>mood=='day'||mood=='gold'?(.06+N.jeu*.6*v_()+N.curio*.2+envie()*.7)*(PIG.some(surCorn)?1.25:.8):0,460,()=>{const m={};return[...toPerch('corn',pick([[-4.6,11.5],[4.2,11.5]])),pose('alert2',.7,5),guetP(m),lazy(()=>{const q=m.q;if(!q)return[pose('sit',rnd(4,7),3),...promCorn()];
+ return[voitP(q),()=>{const m=(S.x+q.g.position.x)/2;return vue(clamp(m,-10,6),2.5,17.4,clamp(30+3.2*Math.abs(q.g.position.x-S.x),38,56),.2)()},approcheP(q),dandineP(q,rnd(.9,1.5)),bondP(q),depitP(q),()=>{S.vue=null;return true},
+  // comme si de rien n'était
+  pose('hume',1.3,4),()=>reagit(['Presque !','Il t’a vue venir, Boba','Laisse les pigeons tranquilles','Raté. Encore.'],2.4,.45,14),pose('sit',1.6,4),pose('groom',rnd(3,5),4),pose('sit',2,3)]}),sat('jeu',.45),sat('curio',.2)]}];
 const dehTick=(dt,t)=>{fenTick(dt);rueTick(dt);pigTick(dt);OUT.c.u.t.value=OUT.r.u.t.value=t;OUT.c.u.tE.value=OUT.r.u.tE.value=t};
 // première visite depuis l'ouverture de la cour : on la trouve dehors
 const arrivee=()=>{const F=FEN.s;F.o=F.t=1;F.p=-1;fenTick(0);Object.assign(S,{on:'rebord',x:-.1,z:9.93,y:1.13,yaw:.3,pose:'sit',air:0,hy:null,vl:0});for(const k in cur)cur[k]=poses.sit[k]??cur[k];doing='air';mem.last.air=0;plan=[vue(3.4,3.3,16.4,30,.4),pose('sit',5.5,3),pose('alert2',1.2,4),...toPerch('rampe'),()=>{S.vue=null;return true},...promRampe(),...toPerch('corn'),...promCorn(),sat('curio',.4)]};
