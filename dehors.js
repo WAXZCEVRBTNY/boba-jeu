@@ -109,6 +109,11 @@ function fer(o,w,pts,l,p,d,col,k=LISSE){const n=pts.length,L=pts.map((q,i)=>{con
 // C couché : une grosse volute d'un côté, une petite de l'autre, le dos contre la lisse
 const voluteC=(u0,y0,pas,s,t)=>{const P=[],A=[.30,-.395,.235],B=[pas-.185,-.205,.13];for(let i=0;i<=44;i++){const f=lerp(PI+7.6,PI*.60,i/44),r=A[2]*(f>PI?Math.exp(-(f-PI)*.15):1+(PI-f)*.10);P.push([A[0]+r*Math.cos(f),A[1]+r*Math.sin(f)])}P.push([.27,-.105],[.34,-.068],[.42,-.046],[.50,-.046],[.57,-.058]);for(let i=0;i<=34;i++){const f=lerp(PI*.36,-6.4,i/34),r=B[2]*(f<0?Math.exp(f*.17):1);P.push([B[0]+r*Math.cos(f),B[1]+r*Math.sin(f)])}return P.map(([x,y])=>[u0+s*x,y0+t*y])};
 const petitC=(u0,y0,s,t)=>{const P=[],A=[.155,.275,.085],B=[.30,.095,.085];for(let i=0;i<=26;i++){const f=lerp(-5.2,PI*1.0,i/26),r=A[2]*(f<PI*.5?Math.exp((f-PI*.5)*.13):1);P.push([A[0]+r*Math.cos(f),A[1]+r*Math.sin(f)])}P.push([.075,.20],[.11,.10],[.19,.03]);for(let i=0;i<=26;i++){const f=lerp(-PI*.6,5.2,i/26),r=B[2]*(f>0?Math.exp(-f*.15):1);P.push([B[0]+r*Math.cos(f),B[1]+r*Math.sin(f)])}return P.map(([x,y])=>[u0+s*x,y0+t*y])};
+// notre garde-corps de cuisine, vu de près : deux rangs d'anneaux en fer plein ; la traverse du bas laisse 15 cm au-dessus de l'appui (pied)
+function gardeFer(o,w,u0,u1,y0,h,d,pied,col=FER){const z=h-.1-pied,Y=v=>y0+pied+z*v,n=Math.max(4,Math.round((u1-u0)/.54)),U=i=>lerp(u0+.03,u1-.03,i/n);
+ boite(o,w,u0,u1,y0+h-.1,y0+h,d-.07,d+.07,col,LISSE,'fbgdhs');fer(o,w,[[u0,Y(0)],[u1,Y(0)]],.035,.05,d,col);fer(o,w,[[u0,Y(.5)],[u1,Y(.5)]],.025,.045,d,col);
+ for(let i=0;i<=n;i++)fer(o,w,[[U(i),Y(0)],[U(i),y0+h-.05]],.03,.04,d,col);
+ for(let i=0;i<n;i++)for(const v of[.76,.25]){const u=U(i+.5),m=24,P=[];for(let j=-1;j<=m+1;j++){const a=j/m*2*PI;P.push([u+Math.cos(a)*.19,Y(v)+Math.sin(a)*.19])}fer(o,w,P,.022,.028,d+.004,col)}}
 // main courante : profil arrondi, tiré le long de x
 function mainC(o,w,u0,u1,d,y0,y1,l,col,k){const h=y1-y0,Q=[[-l,0],[-l,h*.38],[-l*.92,h*.68],[-l*.62,h*.90],[-l*.22,h],[l*.22,h],[l*.62,h*.90],[l*.92,h*.68],[l,h*.38],[l,0],[-l,0]],n=24;for(let i=0;i<Q.length-1;i++){const a=Q[i],b=Q[i+1],nx=b[1]-a[1],ny=-(b[0]-a[0]),m=Math.hypot(nx,ny)||1;const sm=(j)=>{const p=Q[Math.max(0,Math.min(Q.length-2,j-1))],q=Q[Math.min(Q.length-2,j)],X=e=>{const A=Q[e],B=Q[e+1];return[-(B[1]-A[1]),B[0]-A[0]]};const g=X(Math.max(0,j-1)),k_=X(Math.min(Q.length-2,j));let r=i==Q.length-2||j<=0||j>=Q.length-2?X(i):[g[0]+k_[0],g[1]+k_[1]];const z=Math.hypot(...r)||1;return[r[0]/z,r[1]/z]},A=sm(i),B=sm(i+1),NN=v=>[w.n[0]*v[0],v[1],w.n[2]*v[0]];
   let pr=null;for(let j=0;j<=n;j++){const u=lerp(u0,u1,j/n),p=o.v(w.P(u,y0+a[1],d+a[0]),NN(A),col,k),q=o.v(w.P(u,y0+b[1],d+b[0]),NN(B),col,k);if(pr){const s=w.n[2]>0;s?o.i.push(pr[0],p,q,pr[0],q,pr[1]):o.i.push(pr[0],q,p,pr[0],pr[1],q)}pr=[p,q]}}
@@ -184,12 +189,12 @@ function cour(){sr0();const o=Tas(),v=Vitres(),A=atlasCour(),lm=A.uv,{FZ,XG,XD,Z
  pot(o,10.7,YP,FZ+.62,.52,1.05,'#b9582c');o.geo(new T.CylinderGeometry(.45,.45,.05,14),M4(10.7,YP+.9,FZ+.62),H('#3a2c20'),PIERRE);
  // la rambarde du salon, relevée sur la vidéo : main courante de bois lie-de-vin, sept montants, volutes et croisillons
  {const w=rep((u,y,d)=>[u,y,FZ+d],[0,0,1],[1,0,0]),d=-.10,NO=H('#303237'),X=i=>-2.5+i*.8;tableau(o,-2.56,2.36,1.0,9.02,9.5,FZ,H('#b3a793'),H('#63666a'),1.125);
-  for(let i=0;i<7;i++){fer(o,w,[[X(i),1.2],[X(i),2.4],[X(i),3.82]],.034,.034,d,NO);if(i%2)for(const s of[-1,1]){fer(o,w,petitC(X(i),2.555,s,1),.018,.05,d+.01,NO);fer(o,w,petitC(X(i),2.505,s,-1).map(([x,y])=>[x,2.505+(y-2.505)*.92]),.018,.05,d+.01,NO)}}
-  for(const[y,h,p]of[[1.27,.028,.06],[2.53,.026,.05],[3.80,.03,.07]])fer(o,w,Array.from({length:9},(_,i)=>[lerp(-2.6,2.4,i/8),y]),h,p,d,NO);
-  for(let i=0;i<6;i++){const s=i%2?-1:1,u=X(i%2?i+1:i);fer(o,w,voluteC(u,3.775,.8,s,1),.019,.05,d,NO);fer(o,w,voluteC(u,1.295,.8,s,-1),.019,.05,d,NO)}
+  for(let i=0;i<7;i++){fer(o,w,[[X(i),1.76],[X(i),2.72],[X(i),3.82]],.034,.034,d,NO);if(i%2)for(const s of[-1,1]){fer(o,w,petitC(X(i),2.795,s,1),.018,.05,d+.01,NO);fer(o,w,petitC(X(i),2.745,s,-1).map(([x,y])=>[x,2.745+(y-2.745)*.88]),.018,.05,d+.01,NO)}}
+  for(const[y,h,p]of[[1.76,.03,.06],[2.77,.026,.05],[3.80,.03,.07]])fer(o,w,Array.from({length:9},(_,i)=>[lerp(-2.6,2.4,i/8),y]),h,p,d,NO);
+  for(let i=0;i<6;i++){const s=i%2?-1:1,u=X(i%2?i+1:i);fer(o,w,voluteC(u,3.775,.8,s,1),.019,.05,d,NO);fer(o,w,voluteC(u,1.79,.8,s,-1),.019,.05,d,NO)}
   mainC(o,w,-2.58,2.38,d,3.82,4.09,.175,H('#5a2a26'),MAINC);
   for(const x of[-2.56,2.24]){boite(o,MONDE,x,x+.12,1.1,9.0,10.87,10.97,H('#eceae4'),LISSE,'fbgd');}
-  tableau(o,-15.34,-11.16,1.78,8.42,8.3,FZ,H('#b9ad99'),H('#8f8a80'),1.80);garde(o,w,-15.3,-11.2,1.8,1.9,-.14,1)}
+  tableau(o,-15.34,-11.16,1.78,8.42,8.3,FZ,H('#b9ad99'),H('#8f8a80'),1.80);gardeFer(o,w,-15.36,-11.14,1.8,1.9,-.14,.625)}
  // hublot du passage : la seule lampe de la cour
  o.geo(new T.CylinderGeometry(.42,.46,.2,16),M4(9.4,GY+9.4,FZ+.1,PI/2),H('#2b2c2e'),LISSE);o.geo(new T.SphereGeometry(.36,14,8,0,PI*2,0,PI/2),M4(9.4,GY+9.4,FZ+.18,PI/2),[255,214,150],LUMI);
 
