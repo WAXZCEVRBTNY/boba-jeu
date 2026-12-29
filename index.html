@@ -2444,12 +2444,14 @@ const humTick=(dt,t)=>{Hu.t+=dt;Hu.dem=Math.max(0,Hu.dem-dt/90);if(!Hu.plan.leng
  const g={...HUM.PD,dL:[.05,-1,.1],dR:[-.05,-1,.1],pL:[-.9,0,-.2],pR:[.9,0,-.2],...HP[Hu.pn||'couche']},A={};for(const k in g)A[k]=Array.isArray(g[k])?g[k].slice():g[k];
  const re=1+.0*t,br=Math.sin(t*(Hu.dort?1.25:1.7));A.c[0]+=br*1.3;A.s[0]-=br*.5;
  // marche
- const mv=clamp(Hu.v/1.2,0,1);Hu.am=(Hu.am||0)+(mv-(Hu.am||0))*(1-Math.exp(-dt*7));const anc=Hu.anc=deb&&(Hu.pn||'debout')=='debout',pla=Hu.pla=!anc&&(Hu.pn=='debout'||'AS'.includes(clP(Hu.pn||'couche')));if(!anc&&!pla)Hu.pi=null;if(anc){const T=lerp(1.5,1.04,clamp(Hu.v/3,0,1)),st=Math.max(.35,Hu.v*T*.6),m=Hu.am;if(Hu.v>.3)Hu.ph=(Hu.ph+dt/T)%1;const lim=pasH(A,dt,T,st),s=Math.sin(Hu.ph*6.283+1.1),ac=clamp((Hu.v-(Hu.v0??Hu.v))/Math.max(dt,.004),-8,8);Hu.v0=Hu.v;Hu.ac=(Hu.ac||0)+(ac-(Hu.ac||0))*(1-Math.exp(-dt*6));
+ const mv=clamp(Hu.v/1.2,0,1);Hu.am=(Hu.am||0)+(mv-(Hu.am||0))*(1-Math.exp(-dt*7));const anc=Hu.anc=deb&&(Hu.pn||'debout')=='debout',pla=Hu.pla=!anc&&(Hu.pn=='debout'||'AS'.includes(clP(Hu.pn||'couche')));if(!anc&&!pla)Hu.pi=null;if(anc){const T=lerp(1.6,1.1,clamp(Hu.v/5,0,1)),st=Math.max(.35,Hu.v*T*.6),m=Hu.am;/* pas plus longs et moins pressés : environ 90 pas par minute à l'allure de la maison */if(Hu.v>.3)Hu.ph=(Hu.ph+dt/T)%1;const lim=pasH(A,dt,T,st),s=Math.sin(Hu.ph*6.283+1.1),ac=clamp((Hu.v-(Hu.v0??Hu.v))/Math.max(dt,.004),-8,8);Hu.v0=Hu.v;Hu.ac=(Hu.ac||0)+(ac-(Hu.ac||0))*(1-Math.exp(-dt*6));
   // au repos, le poids passe d'une jambe à l'autre : bassin qui se déhanche, épaules qui compensent
   if((Hu.apT=(Hu.apT??0)-dt)<0){Hu.apT=rnd(5,15);Hu.apV=pick([-1,1,-1,1,.15,-.15])*rnd(.7,1)}Hu.app=(Hu.app||0)+((m>.1?0:Hu.apV)-(Hu.app||0))*(1-Math.exp(-dt*2));const q=Hu.app*(1-m),e=Hu.want!=null?ad(Hu.want-Hu.yaw):0;
-  A.p[0]=.075*m*Math.sin(Hu.ph*6.283)+.13*q+.012*Math.sin(t*.53);A.p[1]=Math.min(A.p[1]-.02*m-.025*Math.abs(q),lim);A.p[2]=(A.p[2]||0)+.02*Math.sin(t*.41)-.02;
+  A.p[0]=.075*m*Math.sin(Hu.ph*6.283)+.13*q+.012*Math.sin(t*.53);A.p[1]=Math.min(A.p[1]-.02*m-.025*Math.abs(q)-.065*m*Math.cos(Hu.ph*12.566),lim);   // le bassin descend à chaque pose du talon et remonte au milieu de l'appui
+  A.p[2]=(A.p[2]||0)+.02*Math.sin(t*.41)-.02;
   A.r=[3*m+Hu.ac*.9,5*m*s,1.8*m*s+2.8*q];A.s[2]-=2.4*q+1.2*m*s;A.c[2]-=1.4*q;A.c[1]-=9*m*s;A.h[1]+=clamp(e/D*.55,-38,38);
-  if(m>.01){A.hL=[.92,3.34+.1*Math.abs(s)*m,.24-.62*s*m];A.hR=[-.92,3.34+.1*Math.abs(s)*m,.24+.62*s*m]}else{A.hL[0]+=.05*q;A.hR[0]+=.05*q}}
+  // les bras : un balancement mesuré, qui grandit avec l'allure ; le coude se plie un peu quand la main passe devant, il ne part pas derrière le dos
+  if(m>.01){const ba=.2+.2*clamp(Hu.v/4.5,0,1);A.hL=[.88,3.32+.17*Math.max(0,-s)*m+.03*Math.max(0,s)*m,.2-ba*s*m+.1*Math.max(0,-s)*m];A.hR=[-.88,3.32+.17*Math.max(0,s)*m+.03*Math.max(0,-s)*m,.2+ba*s*m+.1*Math.max(0,s)*m]}else{A.hL[0]+=.05*q;A.hR[0]+=.05*q}}
  // gestes
  const dc=distHC(),hd=headW(),yeuxTo=(v,w=1)=>{const o=hw('hea',0,.35,.2),q=hdir(v.clone().sub(o)),E_=Hu.et=='couche'||Hu.et=='lit'?null:Math.atan2(q.x,q.z)/D;if(E_!=null){const a=clamp(E_,-62,62),b=clamp(-Math.atan2(q.y,Math.hypot(q.x,q.z))/D,-32,48);A.h=[A.h[0]+b*.7*w,a*.62*w,0];A.n=[A.n[0],a*.25*w,0];A.yx=clamp(a*.25,-22,22)*w}};
  if(Hu.phone&&Hu.et!='debout'&&Hu.et!='bureau'){const sh=Hu.et=='couche'||Hu.et=='lit',he=HB('hea'),E=he.position.clone().add(V(0,.35,.3).applyQuaternion(he.quaternion)),o=HB('uaR').position,ch=HB('che'),P=ch.position.clone().add((sh?V(-.2,.15,1.3):V(-.18,.9,1.2)).applyQuaternion(ch.quaternion));
