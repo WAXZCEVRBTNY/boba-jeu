@@ -1884,7 +1884,8 @@ const acts={
 function run(n){releaseAll();plan=acts[n]();S.want=0;doing=n;}
 /* ---------- Sons synthétisés, bulle, particules ---------- */
 let AC_=null,out=null;const audio=()=>{if(opt.son=='off')return null;if(!AC_){try{AC_=new AudioContext();out=AC_.createGain();out.gain.value=.5;out.connect(AC_.destination)}catch{return null}}if(AC_.state=='suspended')AC_.resume();return AC_.state=='running'?AC_:null};
-let touched=false;for(const e of['pointerdown','keydown'])addEventListener(e,()=>{touched=true;audio()});
+// sur téléphone le son ne s'ouvre qu'au doigt relevé ou au clic (pas à l'appui), et l'iPhone coupe le son des pages quand le bouton silence est mis, sauf si la page se dit lecteur
+let touched=false;for(const e of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(e,()=>{touched=true;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}audio()},{capture:true,passive:true});
 const snd=f=>{if(!touched||manual||document.hidden)return;const c=audio();if(c)f(c,c.currentTime)};
 const noise=(c,t,d,fr,q,g,type='bandpass')=>{const n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const v=c.createGain();v.gain.value=g;s.connect(f).connect(v).connect(out);s.start(t)};
 // sa vraie voix, d'après la vidéo (voix.js)
