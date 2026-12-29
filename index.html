@@ -1014,7 +1014,7 @@ const CH={x:-1.95,z:-2.0,a:1.57},chair=new THREE.Group();chair.position.set(CH.x
   tube([[x*.94,2.35,-.92],[x*1.08,2.5,-.6],[x*1.12,2.52,0],[x*1.12,2.5,.45],[x*1.1,2.3,.68],[x*1.02,1.95,.74],[x,1.66,.7]],.055,chrome,chair,90);
   box(.24,.17,1.15,.075,x*1.12,2.63,-.05,sk,chair)}
  tube([[-.93,.07,-.5],[-.5,.075,-.52],[.5,.075,-.52],[.93,.07,-.5]],.05,chrome,chair);
- solid(CH.x-.5,CH.x+.5,0,1.5,CH.z-2.35,CH.z-1.2);const seat=add(soft(1.78,.26,1.7,.12,{puff:.05,wr:.006}),sk,0,1.77,-.02,chair);for(const y of[.09,-.1])piping(1.8,1.72,.13,y,cream,seat,.017);
+ const seat=add(soft(1.78,.26,1.7,.12,{puff:.05,wr:.006}),sk,0,1.77,-.02,chair);for(const y of[.09,-.1])piping(1.8,1.72,.13,y,cream,seat,.017);
  const bk=add(soft(1.66,.98,.16,.075,{fz:.045,wr:.005}),sk,0,3.02,-1.0,chair);bk.rotation.x=-.12;const q=piping(1.68,1.0,.09,0,cream,bk,.016);q.rotation.x=Math.PI/2}
 solid(CH.x-1.25,CH.x-.75,2.4,3.6,CH.z-.9,CH.z+.9,false);for(const s of[-1,1])solid(CH.x-.64,CH.x+.54,2.42,2.74,CH.z+s*1.04-.13,CH.z+s*1.04+.13,false);solid(2.3,4.2,0,9.4,ZW-.7,ZW,false);
 solid(CH.x-.95,CH.x+.95,1.56,1.9,CH.z-.95,CH.z+.95);for(const q of[-.95,.95]){post(CH.x+.86,CH.z+q,.08,1.6);post(CH.x-1.06,CH.z+q,.09,1.6)}PLA.push([CH.x-.9,CH.x+.9,CH.z-.9,CH.z+.9,1.56]);for(const q of[-.965,.965])BARRES.push([CH.x-1.12,CH.z+q,CH.x+.86,CH.z+q,.062,.135]);BARRES.push([CH.x-.51,CH.z-.93,CH.x-.51,CH.z+.93,.05,.125]);
@@ -1037,12 +1037,6 @@ solid(CH.x-.95,CH.x+.95,1.56,1.9,CH.z-.95,CH.z+.95);for(const q of[-.95,.95]){po
 solid(1.85,3.6,1.62,1.95,6.15,7.85);solid(1.65,2.05,1.95,3.3,6.15,7.55,false);for(const a of[-1,1])for(const b of[-1,1]){const u=Math.PI/2-.18,X=a*.77,Z=b*.73-.02;post(2.7+X*Math.cos(u)+Z*Math.sin(u),7-X*Math.sin(u)+Z*Math.cos(u),.06,1.6)}PLA.push([1.95,3.5,6.25,7.75,1.64]);
 solid(-10.12,-9.5,0,.92,7.5,7.98);solid(3.36,4.2,.72,1.28,-2.5,-1.85,false); // balai et pelle de l'entrée, vase du bas de la table
 
-/* --- sac à dos posé sur le fauteuil brun --- */
-{const g=new THREE.Group();g.position.set(1.72,-1.62,.1);chair.add(g);const bk=std('#17171a',{roughness:.85,envMapIntensity:.5}),bk2=std('#0e0e10',{roughness:.6});
- const S=(w,h,d,r,x,y,z,rx=-.3,m=bk)=>{const o=add(soft(w,h,d,r,{fz:.07,wr:.03}),m,x,y,z,g);o.rotation.x=rx;return o};
- S(1.12,1.45,.6,.26,0,2.5,-.4);S(.95,.8,.32,.15,0,2.22,.06);S(.8,.45,.22,.1,0,2.85,-.08);S(.2,.7,.42,.09,.62,2.2,-.25);S(.2,.7,.42,.09,-.62,2.2,-.25);
- tube([[-.18,3.1,-.62],[-.14,3.34,-.68],[.14,3.34,-.68],[.18,3.1,-.62]],.045,bk2,g);for(const s of[-1,1])tube([[s*.5,2.95,-.45],[s*.82,2.6,-.2],[s*.85,2.0,.1],[s*.6,1.72,.35]],.04,bk2,g);
- tube([[-.38,2.5,.2],[0,2.58,.26],[.38,2.5,.2]],.014,std('#6b6b70',{metalness:.7}),g)}
 /* --- bureau, écrans, globe --- */
 OFF=.6;
 const form=std('#8fb0c4',{roughness:.35}),DY=3.02;
