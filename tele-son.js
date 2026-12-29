@@ -123,7 +123,14 @@ function tais(t){if(!vCur)return;const v=vCur;vCur=null;try{v.g.gain.cancelSched
 // ---- les voix : réglées sur deux enregistrements modèles (hauteurs, mélodies, débit ; rien n'en est rejoué)
 //   télé : médiane 153 Hz, prises de 0,5 à 3 s, 4,4 syllabes par seconde, mélodie en arche (jusqu'à 1,7 fois la médiane) puis chute ; un intervenant aigu vers 300 Hz
 //   lui  : médiane 113 Hz (88 à 214), 3,8 syllabes par seconde, petites prises qui montent ; elle : même parler, plus haut, timbre clair
-const PROFIL={lui:{f0:113,fs:.94,clair:.22,ds:.2,monte:.5,expr:1,souffle:.5},elle:{f0:204,fs:1.17,clair:.9,ds:.185,monte:.4,expr:1.05,souffle:.9}};
+const PROFIL={lui:{f0:113,fs:.94,clair:.3,ds:.19,monte:.5,expr:1.3,souffle:.5,sim:1},elle:{f0:204,fs:1.17,clair:.9,ds:.18,monte:.45,expr:1.3,souffle:.9,sim:1}};
+// ---- le charabia : une langue inventée, ronde et chantante. Le texte ne donne que la longueur, les pauses et le ton (question, exclamation) ;
+//      les syllabes sont tirées au sort (toujours les mêmes pour une même réplique), groupées en petits mots accentués sur la dernière.
+function charabia(S0,r){const n0=S0.length,n=n0<2?n0:cl(Math.round(n0*.72),2,10),S=[],CO=['','n','n','w','w','w','p','p','p','F','s','f'],VO=['a','a','o','u','i','E','e','A','O','a','o'],DI={a:['i','u'],o:['i'],E:['i'],u:['i','a'],e:['i']};
+ let i=0,av='';while(i<n){const m=Math.min(n-i,1+(r()*3|0));for(let k=0;k<m;k++){let v=VO[r()*VO.length|0];if(v==av)v=VO[r()*VO.length|0];av=v;const c_=k==0&&i==0&&r()<.3?'':CO[r()*CO.length|0],s={c:c_,v,deb:k==0?1:0,doux:r()<.6?1:0};
+   if(k==m-1){s.fin=1;s.acc=1;if(DI[v]&&r()<.35)s.v2=DI[v][r()*DI[v].length|0]}S.push(s)}i+=m}
+ for(let k=0;k<n0;k++)if(S0[k].pause&&k<n0-1){const j=Math.min(n-2,Math.round(k/n0*n));if(j>=0){S[j].pause=S0[k].pause;S[j].fin=1}}
+ const d=S[n-1],f=S0[n0-1];d.fin=1;if(f.q)d.q=1;if(S0.some(s=>s.x))d.x=1;return S}
 function melodie(S,r,o){const n=S.length,q=S[n-1].q,x=S.some(s=>s.x),w=r(),forme=q?'monte':n<=3?(w<o.monte?'monte':w<.8?'descend':'plat'):w<.62?'arche':w<.85?'descend':w<.93?'plat':'monte';
  const E=o.expr*(x?1.3:1),up=.18+.3*r(),H=[];
  for(let i=0;i<n;i++){const u=n>1?i/(n-1):1;let b;
@@ -131,10 +138,10 @@ function melodie(S,r,o){const n=S.length,q=S[n-1].q,x=S.some(s=>s.x),w=r(),forme
   else if(forme=='descend')b=1+.3*E-(.26+.3*E)*Math.pow(u,.8);
   else if(forme=='monte')b=.92-.08*Math.sin(Math.PI*Math.min(1,u*1.5))+(q?.9:.6)*E*Math.pow(u,2.2);
   else b=1+.07*Math.sin(u*5+w*6);
-  if(S[i].fin&&i<n-1)b*=1.08+.09*r();           // fin de mot, la phrase continue : la voix remonte un peu
-  H.push(cl(.88*b*(1+(r()-.5)*.09),.62,2.4))}
+  if(S[i].fin&&i<n-1)b*=1.08+.09*r();if(S[i].acc)b*=1.1+.08*r();           // fin de mot, la phrase continue : la voix remonte un peu
+  H.push(cl(.86*b*(1+(r()-.5)*.09),.62,2))}
  return{H,forme,q,x}}
-function parole(c,dst,t0,txt,o){const S=syllabes(txt||'');if(!S.length)return null;const r=alea(graine(txt)+(o.g|0)),f0=o.f0,fs=o.fs,K=o.clair,n=S.length,{H,forme,q,x}=melodie(S,r,o);
+function parole(c,dst,t0,txt,o){const S0=syllabes(txt||'');if(!S0.length)return null;const r=alea(graine(txt)+(o.g|0)),S=o.sim?charabia(S0,r):S0,f0=o.f0,fs=o.fs,K=o.clair,n=S.length,{H,forme,q,x}=melodie(S,r,o);
  let pa=0;for(const s of S)pa+=s.pause||0;const ds=o.dur?cl((o.dur-pa-.1)/n,.1,.24):o.ds,amp=x?.85:.68;
  const g=c.createGain(),o_=c.createOscillator(),pente=filt(c,'lowpass',1600+3000*K,.3),og=c.createGain(),corps=filt(c,'lowpass',520,.5),cg=c.createGain(),nf=filt(c,'bandpass',3000,1.2),ng=c.createGain(),sf=filt(c,'bandpass',2600*fs,.8),sg=c.createGain(),nz=c.createBufferSource(),sortie=filt(c,'lowpass',3400+2600*K,.5),vib=c.createOscillator(),vg=c.createGain();
  const F=[[5,1],[8,.5+.3*K],[9,.2+.4*K]].map(([Q,a])=>{const f=filt(c,'bandpass',500,Q),h=c.createGain();h.gain.value=a;og.connect(f).connect(h).connect(sortie);return f});
@@ -143,18 +150,19 @@ function parole(c,dst,t0,txt,o){const S=syllabes(txt||'');if(!S.length)return nu
  o_.connect(pente).connect(og);og.connect(corps).connect(cg).connect(sortie);nz.connect(nf).connect(ng).connect(sortie);nz.connect(sf).connect(sg).connect(sortie);sortie.connect(g).connect(dst);
  let t=t0+.04;o_.frequency.setValueAtTime(f0*H[0]*.97,t);for(const f of F)f.frequency.setValueAtTime(500,t);
  for(let i=0;i<n;i++){const s=S[i],u=n>1?i/(n-1):1,fin=n-1-i,h=f0*H[i];
-  let d=ds*(s.fin?1.12:1)*(fin==0?1.35:1)*(.85+r()*.3),v0=t;
+  let d=ds*(s.fin?1.12:1)*(s.acc?1.3:1)*(fin==0?1.3:1)*(.85+r()*.3),v0=t;
   if(s.c=='p'){og.gain.setTargetAtTime(0,t,.008);nf.frequency.setValueAtTime(s.doux?1400:2600,t);ng.gain.setValueAtTime(0,t+.03);ng.gain.linearRampToValueAtTime(s.doux?.05:.11,t+.036);ng.gain.linearRampToValueAtTime(0,t+.052);v0=t+.04}
   else if(s.c=='s'||s.c=='F'||s.c=='f'){og.gain.setTargetAtTime(s.doux?amp*.2:0,t,.01);nf.frequency.setValueAtTime(s.c=='s'?4300:s.c=='F'?2900:2000,t);ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(s.c=='f'?.05:.09,t+.02);ng.gain.linearRampToValueAtTime(0,t+.07);v0=t+.055}
   else if(s.c=='n'){og.gain.setTargetAtTime(amp*.3,t,.012);F[0].frequency.linearRampToValueAtTime(260*fs,t+.02);F[1].frequency.linearRampToValueAtTime(1250*fs,t+.02);v0=t+.045}
+  else if(s.c=='w'){og.gain.setTargetAtTime(amp*.5,t,.012);F[0].frequency.linearRampToValueAtTime(310*fs,t+.02);F[1].frequency.linearRampToValueAtTime(780*fs,t+.02);v0=t+.05}
   const fo=VOY[s.v]||VOY.a,a=amp*(s.deb?1:.85)*(.9+r()*.2)*(1-.22*u)*(.8+.25*Math.min(1.4,H[i])),fn=Math.max(v0+.05,t+d);
-  F.forEach((f,k)=>f.frequency.linearRampToValueAtTime(fo[k]*fs*(.96+r()*.08),v0+.035));
+  F.forEach((f,k)=>f.frequency.linearRampToValueAtTime(fo[k]*fs*(.96+r()*.08),v0+(s.c=='w'?.07:.035)));if(s.v2&&fn-v0>.12){const f2=VOY[s.v2];F.forEach((f,k)=>{f.frequency.setValueAtTime(fo[k]*fs,v0+(fn-v0)*.45);f.frequency.linearRampToValueAtTime(f2[k]*fs,fn-.02)})}
   o_.frequency.linearRampToValueAtTime(h,v0+.03);o_.frequency.linearRampToValueAtTime(h*(fin?.97:q||forme=="monte"?1.1:.88),fn);
   og.gain.setTargetAtTime(a,v0,.014);og.gain.setTargetAtTime(a*.6,fn-.03,.02);sg.gain.setTargetAtTime(a*.035*o.souffle,v0,.02);if(o.note)note_(v0,'v',s.v);
   t=fn;if(s.pause&&fin){og.gain.setTargetAtTime(0,t,.02);sg.gain.setTargetAtTime(0,t,.02);t+=s.pause}}
  og.gain.setTargetAtTime(0,t,.03);sg.gain.setTargetAtTime(0,t,.05);for(const s of[o_,nz,vib]){s.start(t0);s.stop(t+.3)}return{g,s:[o_,nz,vib],fin:t+.3,forme,H}}
 // la télé : chaque intervenant garde sa hauteur, ramenée dans le registre du modèle
-function dit(c,t0,e){const ha=e.ha||180,f0=cl(ha<150?ha:105+(ha-180)*.78,72,300),v=parole(c,B.vx,t0,e.txt,{f0,fs:cl(.9+(f0-100)/200*.3,.88,1.22),clair:cl((f0-90)/200,.15,.95),dur:e.dur||0,ds:.18,monte:.3,expr:1.1,souffle:.6,nz:B.nz,note:1});if(v)vCur=v}
+function dit(c,t0,e){const ha=e.ha||180,f0=cl(ha<150?ha:105+(ha-180)*.78,72,300),v=parole(c,B.vx,t0,e.txt,{f0,fs:cl(.9+(f0-100)/200*.3,.88,1.22),clair:cl((f0-90)/200,.15,.95),dur:e.dur||0,ds:.18,monte:.35,expr:1.3,souffle:.6,nz:B.nz,note:1,sim:1});if(v)vCur=v}
 // les deux humains : parle(c,out,t,texte,'lui'|'elle',volume,étouffé) ; une seule prise à la fois par personne
 const vH={};let nzH=null,cH=null;
 function parle(c,out,t,txt,qui,vol=.5,etouffe=0){if(cH!==c){cH=c;const m=c.sampleRate*2|0;nzH=c.createBuffer(1,m,c.sampleRate);const z=nzH.getChannelData(0);for(let i=0;i<m;i++)z[i]=Math.random()*2-1}

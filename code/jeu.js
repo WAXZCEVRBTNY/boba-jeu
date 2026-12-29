@@ -46,6 +46,7 @@
 
 
 
+
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -735,6 +736,8 @@ float vl_=dot(vv_,vec3(.2126,.7152,.0722));radiance*=mix(1.,clamp(pow(vl_/(va_?v
 const[ENV,env0]=(()=>{const pm=new THREE.PMREMGenerator(ren),s=new RoomEnvironment();return[0,1].map(()=>pm.fromScene(s,.04,.1,100,{size:DOUX?256:128}))})();scene.environment=ENV.texture;
 scene.add(cat);
 function tex(w,h,draw,rx=1,ry=1,color=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;if(color)t.colorSpace=THREE.SRGBColorSpace;return t}
+/* petits objets affinés : usure et défauts écrits par FCC, peints par affinage.js */
+const AFF=window.AFFINAGE?window.AFFINAGE():null,affM=(nom,fond,o,mmL,mmH)=>AFF&&AFF.D[nom]?new THREE.MeshStandardMaterial({color:'#fff',roughness:.85,...o,map:tex(512,512,AFF.peint(nom,fond,mmL,mmH))}):new THREE.MeshStandardMaterial({color:fond,roughness:.85,...o});
 let OFF=0;const add=(g,m,x=0,y=0,z=0,par=scene)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z+(par===scene?OFF:0));o.castShadow=o.receiveShadow=true;par.add(o);return o};
 const std=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.85,...o});
 const box=(w,h,d,r,x,y,z,m,par=scene)=>add(new RoundedBoxGeometry(w,h,d,r>.06?8:r>.03?6:r>.012?4:2,r),m,x,y,z,par);
@@ -1291,7 +1294,7 @@ const dyn=[];
 function body(mesh,shape,mass,home,o={}){const b=new CANNON.Body({mass,shape,position:new CANNON.Vec3(...home),linearDamping:.12,angularDamping:.25,allowSleep:true,sleepSpeedLimit:.12,sleepTimeLimit:.6,...o});W.addBody(b);const d={mesh,b,home,away:0};dyn.push(d);return d}
 const ball=add(sph_(.16,32,24),std('#fff',{map:tex(256,128,(c,w,h)=>{c.fillStyle='#c8482f';c.fillRect(0,0,w,h);c.fillStyle='#f1dfb8';for(let i=0;i<4;i++)c.fillRect(i*64,0,20,h)}),roughness:.6}));
 const dBall=body(ball,new CANNON.Sphere(.16),.12,[-5.2,.3,2.2]);
-const rem=new THREE.Group();scene.add(rem);box(.62,.075,.17,.03,0,0,0,std('#17171a',{roughness:.45}),rem);for(let i=0;i<4;i++)for(let j=0;j<2;j++)add(cyl_(.018,.018,.012,10),std('#77777c'),-.2+i*.1,.04,-.035+j*.07,rem);
+const rem=new THREE.Group();scene.add(rem);box(.62,.075,.17,.03,0,0,0,affM('telecommande','#17171a',{roughness:.45},155,42),rem);for(let i=0;i<4;i++)for(let j=0;j<2;j++)add(cyl_(.018,.018,.012,10),std('#77777c'),-.2+i*.1,.04,-.035+j*.07,rem);
 const dRem=body(rem,new CANNON.Box(new CANNON.Vec3(.31,.04,.085)),.15,[TX-.5,TY+.05,TZ+.35]);dRem.b.quaternion.setFromEuler(0,-.35,0);
 {const g=sph_(.2,48,28),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),k=.9+.1*Math.abs(Math.cos(a*4)),y=p.getY(i);p.setXYZ(i,p.getX(i)*k,y*.78-(Math.hypot(p.getX(i),p.getZ(i))<.06?Math.sign(y)*.025:0),p.getZ(i)*k)}g.computeVertexNormals();
  const m=add(g,std('#d9682a',{roughness:.6}));add(cyl_(.018,.028,.1,8),std('#5d6b35'),0,.16,0,m);body(m,new CANNON.Sphere(.16),.2,[TX+1.35,.9,TZ+.3])}
@@ -1319,7 +1322,7 @@ const grp=()=>{const g=new THREE.Group();scene.add(g);return g};
 dRem.pr={p:'table',s:[TX+.45,TZ-.1],e:[-.1,1]};dRem.q0=-.35;
 // salon : cendrier en verre sur la table, tasse du bureau
 {const g=grp();box(.6,.05,.6,.02,0,-.07,0,glassy,g);for(const s of[-1,1]){box(.6,.17,.1,.03,0,.02,s*.25,glassy,g);box(.1,.17,.6,.03,s*.25,.02,0,glassy,g)}thing(g,shapes.box(.3,.1,.3),.45,[TX-1.75,TY+.11,TZ+.2],{brk:8.5,mat:[glassy],n:16,q:.2,pr:{p:'table',s:[TX-.75,TZ-.05],e:[-1,.25]}})}
-{const m=cup(.17,.38,porc);add(tor_(.1,.026,10,24,Math.PI*1.1),porc,-.17,.02,0,m).rotation.z=Math.PI/2-.15;thing(m,shapes.cyl(.17,.38),.2,[4.14,DY+.24,6.22],{brk:7,mat:[porc],n:13,pr:{p:'desk',s:[4.6,7.05],e:[-1,-.15]}})}
+{const m=cup(.17,.38,affM('tasse','#f3f1ec',{roughness:.2,side:2},267,230));add(tor_(.1,.026,10,24,Math.PI*1.1),porc,-.17,.02,0,m).rotation.z=Math.PI/2-.15;thing(m,shapes.cyl(.17,.38),.2,[4.14,DY+.24,6.22],{brk:7,mat:[porc],n:13,pr:{p:'desk',s:[4.6,7.05],e:[-1,-.15]}})}
 // cuisine : verre, mug à motifs, assiettes, passoire, casserole, flacons
 const K=(x,z,h)=>[x,CY+h/2+.012,z];
 thing(cup(.15,.38,glassy,.02),shapes.cyl(.15,.38),.14,K(-15.3,3.55,.38),{brk:6,mat:[glassy],n:14,pr:{p:'counter',s:[-15.2,2.5],e:[1,.05]}});
@@ -1331,7 +1334,7 @@ const bt=(x,z,r,h,c,cap,o)=>{const g=grp();bottle(0,-h/2,0,r,h,c,cap,o,g);return
 {const g=grp();add(cyl_(.25,.3,.8,30),std('#141416',{roughness:.3}),0,0,0,g);tube([[.2,.35,0],[.48,.3,0],[.5,-.15,0],[.28,-.25,0]],.045,blk,g,30);thing(g,shapes.cyl(.29,.8),.9,K(-13.05,.95,.8))}
 {const g=grp();const a=add(sph_(.3,26,20),std('#eeeeea',{roughness:.35}),0,0,0,g);a.scale.set(.8,1,.7);box(.12,.14,.4,.05,-.05,.25,.1,wap,g);thing(g,shapes.box(.23,.28,.2),.35,K(-13.0,2.05,.56),{q:.5,pr:{p:'counter',s:[-13.9,1.75],e:[.15,1]}})}
 // bols blancs au sol : croquettes et eau
-const bowl1=thing(add(bowlG(.36,.32,.03),porc),shapes.cyl(.33,.3),3.2,[-15.5,.02,4.95],{dy:-.15}),bowl2=thing(add(bowlG(.4,.36,.03),porc),shapes.cyl(.37,.34),3.6,[-14.8,.02,4.9],{dy:-.17});
+const bowl1=thing(add(bowlG(.36,.32,.03),affM('bol_croquettes','#f3f1ec',{roughness:.2,side:2},565,330)),shapes.cyl(.33,.3),3.2,[-15.5,.02,4.95],{dy:-.15}),bowl2=thing(add(bowlG(.4,.36,.03),porc),shapes.cyl(.37,.34),3.6,[-14.8,.02,4.9],{dy:-.17});
 // sachet souple (marque inventée) : il bascule, glisse, se déchire en haut, puis se vide selon son inclinaison
 const SACW=.37,SACH=.94,dSac=(()=>{const g=grp(),NX=22,NY=24,P=new Float32Array(2*(NX+1)*(NY+1)*3),U_=[],I=[];for(let f=0;f<2;f++)for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const x=i/NX,o=f*(NX+1)*(NY+1);U_.push(f?1-x*.5:x*.5,j/NY);if(i<NX&&j<NY){const a=o+j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;f?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}}for(let i=0;i<NX;i++){const a=i,b=i+1,o=(NX+1)*(NY+1);I.push(a,o+a,b,b,o+a,o+b)}
  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(P,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(U_,2));ge.setIndex(I);
