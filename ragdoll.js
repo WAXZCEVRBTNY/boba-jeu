@@ -15,7 +15,7 @@ window.RAGDOLL=function(ctx){
 const{THREE,R,S,cat,pos,solides,dyn}=ctx,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),G=39,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,ss=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 
 /* ---------- 1. Points : [nom, rayon, inverse de la masse] ---------- */
-const N=[['hips',.2,.22],['spine',.2,.22],['chest',.2,.22],['neck',.12,.4],['head',.15,.4],['nez',.05,1.6],['orL',.05,1.8],['orR',.05,1.8]];
+const N=[['hips',.2,.22],['spine',.2,.22],['chest',.2,.22],['neck',.12,.4],['head',.19,.4],['nez',.05,1.6],['orL',.05,1.8],['orR',.05,1.8]];
 for(const k of['L','R'])N.push(['fu'+k,.1,.7],['fl'+k,.06,1.3],['fp'+k,.05,1.7],['pa'+k,.045,2],['hu'+k,.12,.6],['hl'+k,.08,1.1],['hm'+k,.05,1.6],['hp'+k,.045,2]);
 const n=N.length,ID={},P=new Float64Array(n*3),Q=new Float64Array(n*3),U=new Float64Array(n*3),L0=new Float64Array(n*3),RA=N.map(q=>q[1]),W=N.map(q=>q[2]),TC=new Uint8Array(n);
 N.forEach((q,i)=>ID[q[0]]=i);
