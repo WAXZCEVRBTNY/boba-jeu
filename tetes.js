@@ -79,5 +79,5 @@ window.poseMains=({THREE,F,DOUX,fin},d,{os,ID,J0,G,pcs,RM})=>{if(!d.hj)return nu
   G.updateMatrixWorld(true);const sk=new THREE.Skeleton([os[ID['fa'+k]],os[ID['ha'+k]],...bo]),me=new THREE.SkinnedMesh(g,m);me.castShadow=me.receiveShadow=true;me.frustumCulled=false;me.bind(sk,new THREE.Matrix4());G.add(me);pcs.push(me);H[k]={bo,F_,me}}
  // w : poignet, q : orientation de la main, ci : fermeture (0 détendue, 1 poing)
  const Q=new THREE.Quaternion(),VF=[1,.92,1,1.07,1.14];let T=0;
- return{pose(k,w,q,ci){const h=H[k];T+=.004;for(let f=0;f<5;f++){const{ax,o}=h.F_[f],vf=VF[f],br=.022*Math.sin(T*(2.1+f*.37)+f*1.7+(k=='L'?0:2)),A=f?[.03+.02*f+br+ci*1.02*vf,.09+.025*f+br+ci*1.3*vf,.05+ci*.80*vf]:[.04+br+ci*.36,.12+br+ci*.46,.12+ci*.66],b=h.bo;let P=w.clone(),R=q.clone();
+ return{pose(k,w,q,ci_,dg,net){const h=H[k],cc=h.c||(h.c=[ci_||0,ci_||0,ci_||0,ci_||0,ci_||0]);T+=.004;for(let f=0;f<5;f++){const tg=dg?dg[f]:ci_||0,ci=cc[f]=net?tg:cc[f]+(tg-cc[f])*.3,{ax,o}=h.F_[f],vf=VF[f],br=.022*Math.sin(T*(2.1+f*.37)+f*1.7+(k=='L'?0:2)),A=f?[.03+.02*f+br+ci*1.02*vf,.09+.025*f+br+ci*1.3*vf,.05+ci*.80*vf]:[.04+br+ci*.36,.12+br+ci*.46,.12+ci*.66],b=h.bo;let P=w.clone(),R=q.clone();
    for(let e=0;e<3;e++){P=P.add(o[e].clone().applyQuaternion(R));R=R.clone().multiply(Q.setFromAxisAngle(ax,A[e]));b[f*3+e].position.copy(P);b[f*3+e].quaternion.copy(R)}}},H}};
