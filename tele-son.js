@@ -6,7 +6,7 @@
    Les voix restent du charabia, mais un charabia parlé : chaque sous-titre est découpé en syllabes, chaque syllabe a
    sa voyelle (formants), sa consonne (souffle, coup, nasale), et la phrase a sa mélodie (elle monte aux questions).
    Tout passe par un seul bus : haut-parleur de télé, un peu de pièce, et le volume suit la distance sans à-coup.
-   TELESON() rend { tick(c,out,t,e), bruit(c,out,t,k,v), journal, syllabes }
+   TELESON() rend { tick(c,out,t,e), bruit(c,out,t,k,v), parle(c,out,t,texte,qui,volume,étouffé), journal, syllabes }
    e = { v, s, nom, parle:{cle,ha,txt,dur}|null }
    ============================================================================ */
 window.TELESON=function(){
@@ -120,25 +120,47 @@ function syllabes(txt){const S=[],s=txt.toLowerCase().replace(/[éèêë]/g,'E')
   if(S.length>n0)S[S.length-1].fin=1}
  return S}
 function tais(t){if(!vCur)return;const v=vCur;vCur=null;try{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.025);for(const s of v.s)s.stop(t+.2)}catch{}}
-function dit(c,t0,e){const S=syllabes(e.txt||'');if(!S.length)return;const r=alea(graine(e.txt)),f0=cl(e.ha||180,72,380),fs=cl(.84+(f0-90)/250*.36,.82,1.24),n=S.length;
- let pa=0;for(const s of S)pa+=s.pause||0;const ds=cl(((e.dur||n*.17)-pa-.1)/n,.095,.23),q=S[n-1].q,x=S.some(s=>s.x),amp=x?.85:.68,et=x?1.35:1;
- const g=c.createGain(),o=c.createOscillator(),og=c.createGain(),corps=filt(c,'lowpass',520,.5),cg=c.createGain(),nf=filt(c,'bandpass',3000,1.2),ng=c.createGain(),nz=c.createBufferSource(),sortie=filt(c,'lowpass',3600,.5),vib=c.createOscillator(),vg=c.createGain();
- const F=[[5,1],[8,.5],[9,.2]].map(([Q,a])=>{const f=filt(c,'bandpass',500,Q),h=c.createGain();h.gain.value=a;og.connect(f).connect(h).connect(sortie);return f});
- o.type='sawtooth';og.gain.value=0;cg.gain.value=.16;ng.gain.value=0;g.gain.value=1;nz.buffer=B.nz;nz.loop=true;vib.frequency.value=4.6+r()*1.4;vg.gain.value=f0*.008;vib.connect(vg).connect(o.frequency);
- o.connect(og);og.connect(corps).connect(cg).connect(sortie);nz.connect(nf).connect(ng).connect(sortie);sortie.connect(g).connect(B.vx);
- let t=t0+.04;o.frequency.setValueAtTime(f0*1.05,t);for(const f of F)f.frequency.setValueAtTime(500,t);
- for(let i=0;i<n;i++){const s=S[i],u=n>1?i/(n-1):1,fin=n-1-i;
-  let h=f0*(1+.09*et-.2*et*u)*(1+(s.deb?.05:0)+(r()-.5)*.08*et);if(q&&fin<2)h*=fin?1.1:1.3;else if(fin==0)h*=.92;
-  let d=ds*(s.fin?1.12:1)*(fin==0?1.3:1)*(.88+r()*.24),v0=t;
+// ---- les voix : réglées sur deux enregistrements modèles (hauteurs, mélodies, débit ; rien n'en est rejoué)
+//   télé : médiane 153 Hz, prises de 0,5 à 3 s, 4,4 syllabes par seconde, mélodie en arche (jusqu'à 1,7 fois la médiane) puis chute ; un intervenant aigu vers 300 Hz
+//   lui  : médiane 113 Hz (88 à 214), 3,8 syllabes par seconde, petites prises qui montent ; elle : même parler, plus haut, timbre clair
+const PROFIL={lui:{f0:113,fs:.94,clair:.22,ds:.2,monte:.5,expr:1,souffle:.5},elle:{f0:204,fs:1.17,clair:.9,ds:.185,monte:.4,expr:1.05,souffle:.9}};
+function melodie(S,r,o){const n=S.length,q=S[n-1].q,x=S.some(s=>s.x),w=r(),forme=q?'monte':n<=3?(w<o.monte?'monte':w<.8?'descend':'plat'):w<.62?'arche':w<.85?'descend':w<.93?'plat':'monte';
+ const E=o.expr*(x?1.3:1),up=.18+.3*r(),H=[];
+ for(let i=0;i<n;i++){const u=n>1?i/(n-1):1;let b;
+  if(forme=='arche'){const k=cl(u/up,0,1);b=u<up?1.08+.5*E*k*k*(3-2*k):1.08+.5*E-(.36+.5*E)*Math.pow((u-up)/(1-up),.8)}
+  else if(forme=='descend')b=1+.3*E-(.26+.3*E)*Math.pow(u,.8);
+  else if(forme=='monte')b=.92-.08*Math.sin(Math.PI*Math.min(1,u*1.5))+(q?.9:.6)*E*Math.pow(u,2.2);
+  else b=1+.07*Math.sin(u*5+w*6);
+  if(S[i].fin&&i<n-1)b*=1.08+.09*r();           // fin de mot, la phrase continue : la voix remonte un peu
+  H.push(cl(.88*b*(1+(r()-.5)*.09),.62,2.4))}
+ return{H,forme,q,x}}
+function parole(c,dst,t0,txt,o){const S=syllabes(txt||'');if(!S.length)return null;const r=alea(graine(txt)+(o.g|0)),f0=o.f0,fs=o.fs,K=o.clair,n=S.length,{H,forme,q,x}=melodie(S,r,o);
+ let pa=0;for(const s of S)pa+=s.pause||0;const ds=o.dur?cl((o.dur-pa-.1)/n,.1,.24):o.ds,amp=x?.85:.68;
+ const g=c.createGain(),o_=c.createOscillator(),pente=filt(c,'lowpass',1600+3000*K,.3),og=c.createGain(),corps=filt(c,'lowpass',520,.5),cg=c.createGain(),nf=filt(c,'bandpass',3000,1.2),ng=c.createGain(),sf=filt(c,'bandpass',2600*fs,.8),sg=c.createGain(),nz=c.createBufferSource(),sortie=filt(c,'lowpass',3400+2600*K,.5),vib=c.createOscillator(),vg=c.createGain();
+ const F=[[5,1],[8,.5+.3*K],[9,.2+.4*K]].map(([Q,a])=>{const f=filt(c,'bandpass',500,Q),h=c.createGain();h.gain.value=a;og.connect(f).connect(h).connect(sortie);return f});
+ {const f=filt(c,'bandpass',3500*fs,6),h=c.createGain();h.gain.value=.06+.22*K;og.connect(f).connect(h).connect(sortie)}
+ o_.type='sawtooth';og.gain.value=0;cg.gain.value=.16*(1-.5*K);ng.gain.value=0;sg.gain.value=0;g.gain.value=1;nz.buffer=o.nz;nz.loop=true;vib.frequency.value=4.6+r()*1.4;vg.gain.value=f0*.004;vib.connect(vg).connect(o_.frequency);
+ o_.connect(pente).connect(og);og.connect(corps).connect(cg).connect(sortie);nz.connect(nf).connect(ng).connect(sortie);nz.connect(sf).connect(sg).connect(sortie);sortie.connect(g).connect(dst);
+ let t=t0+.04;o_.frequency.setValueAtTime(f0*H[0]*.97,t);for(const f of F)f.frequency.setValueAtTime(500,t);
+ for(let i=0;i<n;i++){const s=S[i],u=n>1?i/(n-1):1,fin=n-1-i,h=f0*H[i];
+  let d=ds*(s.fin?1.12:1)*(fin==0?1.35:1)*(.85+r()*.3),v0=t;
   if(s.c=='p'){og.gain.setTargetAtTime(0,t,.008);nf.frequency.setValueAtTime(s.doux?1400:2600,t);ng.gain.setValueAtTime(0,t+.03);ng.gain.linearRampToValueAtTime(s.doux?.05:.11,t+.036);ng.gain.linearRampToValueAtTime(0,t+.052);v0=t+.04}
   else if(s.c=='s'||s.c=='F'||s.c=='f'){og.gain.setTargetAtTime(s.doux?amp*.2:0,t,.01);nf.frequency.setValueAtTime(s.c=='s'?4300:s.c=='F'?2900:2000,t);ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(s.c=='f'?.05:.09,t+.02);ng.gain.linearRampToValueAtTime(0,t+.07);v0=t+.055}
   else if(s.c=='n'){og.gain.setTargetAtTime(amp*.3,t,.012);F[0].frequency.linearRampToValueAtTime(260*fs,t+.02);F[1].frequency.linearRampToValueAtTime(1250*fs,t+.02);v0=t+.045}
-  const fo=VOY[s.v]||VOY.a,a=amp*(s.deb?1:.85)*(.9+r()*.2),fn=Math.max(v0+.05,t+d);
+  const fo=VOY[s.v]||VOY.a,a=amp*(s.deb?1:.85)*(.9+r()*.2)*(1-.22*u)*(.8+.25*Math.min(1.4,H[i])),fn=Math.max(v0+.05,t+d);
   F.forEach((f,k)=>f.frequency.linearRampToValueAtTime(fo[k]*fs*(.96+r()*.08),v0+.035));
-  o.frequency.linearRampToValueAtTime(h,v0+.03);o.frequency.linearRampToValueAtTime(h*(fin==0&&!q?.86:.97),fn);
-  og.gain.setTargetAtTime(a,v0,.014);og.gain.setTargetAtTime(a*.6,fn-.03,.02);note_(v0,'v',s.v);
-  t=fn;if(s.pause&&fin){og.gain.setTargetAtTime(0,t,.02);t+=s.pause}}
- og.gain.setTargetAtTime(0,t,.03);for(const s of[o,nz,vib]){s.start(t0);s.stop(t+.3)}vCur={g,s:[o,nz,vib]}}
+  o_.frequency.linearRampToValueAtTime(h,v0+.03);o_.frequency.linearRampToValueAtTime(h*(fin?.97:q||forme=="monte"?1.1:.88),fn);
+  og.gain.setTargetAtTime(a,v0,.014);og.gain.setTargetAtTime(a*.6,fn-.03,.02);sg.gain.setTargetAtTime(a*.035*o.souffle,v0,.02);if(o.note)note_(v0,'v',s.v);
+  t=fn;if(s.pause&&fin){og.gain.setTargetAtTime(0,t,.02);sg.gain.setTargetAtTime(0,t,.02);t+=s.pause}}
+ og.gain.setTargetAtTime(0,t,.03);sg.gain.setTargetAtTime(0,t,.05);for(const s of[o_,nz,vib]){s.start(t0);s.stop(t+.3)}return{g,s:[o_,nz,vib],fin:t+.3,forme,H}}
+// la télé : chaque intervenant garde sa hauteur, ramenée dans le registre du modèle
+function dit(c,t0,e){const ha=e.ha||180,f0=cl(ha<150?ha:105+(ha-180)*.78,72,300),v=parole(c,B.vx,t0,e.txt,{f0,fs:cl(.9+(f0-100)/200*.3,.88,1.22),clair:cl((f0-90)/200,.15,.95),dur:e.dur||0,ds:.18,monte:.3,expr:1.1,souffle:.6,nz:B.nz,note:1});if(v)vCur=v}
+// les deux humains : parle(c,out,t,texte,'lui'|'elle',volume,étouffé) ; une seule prise à la fois par personne
+const vH={};let nzH=null,cH=null;
+function parle(c,out,t,txt,qui,vol=.5,etouffe=0){if(cH!==c){cH=c;const m=c.sampleRate*2|0;nzH=c.createBuffer(1,m,c.sampleRate);const z=nzH.getChannelData(0);for(let i=0;i<m;i++)z[i]=Math.random()*2-1}
+ const a=vH[qui];if(a&&a.fin>t){try{a.g.gain.cancelScheduledValues(t);a.g.gain.setTargetAtTime(0,t,.03);for(const s of a.s)s.stop(t+.25)}catch{}}
+ const d=c.createGain(),hp=filt(c,'highpass',etouffe?120:90,.5);d.gain.value=vol;let fin=d;if(etouffe){const lp=filt(c,'lowpass',650,.5);d.connect(lp);fin=lp}fin.connect(hp).connect(out);
+ const v=parole(c,d,t+.05,txt,{...PROFIL[qui]||PROFIL.lui,g:qui=='elle'?7:0,nz:nzH});if(v)vH[qui]=v;return v}
 
 // ---- bruitages : chacun a plusieurs façons d'être dit, et ne se répète pas coup sur coup
 function bruit(c,out,t,k,v){if(C!==c){C=c;B=branche(c,out);P=null}if(der[k]!=null&&t-der[k]<1.6)return;der[k]=t;const D=B.fx,T=t+.02,w=Math.random(),a=cl(v,0,1)*.9;note_(T,'b',k);
@@ -160,4 +182,4 @@ function tick(c,out,t,e){if(C!==c){C=c;B=branche(c,out);P=null;vCur=null;vCle=nu
  const k=e.parle?e.parle.cle:null;if(k!==vCle){vCle=k;tais(t);if(k)dit(c,t,e.parle)}
  B.mus.gain.setTargetAtTime(e.parle?.42:1,t,.2);B.amb.gain.setTargetAtTime(e.parle?.75:1,t,.2);
  if(P.nextT<t)P.nextT=t+.05;let n=0;while(P.nextT<t+.3&&n++<24)pas(c,P);ambiance(c,t,P)}
-return{tick,bruit,journal:J,syllabes,get etat(){return P&&{st:P.st,sect:P.sect,bpm:P.bpm,ton:P.ton}}}};
+return{tick,bruit,journal:J,syllabes,parle,melodie,PROFIL,get etat(){return P&&{st:P.st,sect:P.sect,bpm:P.bpm,ton:P.ton}}}};
