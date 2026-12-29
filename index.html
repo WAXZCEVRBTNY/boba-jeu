@@ -2337,7 +2337,7 @@ const HB=n=>HUM.os[HUM.ID[n]],hw=(n,x=0,y=0,z=0)=>HUM.G.localToWorld(HB(n).posit
  avB=k=>HB('ha'+k).position.clone().sub(HB('fa'+k).position).normalize();
 const hloc=v=>HUM.G.worldToLocal(v.clone()),hdir=v=>v.clone().applyAxisAngle(V(0,1,0),-Hu.yaw);
 const hlazy=f=>()=>{Hu.plan.splice(1,0,...f());return true};
-const hpose=(n,d,k=3.2)=>{let t=0;return dt=>{Hu.pn=n;Hu.k=k;Hu.v=0;return(t+=dt)>d}};
+const hpose=(n,d,k=3.2)=>{let t=0;return dt=>{if(!t){const a=Hu.clp||'D',b=clP(n),z=Hu.tz,c=a!=b?a+b:z&&z.t<.2&&z.k[1]==b?z.k:'';if(c&&TRZ0[c])d+=TRZ[c]-TRZ0[c]}Hu.pn=n;Hu.k=k;Hu.v=0;return(t+=dt)>d}};
 const htourne=y=>()=>{Hu.v=0;const e=ad(y-Hu.yaw);Hu.want=y;return Math.abs(e)<.06};
 const hfin=f=>()=>{f();return true};
 // le chat est-il dans le passage ?
@@ -2409,26 +2409,32 @@ const pasH=(A,dt,T,st)=>{const P=Hu.pi||(Hu.pi={}),c=Math.cos(Hu.yaw),s=Math.sin
   const h=Math.hypot(lx-sg*.36-(hc.p[0]||0),lz);lim=Math.min(lim,.5+y+Math.sqrt(Math.max(1,3.19**2-h*h)))}
  return lim};
 /* Changements de posture : le buste plonge en avant, le bassin suit une courbe, les pieds restent plantés, les mains s'appuient sur les cuisses. */
-const clP=n=>n=='debout'?'D':n=='accroupi'?'A':/^(assis|bureau|fauteuil|bord)$/.test(n)?'S':'C',mj=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*x*(10+x*(6*x-15))},qY=y=>new THREE.Quaternion().setFromAxisAngle(V(0,1,0),y),E3_=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x*D,y*D,z*D,'YXZ')),TRZ={DS:1.5,SD:1.35,DA:1.3,AD:1.4,SC:1.95,CS:1.8,AS:1.3,SA:1.3};
+const clP=n=>n=='debout'?'D':n=='accroupi'?'A':/^(assis|bureau|fauteuil|bord)$/.test(n)?'S':'C',mj=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*x*(10+x*(6*x-15))},qY=y=>new THREE.Quaternion().setFromAxisAngle(V(0,1,0),y),E3_=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x*D,y*D,z*D,'YXZ')),TRZ0={DS:1.5,SD:1.35,DA:1.3,AD:1.4,SC:1.95,CS:1.8,AS:1.3,SA:1.3},/* durées relevées sur de vrais corps (notes/animation-humains.md) : on s'assoit et on se relève en un peu moins de deux secondes */TRZ={DS:1.9,SD:1.75,DA:1.8,AD:1.85,SC:2.3,CS:2.1,AS:1.6,SA:1.6};
 const transi=A=>{const cl=clP(Hu.pn||'couche');Hu.clp??=cl;
- if(cl!=Hu.clp){const g=Hu.gp||[Hu.x,Hu.y,Hu.z,Hu.yaw],m=a=>V(...a).applyQuaternion(qY(g[3])).add(V(g[0],g[1],g[2])),p=V(...hc.p);Hu.tz={k:Hu.clp+cl,t:0,u:0,T:TRZ[Hu.clp+cl]||1.6,p:m(hc.p),q:qY(g[3]).multiply(E3_(...hc.r)),s:hc.s.slice(),c:hc.c.slice(),L:V(...hc.hL).sub(p),R:V(...hc.hR).sub(p),fL:m(hc.fL),fR:m(hc.fR)};Hu.clp=cl}
- return Hu.tz};
+ if(cl!=Hu.clp){const g=Hu.gp||[Hu.x,Hu.y,Hu.z,Hu.yaw],m=a=>V(...a).applyQuaternion(qY(g[3])).add(V(g[0],g[1],g[2])),p=V(...hc.p);Hu.tz={k:Hu.clp+cl,t:0,u:0,T:TRZ[Hu.clp+cl]||1.6,p:m(hc.p),q:qY(g[3]).multiply(E3_(...hc.r)),s:hc.s.slice(),c:hc.c.slice(),L:V(...hc.hL).sub(p),R:V(...hc.hR).sub(p),fL:m(hc.fL),fR:m(hc.fR),de:Hu.pnz};Hu.clp=cl}
+ Hu.pnz=Hu.pn;return Hu.tz};
 const bouge=(A,z,dt)=>{z.t+=dt;const u=z.u=Math.min(1,z.t/z.T),k=z.k,og=V(Hu.x,Hu.y,Hu.z),ys=Hu.want??Hu.yaw,os_=Hu.gl?V(Hu.gx,Hu.y,Hu.gz):og.clone(),ks=1-Math.exp(-dt*9),y1=z.y1=z.y1==null?ys:z.y1+ad(ys-z.y1)*ks,o1=z.o1?z.o1.lerp(os_,ks):(z.o1=os_),iv=qY(-Hu.yaw),lit=k.includes('C'),mon=k=='SD',ass=k[1]=='S'&&!lit,p0=V(...A.p),
   hx=lit?mj(u,.06,.92):mon?mj(u,.12,.86):mj(u,.05,.86),hy=lit?hx:mon?mj(u,.2,.97):mj(u,.09,.9),p1=p0.clone().applyQuaternion(qY(y1)).add(o1),w=V(lerp(z.p.x,p1.x,hx),lerp(z.p.y,p1.y,hy)+(lit?.12*Math.sin(Math.PI*hx):0),lerp(z.p.z,p1.z,hx));
  // l'assise cède sous le poids puis rend un peu
  {const a=z.t-z.T*.8;if(ass&&a>0)w.y-=.09*Math.exp(-a*6.5)*Math.sin(Math.min(Math.PI*2.5,a*13))}
- const pl=w.sub(og).applyQuaternion(iv),pen=lit?0:ass?36*mj(u,0,.42)*(1-mj(u,.55,1)):mon?42*mj(u,0,.36)*(1-mj(u,.42,.98)):k=='DA'?25*mj(u,0,.4)*(1-mj(u,.5,1)):k=='AD'?22*mj(u,0,.34)*(1-mj(u,.44,1)):9*Math.sin(Math.PI*u),ro=lit?(k=='CS'?mj(u,.1,.85):mj(u,.15,1)):mj(u,.12,1),e=new THREE.Euler().setFromQuaternion(z.q.clone().slerp(qY(y1).multiply(E3_(...A.r)),ro).premultiply(iv),'YXZ');
+ const pl=w.sub(og).applyQuaternion(iv),pen=lit?0:ass?36*mj(u,0,.42)*(1-mj(u,.55,1)):mon?42*mj(u,0,.36)*(1-mj(u,.42,.98))-(z.t>z.T*.8?5*Math.exp(-(z.t-z.T*.8)*4.5)*Math.sin((z.t-z.T*.8)*7.5)*Math.min(1,(z.t-z.T*.8)*5):0):k=='DA'?25*mj(u,0,.4)*(1-mj(u,.5,1)):k=='AD'?22*mj(u,0,.34)*(1-mj(u,.44,1)):9*Math.sin(Math.PI*u),ro=lit?(k=='CS'?mj(u,.1,.85):mj(u,.15,1)):mj(u,.12,1),e=new THREE.Euler().setFromQuaternion(z.q.clone().slerp(qY(y1).multiply(E3_(...A.r)),ro).premultiply(iv),'YXZ');
  A.r=[e.x/D+pen*.6,e.y/D,e.z/D];for(let i=0;i<3;i++){A.s[i]=lerp(z.s[i],A.s[i],ro);A.c[i]=lerp(z.c[i],A.c[i],ro)}A.s[0]+=pen*.25;A.c[0]+=pen*.15;A.n[0]-=pen*.28;A.h[0]-=pen*.22;
  const ap=ass?mj(u,.08,.42)*(1-mj(u,.72,1)):mon?mj(u,0,.22)*(1-mj(u,.4,.75)):0;
- for(const[q,sg]of[['L',1],['R',-1]]){if(Hu.porte&&Hu.pt!=null)continue;const h=z[q].clone().lerp(V(...A['h'+q]).sub(p0),mj(u,.2,1)).lerp(V(sg*.44,.36,.92),ap).add(pl);A['h'+q]=h.toArray();if(ap>.3){A['d'+q]=[-sg*.12,-.3,1];A['p'+q]=[0,-1,-.2]}
+ /* Rien n'est symétrique chez un vrai corps : une main cherche l'assise (posée à plat près de la hanche le temps de s'asseoir, elle pousse au moment de se lever), l'autre s'appuie sur la cuisse. On jette un coup d'œil au siège avant de s'y poser. Seulement sur une assise large (canapé, bord du lit), les mains vides, et pas sur Boba. */
+ const sm=qI?-1:1,siege=ass?p1:z.p,tmw=V(sm*1,-.36,.2).applyQuaternion(qY(y1)).add(siege),vide=!Hu.phone&&!Hu.tient&&!Hu.livre&&!Hu.linge&&!Hu.ep&&!Hu.bras&&!Hu.porte&&!Hu.dort&&POM.st.qui!==qI&&Math.hypot(S.x-tmw.x,S.z-tmw.z)>1.3,
+  am=(z.vd==null?(z.vv=0,z.vd=vide?1:0):(z.vv+=(((vide?1:0)-z.vd)*64-16*z.vv)*Math.min(dt,.03),z.vd=clamp(z.vd+z.vv*Math.min(dt,.03),0,1)))*(/^(assis|bord)$/.test(ass?Hu.pn:mon?z.de||'':'')?(ass?mj(u,.2,.5)*(1-mj(u,.7,1)):mj(u,0,.27)*(1-mj(u,.4,.78))):0),tm=tmw.sub(og).applyQuaternion(iv),oe=ass?mj(u,0,.13)*(1-mj(u,.26,.5)):0;
+ A.s[1]+=sm*5*am;A.c[1]+=sm*6*am;A.n[1]+=sm*12*oe;A.h[1]+=sm*26*oe;A.h[0]+=9*oe;
+ for(const[q,sg]of[['L',1],['R',-1]]){if(Hu.porte&&Hu.pt!=null)continue;const ms=sg==sm?am:0,h=z[q].clone().lerp(V(...A['h'+q]).sub(p0),mj(u,.2,1)).lerp(V(sg*.44,.36,.92),ap*(1-ms)).add(pl);if(ms)h.lerp(tm,ms);A['h'+q]=h.toArray();if(ms>.3){A['d'+q]=[sg*.35,-.12,1];A['p'+q]=[0,-1,0]}else if(ap>.3){A['d'+q]=[-sg*.12,-.3,1];A['p'+q]=[0,-1,-.2]}
   if(lit){const v=k=='CS'?mj(u,0,.72):mj(u,.08,.9),f=z['f'+q].clone().lerp(V(...A['f'+q]).applyQuaternion(qY(y1)).add(o1),v);f.y+=.4*Math.sin(Math.PI*v);A['f'+q]=f.sub(og).applyQuaternion(iv).toArray()}}
  A.p=pl.toArray();if(u>=1)Hu.tz=null};
 // assis ou accroupi : chaque pied reste où il est posé, et ne change de place que d'un petit pas
 const plante=(A,dt)=>{const P=Hu.pi||(Hu.pi={}),c=Math.cos(Hu.yaw),s=Math.sin(Hu.yaw),W_=q=>[Hu.x+c*q[0]+s*q[2],Hu.z-s*q[0]+c*q[2]],z=Hu.tz,libre=!z||z.u>.86||z.k=='DA'&&z.u>.1||z.k=='AD'&&z.u>.3;let occ=0;for(const k in P)if(P[k].t)occ=1;
  for(const k of['L','R']){let f=P[k];const a=A['f'+k],b=A['a'+k],[hx,hz]=W_(a),ya=Hu.yaw+(b[1]||0)*D;if(!f){const q=hc['f'+k],w=W_(q);f=P[k]={x:w[0],z:w[1],y:Hu.y,ya:Hu.yaw+(hc['a'+k][1]||0)*D,sw:0,t:0,pi:0,lv:0}}f.sw=0;
   const d=Math.hypot(f.x-hx,f.z-hz),da=Math.abs(ad(ya-f.ya)),loin=V(f.x-Hu.x-A.p[0]*c-A.p[2]*s,Hu.y+.33-Hu.y-A.p[1],f.z-Hu.z+A.p[0]*s-A.p[2]*c).length()>3.12;
+  /* avant de se lever, le pied le plus avancé revient sous le siège : c'est lui qui poussera */
+  if(z&&z.k=='SD'&&!z.pb&&z.u>.02&&z.u<.2&&!f.t&&!occ){const o=P[k=='L'?'R':'L'],av=q=>(q.x-Hu.x)*s+(q.z-Hu.z)*c;if(!o||av(f)>=av(o)){z.pb=1;f.t=1e-4;f.ox=f.x;f.oz=f.z;f.oy=f.y;f.oa=f.ya;f.D=.4;f.bx=f.x-s*.38;f.bz=f.z-c*.38;occ=1}}
   if(!f.t&&!occ&&(d>.13||da>.45)&&(libre||loin||z.k=='DS'&&Hu.gl&&d>1.1)){f.t=1e-4;f.ox=f.x;f.oz=f.z;f.oy=f.y;f.oa=f.ya;f.D=d;occ=1}
-  let lv=0,pi=0;if(f.t){f.t+=dt/(.26+.2*Math.min(1,f.D+da*.3));const w=Math.min(1,f.t),e=w*w*(3-2*w);f.x=lerp(f.ox,hx,e);f.z=lerp(f.oz,hz,e);f.ya=f.oa+ad(ya-f.oa)*e;lv=Math.sin(w*Math.PI)*(.05+.12*Math.min(1,f.D));pi=lerp(12,-4,w)*Math.sin(w*Math.PI);if(f.t>=1)f.t=0}
+  let lv=0,pi=0;if(f.t){f.t+=dt/(.3+.24*Math.min(1.7,f.D+da*.3));const w=Math.min(1,f.t),e=w*w*(3-2*w);f.x=lerp(f.ox,f.bx??hx,e);f.z=lerp(f.oz,f.bz??hz,e);f.ya=f.oa+ad(ya-f.oa)*e;lv=Math.sin(w*Math.PI)*(.05+.16*Math.min(1.7,f.D));pi=lerp(12,-4,w)*Math.sin(w*Math.PI);if(f.t>=1){f.t=0;f.bx=f.bz=null}}
   f.y=Hu.y;f.lv=(f.lv||0)+(lv-(f.lv||0))*(1-Math.exp(-dt*28));f.pi+=(pi-f.pi)*(1-Math.exp(-dt*24));f.hy=(f.hy??0)+(a[1]-.33-(f.hy??0))*(1-Math.exp(-dt*5));f.pp=(f.pp??0)+((b[0]||0)-(f.pp??0))*(1-Math.exp(-dt*5));
   const dx=f.x-Hu.x,dz=f.z-Hu.z;A['f'+k]=[dx*c-dz*s,.33+f.hy+f.lv,dx*s+dz*c];A['a'+k]=[f.pi+f.pp,clamp(ad(f.ya-Hu.yaw)/D,-60,60),b[2]||0]}};
 let hcv={};
