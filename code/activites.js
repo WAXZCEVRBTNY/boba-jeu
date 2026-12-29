@@ -136,7 +136,7 @@ function activite_boba_feuille(){/* B.feuille : activité de Boba, index.html L3
 function activite_boba_mouton(){/* B.mouton : activité de Boba, index.html L3854 */}
 function activite_boba_linge(){/* B.linge : activité de Boba, index.html L3858 */}
 function activite_boba_herbe(){/* B.herbe : activité de Boba, index.html L3860 */}
-function activite_boba_pigeon(){/* B.pigeon : activité de Boba, index.html L3931 */}
+function activite_boba_pigeon(){/* B.pigeon : activité de Boba, index.html L3933 */}
 function activite_humain_couche(){/* HA.couche : activité des humains, index.html L2360 */}
 function activite_humain_assis(){/* HA.assis : activité des humains, index.html L2361 */}
 function activite_humain_gamelle(){/* HA.gamelle : activité des humains, index.html L2362 */}
