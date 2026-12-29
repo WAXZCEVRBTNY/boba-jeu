@@ -17,7 +17,7 @@ const sac={t:0,y:0,u:0,r:0},pq={t:rnd(4,9),k:0,p:0},et={t:rnd(15,40),k:0,s:1},ho
 st.avant=(c,t,dt)=>{const p=S.pose,dort=c.lid>.9,calme=S.v<.12&&!S.air&&!S.flow&&!dort,re=st.re;
  // saccades : vives quand elle guette, rares quand elle somnole
  if((sac.t-=dt)<0){const vif=en(p,'alert2','stalk','peek','gauge','crouch')?1:0,la=c.lid>.45?1:0;sac.t=vif?rnd(.35,1.3):la?rnd(3,7):rnd(.9,3.4);const a=calme&&!en(p,'groom','eat','yawn','bow','hume','drink')&&!p.startsWith('lech')?(la?.35:1):.15,c0=Math.random()<.3?0:1;sac.y=rnd(-7,7)*a*c0;sac.u=rnd(-3.5,4.5)*a*c0;sac.r=(Math.random()<.16?rnd(-11,11):rnd(-2.5,2.5))*a*c0}
- st.tete=[res('sy',sac.y,3.4,.78,dt),res('su',sac.u,3,.8,dt),res('sr',sac.r,1.9,.85,dt)];c.nY+=st.tete[0]*.45;c.dY+=st.tete[0]*.75;c.nU+=st.tete[1]*.4;c.dU+=st.tete[1]*.8;c.dR+=st.tete[2];
+ st.tete=[res('sy',sac.y,3.4,.78,dt),res('su',sac.u,3,.8,dt),res('sr',sac.r,1.9,.85,dt)];{const o=R.pt||(R.pt={t:0,v:0});if((o.t-=dt)<0){o.t=rnd(1.2,3.4);o.v=S.pomp==1&&p=='guetP'&&Math.random()<.6?(Math.random()<.5?-1:1)*rnd(9,19):0}c.dR+=res('ptq',S.pomp==1?o.v:0,2.4,.75,dt)}c.nY+=st.tete[0]*.45;c.dY+=st.tete[0]*.75;c.nU+=st.tete[1]*.4;c.dU+=st.tete[1]*.8;c.dR+=st.tete[2];
  // elle somnole : la tête tombe peu à peu, puis se redresse d'un coup, un œil à peine ouvert
  {const s=calme&&c.lid>.42&&en(p,'sit','loaf','tuck','slow','chin','pet')&&!(S.mouth>0)&&!(S.lech>0)?1:0;if(!s){pq.k=0;pq.t=Math.min(pq.t,3)}else if(!pq.k){if((pq.t-=dt)<0){pq.k=1;pq.d=rnd(2.6,5.5);pq.p=0;pq.n=0}}else if(pq.k==1){pq.p+=dt/pq.d;if(pq.p>=1){pq.k=0;pq.t=Math.random()<.55?rnd(.5,1.6):rnd(7,18);S.nb=.02}}
   const b=pq.k?Math.pow(pq.p,1.7):0,x=res('pi',b,pq.k?2.4:4.2,.5,dt);c.nU-=11*x;c.dU-=15*x;if(pq.k)c.lid=Math.max(c.lid,.5+.44*b)}
@@ -50,7 +50,7 @@ st.fin=(c,t,dt)=>{const p=S.pose,dort=c.lid>.9,re=st.re,bai=S.yawn>0?Math.sin(cl
  for(let i=0;i<4;i++){const s=i%2?-1:1,av=i<2;let e=.04+.25*fre+at*.5+(S.v>2.4?.2:0),f=0;
   if(av){if(p=='knead'){const k=Math.max(0,s*Math.sin(kn));e=.75*(1-k);f=.15+.75*k*.6-.2*(1-k)}e=Math.max(e,.95*tend,en(p,'scratch','grimpe','gratte')?.7:0,pr*.55,x*(et.s==s?1:.4));f+=pr*.35*(.5+.5*Math.sin(t*5+s))-.18*tend-.15*x;if(p=='groom'&&i==0&&t%7.5<4.6){e=.3+.6*Math.max(0,Math.sin(t*2.75))*(1-mord)+.65*mord;f=-.12-.1*mord}if(p=='mache'){e=.35;f=.4+.12*Math.sin(t*3)}}
   else{e=Math.max(e,x*.8,.55*tend);f+=-.15*x;if(p=='lechA'){e=.4+.4*Math.max(0,Math.sin(t*(1.1+.3*i)+i));f=.25*Math.sin(t*1.3+2*i)}}
-  if(dort)e+=.35*Math.max(0,reve);if(!av&&pri){e=Math.max(e,.75*st.eff);f+=.25*(1-st.eff)}D(i,e,f,fre||pr?16:9)}
- st.gr=[0,1].map(i=>{const s=i?-1:1,ba=en(p,'scratch','grimpe','wrestle','fight','reach','tirer')?1:fre?.7:p=='knead'?.45*Math.max(0,s*Math.sin(kn)):Math.max(.75*tend,.6*x*(et.s==s?1:.3),i==0&&p=='groom'?.6*mord:0,p=='mache'?.45:0,en(p,'dab','bat','fish')?.5:0);return suit('g'+i,ba,9,dt)});
+  if(av&&S.pomp&&S.paw&&S.paw.s==s){e=Math.max(e,.9*S.paw.w);f=-.12*S.paw.w}if(dort)e+=.35*Math.max(0,reve);if(!av&&pri){e=Math.max(e,.75*st.eff);f+=.25*(1-st.eff)}D(i,e,f,fre||pr?16:9)}
+ st.gr=[0,1].map(i=>{const s=i?-1:1,ba=en(p,'scratch','grimpe','wrestle','fight','reach','tirer')?1:fre?.7:p=='knead'?.45*Math.max(0,s*Math.sin(kn)):Math.max(.75*tend,.6*x*(et.s==s?1:.3),i==0&&p=='groom'?.6*mord:0,p=='mache'?.45:0,en(p,'dab','bat','fish')?.5:0,S.pomp&&S.paw&&S.paw.s==s?.75*S.paw.w:0);return suit('g'+i,ba,S.pomp?16:9,dt)});
  return st};
 return st};
