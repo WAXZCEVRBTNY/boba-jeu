@@ -425,7 +425,7 @@ const Xq=new THREE.Quaternion(),EU=new THREE.Euler(),qe=(u,y,r=0)=>new THREE.Qua
 const pos={},quat={};
 let RAG=null; // le corps désarticulé (ragdoll.js)
 const PAR_={};for(const s_ of'LR')Object.assign(PAR_,{['fl'+s_]:'fu'+s_,['fp'+s_]:'fl'+s_,['hl'+s_]:'hu'+s_,['hm'+s_]:'hl'+s_,['hp'+s_]:'hm'+s_});
-function chain(n,p,q){if(RAG&&RAG.w>0){const o=RAG.os(n);if(o){p=p.clone().lerp(o.p,RAG.w);q=q.clone().slerp(o.q,RAG.w);
+function chain(n,p,q){if(RAG&&RAG.vise)RAG.vise(n,p,q);if(RAG&&RAG.w>0&&!RAG.tenue){const o=RAG.os(n);if(o){p=p.clone().lerp(o.p,RAG.w);q=q.clone().slerp(o.q,RAG.w);
   // pendant le fondu vers l'animation, chaque os de patte garde sa longueur
   const pa=PAR_[n];if(pa&&RAG.w<1&&pos[pa]&&R[pa]){const l0=R[n].distanceTo(R[pa]),d=p.clone().sub(pos[pa]),l=d.length();if(l>1e-5&&Math.abs(l-l0)>.004)p=pos[pa].clone().addScaledVector(d,l0/l)}}}const b=bone(n);b.position.copy(p);b.quaternion.copy(q);pos[n]=p;quat[n]=q}
 const rel=(n,parent)=>R[n].clone().sub(R[parent]).applyQuaternion(quat[parent]).add(pos[parent]);
@@ -2736,7 +2736,7 @@ const apresChute=m=>{for(const k in FT)delete FT[k];S.gene=now+rnd(.6,1.4);S.pos
  if(!fort&&doing=='folie'&&Math.random()<.7){plan.unshift(pose('stand',.18,9));return}
  plan=[pose('stand',.4,6),...shake_(),...(fort?[()=>{say(pick(['…','Mrf.','Hm.']),1.2);return true},pose('sit',.9,5)]:[]),pose('alert2',rnd(.8,1.4),5),()=>reagit(fort?['Ouh ! Ça va, Boba ?','Aïe. Doucement !','Le mur n’a pas bougé, lui','Rien de cassé ?']:['Bien joué','On t’a vue','Gracieuse, comme toujours'],2.4,.55,14),...(fort||Math.random()<.5?[pose('sit',.8,4),pose('groom',rnd(2.5,4.5),4)]:[]),...(fort?[]:plan)]};
 const ADH={sol:10,tapis:27};
-RAG=(PONT&&window.RAGDOLL_JOLT?(c=>{try{return RAGDOLL_JOLT(c)}catch(e){console.warn("Squelette Jolt indisponible : "+(e&&e.message||e));return RAGDOLL(c)}}):RAGDOLL)({PONT,W,PHY,catB,THREE,R,S,cat,pos,quat,solides:solids,dyn,glisse:(x,z)=>!(PLD.c.y<.6&&Math.hypot(x-PLD.c.x,z-PLD.c.z)<1.7),gens:()=>capsules(),
+RAG=(PONT&&window.RAGDOLL_JOLT?(c=>{try{return RAGDOLL_JOLT(c)}catch(e){console.warn("Squelette Jolt indisponible : "+(e&&e.message||e));return RAGDOLL(c)}}):RAGDOLL)({PONT,W,PHY,catB,THREE,R,S,cat,pos,quat,solides:solids,dyn,glisse:(x,z)=>!(PLD.c.y<.6&&Math.hypot(x-PLD.c.x,z-PLD.c.z)<1.7),gens:()=>capsules(),tronc:()=>capsules().filter((c,i)=>/^(pel|che)/.test(CPS[i%CPS.length][0])),
  porte:(x,z,r,id,dt)=>{if(Math.abs(x+6.6)>3||z>-6.9||z<-11.6)return null;const q=toucheCh(x,z,r,id,dt);if(!(q>0))return null;const a=Math.atan2(-(z-PCH.z),x-PCH.x),k=Math.min(4,q/Math.max(dt,.004)*.5);return[-Math.sin(a)*k,-Math.cos(a)*k]},
  coup:(x,y,z,v,quoi,i)=>{const g=clamp(.05+v*.045,.05,.42),tete=i>2&&i<8;snd((c,q)=>{if(BRU.joue(c,out,q,quoi!='sol'?'cogne':plaidSol()?'atterritmou':'corpssol',g*2.1,{taux:tete?1.22:1,lp:900+v*1600}))return;noise(c,q,.1,quoi=='sol'?130:105,1.1,g);noise(c,q+.004,.04,tete?760:420,2,g*(tete?.5:.22))});if(v>2.4){if(quoi!='sol'){ebranle(x,z,v);AIR.choc(x,Math.min(y,1),z,v)}puff(2,V(x,Math.max(.05,y-.1),z),'#cfc4b2',.008,.9,.6,2);if(Math.random()<.25)puff(2,V(x,y,z),'#8d8b88',.01,.6,1.6,2)}if(v>3.6&&quoi!='sol')for(const c of cloths)if(Math.hypot((c.top[0]+c.top.at(-3))/2-x,c.top[2]-z)<2)c.hit(V(x,1.4,c.top[2]),V(0,0,v*.7),1.5);
   if(v>4&&!S.secq){S.secq=1;setTimeout(()=>S.secq=0,400);tous(()=>{if(Hu.et!='dehors'&&!Hu.dort&&rm(Hu.x,Hu.z)==rm())Hu.vo=1})}},

@@ -41,7 +41,7 @@ function step(dt,t){
  // l'assise du canapé s'enfonce sous son poids
  const low=1-JEU_.clamp((cur.hy-.25)/.5,0,1),sf=S.on&&perch[S.on].soft,dw=sf&&!S.air&&!S.duv?.06+.085*low-S.sq*.35:0;S.dn+=(dw-S.dn)*(1-Math.exp(-dt*(dw>S.dn?10:2.4)));if(sf)S.dp=[S.x,S.y,S.z];if(S.dp&&S.dn>.004)dent.value.set(S.dp[0],S.dp[1],S.dp[2],S.dn);else dent.value.set(0,99,0,0);S.oy=(S.oy||0)+((sf&&!S.air?.0-S.dn*.95+.02*low:0)-(S.oy||0))*(1-Math.exp(-dt*14));
  {const tg=S.on=='bed'&&!S.air?(S.duv?-.18:S.x>XE-.15?(Math.abs(S.z-ZL)<.75?-.18:.16):0):0;S.lw=(S.lw||0)+(tg-(S.lw||0))*(1-Math.exp(-dt*7))}JEU_.relief(dt);if(JEU_.RAG&&JEU_.RAG.on){JEU_.RAG.tick(dt,t);const f=JEU_.RAG.frot;if(f&&f.v>.35)bTenu('corps','frottepoil',JEU_.clamp((f.v-.3)*.1,0,.55)*JEU_.clamp(.4+f.pt/7,.4,1.6),{taux:JEU_.clamp(.75+f.v*.07,.75,1.5),lp:f.q=='sol'&&plaidSol()?700:1300+f.v*900})} // son poil qui frotte : selon la vitesse, et ce qu'il y a de corps posé
- JEU_.cat.position.set(S.x,S.y+S.oy+S.lw,S.z);JEU_.cat.rotation.y=S.yaw;JEU_.cat.updateMatrixWorld();
+ JEU_.cat.position.set(S.x,S.y+S.oy+S.lw,S.z);JEU_.cat.rotation.y=S.yaw;JEU_.cat.updateMatrixWorld();if(JEU_.RAG&&JEU_.RAG.tient)JEU_.RAG.tient(dt);
  applyPose(t,dt);
  const gy=S.on||S.air&&S.y>1?null:.012;cb.position.set(S.x-Math.sin(S.yaw)*.05,S.on?S.y+(sf?.09-S.dn*.6:.012):S.rel?PAL.solB(S.x,S.z)+.014:.012,S.z-Math.cos(S.yaw)*.05);cb.rotation.y=S.yaw;cb.material.opacity=S.on=='rampe'?0:S.air?.12:sf?.4:S.rel&&S.y?.24:.62;
  // corps complet du chat face aux objets : tronc, tête, pattes, queue
