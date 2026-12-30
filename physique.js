@@ -12,6 +12,7 @@
    et un objet rapide s'arrête au contact d'un corps fixe au lieu de le traverser.
    Un objet endormi se réveille quand ce qui le portait s'en va (cassé, emporté, rangé).
    Un objet coincé entre Boba et un mur n'est plus éjecté : il sort de son corps à 1,2 au plus.
+   Coussins : le lourd s'enfonce plus que le léger, la balle y rebondit un peu. La poussée de Boba (13 N) se partage entre ses points de contact.
    ============================================================================ */
 window.PHYSIQUE=function(ctx){
 const{THREE,CANNON,W,PM}=ctx,G=39,DYN=CANNON.Body.DYNAMIC,CIN=CANNON.Body.KINEMATIC,DORT=CANNON.Body.SLEEPING,clamp=(x,a,b)=>x<a?a:x>b?b:x,V3=(x,y,z)=>new CANNON.Vec3(x,y,z);
@@ -23,6 +24,8 @@ const SORT=1.2; // un objet enfoncé dans le corps de Boba (coincé contre un mu
 const EFFORT=52; // poussée maximale de Boba avec son corps : 13 newtons, une pile d'assiettes lui résiste
 const nom=m=>m&&PM[m.name]===m?m.name:'';
 function regle(cm,a,b){a=a||'sol';b=b||'sol';cm.mu=cm.friction;cm.friction=0;cm.ro=Math.max(RO[a]??.007,RO[b]??.007);cm.hz=Math.min(SOUPLE[a]||99,SOUPLE[b]||99);if(cm.hz==99)cm.hz=0;
+ // sur un coussin, le lourd s'enfonce plus que le léger ; une balle y rebondit un peu (amortissement tiré du rebond prévu), le reste s'y pose sans rebond
+ cm.pese=a=='mou'||b=='mou';cm.zeta=1;if(cm.hz&&(a=='balle'||b=='balle')){const l=Math.log(clamp(cm.restitution,.02,.9));cm.zeta=-.46*l/Math.sqrt(9.87+l*l)}
  // une balle garde l'essentiel de sa vitesse ; le reste se calme vite
  if(!cm.hz&&(a=='balle'||b=='balle'))cm.restitution={peluche:.12,papier:.3,balle:.74}[a=='balle'?b:a]??.72}
 for(const cm of W.contactmaterials)regle(cm,nom(cm.materials[0]),nom(cm.materials[1]));
@@ -47,13 +50,15 @@ const STA=CANNON.Body.STATIC;
 class Solveur extends CANNON.GSSolver{
  solve(h,world){const E=this.equations,n=E.length;if(!n)return 0;if(n>CAP)grandit(Math.max(n,CAP*2));corps.length=0;
   const pose=b=>{const k=corps.length;corps.push(b);b.updateSolveMassProperties();b.rs_=0;if(b.ap_===undefined){b.ap_=[];b.na_=0;b.ep_=b.ep_||0}else if(b.sleepState!=DORT)b.na_=0;if(VL.length<6*(k+1)){const v=new Float64Array(VL.length*2);v.set(VL);VL=v}VL.fill(0,k*6,k*6+6);return b.k_=k};
-  for(let i=0;i<n;i++){const c=E[i];c.bi.k_=c.bj.k_=-1}
+  for(let i=0;i<n;i++){const c=E[i];c.bi.k_=c.bj.k_=-1;c.bi.nk_=c.bj.nk_=0}
+  // la poussée de Boba se partage entre ses points de contact avec l'objet : 13 newtons en tout, pas 13 par point
+  for(let i=0;i<n;i++){const c=E[i];if(c.ni&&(c.bi.type==CIN||c.bj.type==CIN)){c.bi.nk_++;c.bj.nk_++}}
   for(let i=0;i<n;i++){const c=E[i],a=c.bi,b=c.bj;ia[i]=a.k_<0?pose(a):a.k_;ib[i]=b.k_<0?pose(b):b.k_;
    const ma=a.invMassSolve,mb=b.invMassSolve,A=a.invInertiaWorldSolve.elements,D=b.invInertiaWorldSolve.elements;
    if(!c.ni){ // liaison quelconque : une seule ligne, comme dans le moteur d'origine
     const o=i*36,q=i*3;Bn[q]=c.computeB(h);Cn[q]=1/c.computeC();Ep[i]=c.eps;Lo[i]=c.minForce;Hi[i]=c.maxForce;La[q]=La[q+1]=La[q+2]=Cn[q+1]=Cn[q+2]=0;c.cm_=null;const u=c.jacobianElementA,v=c.jacobianElementB;
     [u.spatial,u.rotational,v.spatial,v.rotational].forEach((s,k)=>{J[o+k*3]=s.x;J[o+k*3+1]=s.y;J[o+k*3+2]=s.z});for(let k=0;k<3;k++){K[o+k]=J[o+k]*ma;K[o+6+k]=J[o+6+k]*mb;K[o+3+k]=A[k*3]*J[o+3]+A[k*3+1]*J[o+4]+A[k*3+2]*J[o+5];K[o+9+k]=D[k*3]*J[o+9]+D[k*3+1]*J[o+10]+D[k*3+2]*J[o+11]}continue}
-   const cm=(a.material&&b.material&&world.getContactMaterial(a.material,b.material))||world.defaultContactMaterial;c.cm_=cm;Mu[i]=cm.mu??cm.friction;Lo[i]=0;Hi[i]=a.type==CIN||b.type==CIN?EFFORT*h:1e6;
+   const cm=(a.material&&b.material&&world.getContactMaterial(a.material,b.material))||world.defaultContactMaterial;c.cm_=cm;Mu[i]=cm.mu??cm.friction;Lo[i]=0;Hi[i]=a.type==CIN?EFFORT*h/b.nk_:b.type==CIN?EFFORT*h/a.nk_:1e6;
    const nx=c.ni.x,ny=c.ni.y,nz=c.ni.z,ax=c.ri.x,ay=c.ri.y,az=c.ri.z,bx=c.rj.x,by=c.rj.y,bz=c.rj.z,va=a.velocity,vb=b.velocity,wa=a.angularVelocity,wb=b.angularVelocity;
    // vitesse relative au point de contact ; la première direction de frottement suit la glisse
    const rx=vb.x+wb.y*bz-wb.z*by-va.x-wa.y*az+wa.z*ay,ry=vb.y+wb.z*bx-wb.x*bz-va.y-wa.z*ax+wa.x*az,rz=vb.z+wb.x*by-wb.y*bx-va.z-wa.x*ay+wa.y*ax,vn=rx*nx+ry*ny+rz*nz;
@@ -72,7 +77,7 @@ class Solveur extends CANNON.GSSolver{
     if(C<1e-9){Cn[q]=Bn[q]=0;if(!r)Ep[i]=c.me_=0;continue}
     if(r){Bn[q]=-(r==1?vt>1e-3?vt:rx*tx+ry*ty+rz*tz:rx*ux+ry*uy+rz*uz)-h*f;Cn[q]=1/C;continue}
     const p=Math.max(0,-((b.position.x+bx-a.position.x-ax)*nx+(b.position.y+by-a.position.y-ay)*ny+(b.position.z+bz-a.position.z-az)*nz)-.004),v=-vn;let but;c.me_=1/C;
-    if(cm.hz){const w=6.283*cm.hz,k=1/(h*(2*w+h*w*w));Ep[i]=k*C;but=p*h*w*w*k;if(Hi[i]<1e6&&but>SORT)but=SORT} // coussin, pelage : ressort et amortisseur critiques
+    if(cm.hz){let w=6.283*cm.hz;if(cm.pese){const m=a.type!=DYN?b.mass:b.type!=DYN?a.mass:Math.min(a.mass,b.mass);w*=clamp(Math.pow(.3/m,.25),.55,1.25)}const k=1/(h*(2*cm.zeta*w+h*w*w));Ep[i]=k*C;but=p*h*w*w*k;if(Hi[i]<1e6&&but>SORT)but=SORT} // coussin, pelage : ressort et amortisseur critiques
     else{Ep[i]=0;but=Math.max(v<.55?0:v*c.restitution*Math.min(1,(v-.55)/.9)*Math.pow(Math.max(1,v/5),-.22),Math.min(Hi[i]<1e6?SORT:3.5,p*.2/h))}
     Bn[q]=but-vn-h*f;Cn[q]=1/(C+Ep[i])}
    // reprise : seulement pour un contact qui dure (pas un choc), et jamais plus que ce que le frottement permet
