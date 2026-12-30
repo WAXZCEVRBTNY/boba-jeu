@@ -122,7 +122,9 @@ const REP={parquet:[[118,.085,1],[230,.05,.5]],table:[[205,.06,1],[410,.035,.5]]
 function frappe(d,q){const k=d.b.material.name,s=fond(q.o,d.b.position),mou=s=='mou',b=d.b,a=clamp(.088*Math.pow(q.e,.42),.003,.4)*(ctx.ecoute?.(b.position)??1);if(a<.0028)return;
  const t=clamp(q.v/9,.1,1),z=TAILLE[k]?Math.pow(TAILLE[k]/clamp(2*b.boundingRadius,.15,2),.55):1,H=(DUR[k]??.4)*(mou?.12:s=='vinyle'?.75:1),u=.95+Math.random()*.1;
  ctx.snd((c,T)=>{const O=ctx.sortie(),mode=(f,g,D)=>{if(g<.0015||f>14000)return;const o=c.createOscillator(),v=c.createGain();o.frequency.value=f*u;v.gain.setValueAtTime(g,T);v.gain.exponentialRampToValueAtTime(.0004,T+D*2.2);o.connect(v).connect(O);o.start(T);o.stop(T+D*2.3)};
-  // l'attaque : un clic d'autant plus aigu que c'est dur et rapide
+  // un enregistrement de la matière s'il y en a un (plus aigu si l'objet est petit, plus sourd si le choc est lent ou le sol mou) ; la surface répond toujours
+  if(ctx.enr&&ctx.enr(c,T,k,a*(mou?.7:1.4),clamp(z,.75,1.4)*u,mou?700:1400+10000*t)){(REP[s]||[]).forEach(([f,D,g])=>mode(f,a*.75*g*(mou?.6:Math.min(1,.35+q.e*.25)),D));return}
+  // sinon l'attaque : un clic d'autant plus aigu que c'est dur et rapide
   ctx.noise(c,T,mou||H<.15?.07:.012+.02*(1-H),mou?150:240+H*H*4200*(.35+.65*t),mou?.8:1.1,a*(mou?.7:.35+.4*H),mou?'lowpass':'bandpass');
   if(!mou)(MODES[k]||[]).forEach(([f,D,g],i)=>mode(f*z,a*.5*g*Math.pow(t,.35*i),D));
   (REP[s]||[]).forEach(([f,D,g])=>mode(f,a*.75*g*(mou?.6:Math.min(1,.35+q.e*.25)),D))})}

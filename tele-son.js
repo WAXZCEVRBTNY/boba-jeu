@@ -6,8 +6,9 @@
    Les voix restent du charabia, mais un charabia parlé : chaque sous-titre est découpé en syllabes, chaque syllabe a
    sa voyelle (formants), sa consonne (souffle, coup, nasale), et la phrase a sa mélodie (elle monte aux questions).
    Tout passe par un seul bus : haut-parleur de télé, un peu de pièce, et le volume suit la distance sans à-coup.
-   Depuis le 30/12/2026, les voix (humains et télé), les bruitages et les ambiances sont des enregistrements (sons.js, faits avec
-   ElevenLabs) ; la synthèse d'avant reste en repli tant qu'ils ne sont pas décodés. La musique reste composée ici.
+   Depuis le 30/12/2026, les voix (humains et télé), les bruitages, les ambiances et les musiques sont des enregistrements
+   (sons.js, sons-musique.js, faits avec ElevenLabs) ; la synthèse et la composition d'avant restent en repli tant qu'ils ne sont pas
+   décodés. La télé a douze voix : chaque personnage garde la sienne le temps de l'émission.
    TELESON() rend { tick(c,out,t,e), bruit(c,out,t,k,v), parle(c,out,t,texte,qui,volume,étouffé), journal, syllabes }
    e = { v, s, nom, parle:{cle,ha,txt,dur}|null }
    ============================================================================ */
@@ -18,18 +19,28 @@ const alea=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(
 let C=null,B=null,P=null,tour=0,vCle=null,vCur=null;const J=[],der={};
 const note_=(t,k,v)=>{if(J.length<9000)J.push([+t.toFixed(3),k,v])};
 
-// ---- sons enregistrés (sons.js) : décodés une fois par contexte audio ; sans eux, la synthèse sert de repli
-const EN={c:null,v:{},fx:{},amb:{}},GFX={rire:.36,bravos:.3,boing:.3,gong:.36,boum:.45,fanfare:.6,siffle:.2,pouet:.32,zap:.25},GAMB={foule:.4,calme:.13,drame:.22};
-function charge(c){const S=window.SONS;if(EN.c===c||!S)return;EN.c=c;EN.v={};EN.fx={};EN.amb={};
- const dec=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return c.decodeAudioData(u.buffer)},si=k=>EN.c===c;
- for(const k in S.v)dec(S.v[k].d).then(b=>{if(si())EN.v[k]={b,s:S.v[k].s}}).catch(()=>{});
- for(const k in S.fx)S.fx[k].forEach((d,i)=>dec(d).then(b=>{if(si())(EN.fx[k]=EN.fx[k]||[])[i]=b}).catch(()=>{}));
- for(const k in S.amb)dec(S.amb[k]).then(b=>{if(si())EN.amb[k]=b}).catch(()=>{})}
+// ---- sons enregistrés (sons.js, sons-musique.js) : décodés une fois par contexte audio ; sans eux, la synthèse sert de repli.
+//      Les deux humains, les bruitages et les ambiances sont décodés d'entrée ; les voix de télé et les musiques à la demande,
+//      et les plus anciennes sont lâchées (décodée, une banque pèse plusieurs Mo).
+const EN={c:null,v:{},fx:{},amb:{},mus:{},att:{},lru:[]},GFX={rire:.36,bravos:.3,boing:.3,gong:.36,boum:.45,fanfare:.6,siffle:.2,pouet:.32,zap:.25},GAMB={foule:.4,calme:.13,drame:.22},
+ GMUS={jingle:.62,musique:.6,drame:.62,calme:.3,foule:.3},GTV=.75,LIM={v:6,mus:3};
+const dec=(c,b)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return c.decodeAudioData(u.buffer)};
+function charge(c){const S=window.SONS;if(EN.c===c||!S)return;EN.c=c;EN.v={};EN.fx={};EN.amb={};EN.mus={};EN.att={};EN.lru=[];const si=()=>EN.c===c;
+ for(const k of['lui','elle'])banque(c,k);
+ for(const k in S.fx)S.fx[k].forEach((d,i)=>dec(c,d).then(b=>{if(si())(EN.fx[k]=EN.fx[k]||[])[i]=b}).catch(()=>{}));
+ for(const k in S.amb)dec(c,S.amb[k]).then(b=>{if(si())EN.amb[k]=b}).catch(()=>{})}
+function garde(ty,k){if(k=='lui'||k=='elle')return;const L=EN.lru,i=L.findIndex(x=>x[0]==ty&&x[1]==k);if(i>=0)L.splice(i,1);L.push([ty,k]);
+ const M=L.filter(x=>x[0]==ty);if(M.length>LIM[ty]){const o=M[0];L.splice(L.indexOf(o),1);delete EN[ty][o[1]];delete EN.att[ty+o[1]]}}
+// rend ce qui est décodé, sinon lance le décodage (EN.att[type+nom] : la promesse ; false : raté, on n'y revient pas)
+function tire(c,ty,k,d,fait){if(EN[ty][k]){garde(ty,k);return EN[ty][k]}const a=ty+k;if(EN.c!==c||!d||EN.att[a]===false)return null;
+ if(!EN.att[a])EN.att[a]=dec(c,d).then(b=>{if(EN.c!==c)return;EN[ty][k]=fait(b);garde(ty,k)}).catch(()=>{if(EN.c===c)EN.att[a]=false});return null}
+const banque=(c,k)=>{const S=window.SONS,V=S&&S.v[k];return tire(c,'v',k,V&&V.d,b=>({b,s:V.s}))};
+const piste=(c,st,i)=>{const S=window.SONS_MUS,L=S&&S[st];return tire(c,'mus',st+i,L&&L[i],b=>b)};
 // un bruitage enregistré : une des prises, à une hauteur un peu différente à chaque fois
 function joue(c,dst,t,k,v){const L=(EN.fx[k]||[]).filter(Boolean);if(!L.length)return 0;const s=c.createBufferSource(),g=c.createGain();s.buffer=L[Math.random()*L.length|0];s.playbackRate.value=rd(.94,1.07);g.gain.value=v*(GFX[k]||.3);s.connect(g).connect(dst);s.start(t);return 1}
 // une réplique dite par une voix enregistrée : des phrases de la banque mises bout à bout jusqu'à la durée voulue.
 // Le texte ne donne que la durée ; une même réplique tire toujours les mêmes phrases.
-function enreg(c,dst,t0,txt,banque,dur,taux,vol){const V=EN.v[banque];if(!V)return null;const r=alea(graine(txt||'')+banque.length*977),S=V.s,g=c.createGain(),src=[];g.gain.value=vol;g.connect(dst);
+function enreg(c,dst,t0,txt,bq,dur,taux,vol){const V=banque(c,bq);if(!V)return null;const r=alea(graine(txt||'')+graine(bq)%9973),S=V.s,g=c.createGain(),src=[];g.gain.value=vol;g.connect(dst);
  let t=t0+.04,reste=Math.max(.4,dur),der=-1,n=0;
  while(n<7){const ok=[];for(let i=0;i<S.length;i++)if(i!=der&&S[i][1]/taux<=reste+.3)ok.push(i);if(!ok.length)break;
   const plein=ok.filter(i=>S[i][1]/taux>=Math.min(reste*.5,1)),L=plein.length?plein:ok,i=L[r()*L.length|0],d=S[i][1]/taux,s=c.createBufferSource();
@@ -83,7 +94,18 @@ function compose(c,nom,s,t){const st=SECT[s]?s:'voix',r=alea(graine(nom+'|'+s)+7
  const boucle=k=>{const b=EN.amb[k];if(!b)return 0;const s=c.createBufferSource(),gg=c.createGain(),v=GAMB[k];s.buffer=b;s.loop=true;gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(v,t+.6);s.connect(gg).connect(B.amb);s.start(t,Math.random()*b.duration*.8);p.amb.push({s,g:gg,v});p.enr=1;return 1};
  if(boucle(st)){}else if(st=='calme'){couche('bandpass',520,.35,.05);couche('highpass',4200,.5,.008)}else if(st=='foule'){couche('bandpass',950,.45,.1);couche('bandpass',2300,.6,.035)}else if(st=='drame')couche('lowpass',130,.7,.07);else if(st!='musique')couche('lowpass',380,.5,.014);
  return p}
-function quitte(p,t){p.g.gain.setTargetAtTime(0,t,.05);for(const a of p.amb){a.g.gain.cancelScheduledValues(t);a.g.gain.setTargetAtTime(0,t,.08);try{a.s.stop(t+.6)}catch{}}}
+// la musique enregistrée : un morceau du genre de l'émission, joué en entier, un silence, puis un autre. L'indicatif démarre fort puis se fait tapis.
+// Rend 0 s'il n'y a pas d'enregistrement : la composition (pas) prend alors la main.
+const PAUSE={musique:[.8,2],jingle:[4,10],drame:[3,8],calme:[4,10],foule:[5,14]};
+function musique(c,p,t){const S=window.SONS_MUS,L=S&&S[p.st];if(!L||!L.length||EN.c!==c)return 0;
+ if(p.mAtt||t<(p.mFin||0)||t<(p.mProch||0))return 1;
+ if(p.mi==null){p.mi=p.r()*L.length|0;p.mn=0}
+ const b=piste(c,p.st,p.mi);if(!b){const a=EN.att['mus'+p.st+p.mi];if(!a)return 0;p.mAtt=1;a.then(()=>{p.mAtt=0});return 1}
+ const s=c.createBufferSource(),g=c.createGain(),jg=p.st=='jingle',T=t+.05,dep=p.mn||jg?0:rd(0,b.duration*.5),d=b.duration-dep,v=(GMUS[p.st]||.4)*(jg&&p.mn?.45:1),fin=jg&&!p.mn?v*.5:v;
+ s.buffer=b;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(v,T+(dep?.6:.06));if(fin!=v&&d>10){g.gain.setValueAtTime(v,T+6.5);g.gain.linearRampToValueAtTime(fin,T+9)}
+ g.gain.setValueAtTime(fin,T+d-1.2);g.gain.linearRampToValueAtTime(0,T+d);s.connect(g).connect(B.mus);s.start(T,dep);note_(T,'M',p.st+p.mi);
+ const[a0,a1]=PAUSE[p.st]||[3,6];p.ms=s;p.mg=g;p.mFin=T+d;p.mProch=p.mFin+rd(a0,a1);p.mi=(p.mi+1)%L.length;p.mn++;return 1}
+function quitte(p,t){p.g.gain.setTargetAtTime(0,t,.05);if(p.mg){p.mg.gain.cancelScheduledValues(t);p.mg.gain.setTargetAtTime(0,t,.05);try{p.ms.stop(t+.4)}catch{}}for(const a of p.amb){a.g.gain.cancelScheduledValues(t);a.g.gain.setTargetAtTime(0,t,.08);try{a.s.stop(t+.6)}catch{}}}
 function section(p,bar){const r=p.r;if(bar==0)return;if(p.st=='jingle'&&bar<4){p.sect='lit';return}let s;do s=p.pick(SECT[p.st]);while(s==p.sect&&s!='lit'&&s!='fond'&&SECT[p.st].length>1);p.sect=s;
  // à chaque reprise le motif change un peu ; la musique de danse module parfois
  const m=p.pick([p.A,p.Bm,p.Cm]),i=1+(r()*6|0);m[i]=r()<.25?null:cl((m[i]??m[i-1]??2)+p.pick([-2,-1,1,2]),-3,8);if(p.st=='musique'&&s=='A'&&r()<.3)p.ton+=p.pick([2,-2,3]);if(r()<.2)p.lead=p.pick(['pluck','piano','lead'])}
@@ -183,9 +205,18 @@ function parole(c,dst,t0,txt,o){const S0=syllabes(txt||'');if(!S0.length)return 
   og.gain.setTargetAtTime(a,v0,.014);og.gain.setTargetAtTime(a*.6,fn-.03,.02);sg.gain.setTargetAtTime(a*.035*o.souffle,v0,.02);if(o.note)note_(v0,'v',s.v);
   t=fn;if(s.pause&&fin){og.gain.setTargetAtTime(0,t,.02);sg.gain.setTargetAtTime(0,t,.02);t+=s.pause}}
  og.gain.setTargetAtTime(0,t,.03);sg.gain.setTargetAtTime(0,t,.05);for(const s of[o_,nz,vib]){s.start(t0);s.stop(t+.3)}return{g,s:[o_,nz,vib],fin:t+.3,forme,H}}
-// la télé : chaque intervenant garde sa hauteur, ramenée dans le registre du modèle
-function dit(c,t0,e){const ha=e.ha||180;{const[bq,tx]=ha<140?['tvh',.92]:ha<230?['tvh',1+(ha-185)/700]:ha<320?['tvf',1+(ha-275)/800]:['tvc',cl(1+(ha-370)/900,.94,1.08)],
-  v=enreg(c,B.vx,t0,e.txt,bq,e.dur?e.dur-.25:cl(.3+syllabes(e.txt||'').length*.17,.5,6),tx,bq=='tvf'?.8:.66);if(v){vCur=v;note_(t0,'v',bq);return}}
+// la télé : chaque intervenant garde sa voix tant que l'émission dure. Elle est tirée dans son registre (grave, homme, femme, aigu),
+// de préférence une voix qui va au genre de l'émission et que personne d'autre n'y porte déjà ; sa hauteur la décale un peu.
+const REG=[[140,105,['tvg','tvh','tva','tvk','tvt']],[230,185,['tvh','tvp','tvt','tva','tvg']],[320,275,['tvf','tvd','tvs','tvm','tvj']],[1e9,370,['tvc','tvj','tvk']]],
+ GOUT={drame:['tvt','tvd','tvg'],calme:['tvg','tva','tvm','tvf'],jingle:['tvh','tvp','tvf','tvs'],foule:['tvp','tvh','tvs'],musique:['tvp','tvj','tvs']},VX={nom:null,m:{}};
+function voixTele(nom,st,ha){if(VX.nom!==nom){VX.nom=nom;VX.m={}}const cle=Math.round(ha/6);if(VX.m[cle])return VX.m[cle];
+ const S=window.SONS,[,centre,pool]=REG.find(x=>ha<x[0]),ok=pool.filter(k=>S&&S.v[k]);if(!ok.length)return null;
+ const pris=Object.values(VX.m).map(v=>v[0]),libres=ok.filter(k=>!pris.includes(k)),L0=libres.length?libres:ok,pref=L0.filter(k=>(GOUT[st]||[]).includes(k)),L=[...L0,...pref,...pref],r=alea(graine(nom+'|'+cle));
+ return VX.m[cle]=[L[r()*L.length|0],cl(1+(ha-centre)/900,.93,1.08)*(.98+.04*r())]}
+function dit(c,t0,e){const ha=e.ha||180,w=voixTele(P?P.cle.split('|')[0]:'',P?P.st:'voix',ha);
+ if(w){const[bq,tx]=w,dur=e.dur?e.dur-.25:cl(.3+syllabes(e.txt||'').length*.17,.5,6),va=t=>{const v=enreg(c,B.vx,t,e.txt,bq,dur-(t-t0),tx,GTV);if(v){vCur=v;note_(t,'v',bq)}return v};
+  if(banque(c,bq)){if(va(t0))return}
+  else if(EN.att['v'+bq]){const k=vCle;EN.att['v'+bq].then(()=>{if(C===c&&vCle===k&&!vCur&&EN.v[bq])va(Math.max(t0,c.currentTime))});return}}   // la voix arrive dès qu'elle est décodée
  const f0=cl(ha<150?ha:105+(ha-180)*.78,72,300),v=parole(c,B.vx,t0,e.txt,{f0,fs:cl(.9+(f0-100)/200*.3,.88,1.22),clair:cl((f0-90)/200,.15,.95),dur:e.dur||0,ds:.18,monte:.35,expr:1.3,souffle:.6,nz:B.nz,note:1,sim:1});if(v)vCur=v}
 // les deux humains : parle(c,out,t,texte,'lui'|'elle',volume,étouffé) ; une seule prise à la fois par personne
 const vH={};let nzH=null,cH=null;
@@ -213,5 +244,5 @@ function tick(c,out,t,e){charge(c);if(C!==c){C=c;B=branche(c,out);P=null;vCur=nu
  const cle=e.nom+'|'+e.s;if(!P||P.cle!==cle){if(P)quitte(P,t);tais(t);vCle=null;P=compose(c,e.nom||'',e.s||'voix',t);note_(t,'e',cle)}
  const k=e.parle?e.parle.cle:null;if(k!==vCle){vCle=k;tais(t);if(k)dit(c,t,e.parle)}
  B.mus.gain.setTargetAtTime(e.parle?.42:1,t,.2);B.amb.gain.setTargetAtTime(e.parle?.75:1,t,.2);
- if(P.nextT<t)P.nextT=t+.05;let n=0;while(P.nextT<t+.3&&n++<24)pas(c,P);ambiance(c,t,P)}
-return{tick,bruit,enreg:EN,journal:J,syllabes,parle,melodie,PROFIL,get etat(){return P&&{st:P.st,sect:P.sect,bpm:P.bpm,ton:P.ton}}}};
+ if(!musique(c,P,t)){if(P.nextT<t)P.nextT=t+.05;let n=0;while(P.nextT<t+.3&&n++<24)pas(c,P)}ambiance(c,t,P)}
+return{tick,bruit,enreg:EN,essai:{enreg,banque,piste,voixTele,GTV},journal:J,syllabes,parle,melodie,PROFIL,get etat(){return P&&{st:P.st,sect:P.sect,bpm:P.bpm,ton:P.ton}}}};
