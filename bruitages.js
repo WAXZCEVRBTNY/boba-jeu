@@ -8,7 +8,7 @@
    joue rend 1 si le son est parti, 0 sinon (pas encore décodé, fichier absent) : l'appelant garde alors son bruit d'avant.
    ============================================================================ */
 window.BRUITS=function(){
-const E={c:null,b:{}},der={},G={litiere:.55,griffe:.45,casse:.95,cogne:.8,atterrit:.55,lape:.4,plouf:.45,papier:.7,peluche:.8};
+const E={c:null,b:{}},der={},G={litiere:.55,griffe:.45,casse:.95,cogne:.8,atterrit:.55,lape:.4,plouf:.45,papier:.7,peluche:.8,feule:.5};
 function charge(c){const S=window.SONS_BOBA;if(E.c===c||!S)return;E.c=c;E.b={};
  for(const k in S)S[k].forEach((d,i)=>{const s=atob(d),u=new Uint8Array(s.length);for(let j=0;j<s.length;j++)u[j]=s.charCodeAt(j);
   c.decodeAudioData(u.buffer).then(b=>{if(E.c===c)(E.b[k]=E.b[k]||[])[i]=b}).catch(()=>{})})}

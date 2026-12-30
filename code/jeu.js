@@ -50,6 +50,7 @@
 
 
 
+
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1357,7 +1358,7 @@ const bt=(x,z,r,h,c,cap,o)=>{const g=grp();bottle(0,-h/2,0,r,h,c,cap,o,g);return
 {const g=grp();add(cyl_(.25,.3,.8,30),std('#141416',{roughness:.3}),0,0,0,g);tube([[.2,.35,0],[.48,.3,0],[.5,-.15,0],[.28,-.25,0]],.045,blk,g,30);thing(g,shapes.cyl(.29,.8),.9,K(-13.05,.95,.8))}
 {const g=grp();const a=add(sph_(.3,26,20),std('#eeeeea',{roughness:.35}),0,0,0,g);a.scale.set(.8,1,.7);box(.12,.14,.4,.05,-.05,.25,.1,wap,g);thing(g,shapes.box(.23,.28,.2),.35,K(-13.0,2.05,.56),{q:.5,pr:{p:'counter',s:[-13.9,1.75],e:[.15,1]}})}
 // bols blancs au sol : croquettes et eau
-const bowl1=thing(add(bowlG(.36,.32,.03),affM('bol_croquettes','#f3f1ec',{roughness:.2,side:2},565,330)),shapes.cyl(.33,.3),3.2,[-15.5,.02,4.95],{dy:-.15}),bowl2=thing(add(bowlG(.4,.36,.03),porc),shapes.cyl(.37,.34),3.6,[-14.8,.02,4.9],{dy:-.17});
+const bowl1=thing(add(bowlG(.36,.32,.03),affM('bol_croquettes','#f3f1ec',{roughness:.2,side:2},565,330)),shapes.cyl(.33,.3),3.2,[-15.5,.02,4.95],{dy:-.15}),bowl2=thing(add(bowlG(.4,.36,.03),affM('gamelle_eau','#f3f1ec',{roughness:.2,side:2},628,360)),shapes.cyl(.37,.34),3.6,[-14.8,.02,4.9],{dy:-.17});
 // sachet souple (marque inventée) : il bascule, glisse, se déchire en haut, puis se vide selon son inclinaison
 const SACW=.37,SACH=.94,dSac=(()=>{const g=grp(),NX=22,NY=24,P=new Float32Array(2*(NX+1)*(NY+1)*3),U_=[],I=[];for(let f=0;f<2;f++)for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const x=i/NX,o=f*(NX+1)*(NY+1);U_.push(f?1-x*.5:x*.5,j/NY);if(i<NX&&j<NY){const a=o+j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;f?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}}for(let i=0;i<NX;i++){const a=i,b=i+1,o=(NX+1)*(NY+1);I.push(a,o+a,b,b,o+a,o+b)}
  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(P,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(U_,2));ge.setIndex(I);
@@ -1971,7 +1972,7 @@ const snd=f=>{if(!touched||manual||document.hidden)return;const c=audio();if(c){
 const BRU=BRUITS(),sBruit=(k,v,o)=>snd((c,t)=>BRU.joue(c,out,t,k,v,o));
 const noise=(c,t,d,fr,q,g,type='bandpass')=>{const n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const v=c.createGain();v.gain.value=g;s.connect(f).connect(v).connect(out);s.start(t)};
 // sa vraie voix, d'après la vidéo (voix.js)
-const VOX=VOIX(),sMeow=(p=1,d=.62,w='Miaou')=>snd((c,t)=>VOX.crie(c,out,t,w,p,d));
+const VOX=VOIX(),sMeow=(p=1,d=.62,w='Miaou')=>snd((c,t)=>{if(VOX.genre(w)=='feule'&&BRU.joue(c,out,t,'feule',1))return;VOX.crie(c,out,t,w,p,d)});
 const sBreak=()=>snd((c,t)=>{if(BRU.joue(c,out,t,'casse',.9))return;noise(c,t,.35,3800,.8,.8,'highpass');for(let i=0;i<9;i++){const o=c.createOscillator(),g=c.createGain(),a=t+Math.random()*.28;o.frequency.value=2200+Math.random()*5200;g.gain.setValueAtTime(.09,a);g.gain.exponentialRampToValueAtTime(.0005,a+.18);o.connect(g).connect(out);o.start(a);o.stop(a+.2)}}),sScratch=()=>snd((c,t)=>BRU.joue(c,out,t,'griffe',.55)||noise(c,t,.16,2600,1.4,.35)),sZap=()=>snd((c,t)=>noise(c,t,.05,1500,3,.4)),sPurr=()=>snd((c,t)=>{for(let i=0;i<22;i++)noise(c,t+i*.042,.04,130,1.2,.5,'lowpass')}),sDig=()=>snd((c,t)=>BRU.joue(c,out,t,'litiere',.6)||noise(c,t,.2,4200,.7,.18));
 const bub=$('bub');let bubT=0;const say=(w,d=1.3)=>{bub.textContent=w;bubT=d};
 const meow=(w='Miaou',p=1,d=.62)=>{S.mouth=S.md=d;S.mg=VOX.genre(w);say(w,d+.7);sMeow(p,d,w)};
