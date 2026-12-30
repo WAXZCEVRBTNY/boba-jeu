@@ -120,7 +120,7 @@ function marche(dt,S,FT){const y=ctx.appui(S.x,S.z,S.y+.1),dur=!S.air&&!S.rel&&M
  let vif=0;for(let i=0;i<pas.n;i++){const e=pas.L[i];if(e.o>0){e.o=Math.max(0,e.o-dt/e.v);vif=1}pas.a.array[i]=e.o}if(vif)pas.a.needsUpdate=true;else if(pas.n){pas.n=pas.i=0;pas.m.count=0}}
 
 /* ---------- 6. Ce qui se passe à chaque image ---------- */
-const Q=new THREE.Quaternion(),U=V(),A=V(),p0=V(),v0=V(),v1=V();let pret=0,glou=0;
+const Q=new THREE.Quaternion(),U=V(),A=V(),p0=V(),v0=V(),v1=V();let pret=0,glou=0,verT=-9,verOn=0;
 const ploc=(g=.12)=>ctx.snd((c,t)=>{const o=c.createOscillator(),v=c.createGain(),f=rnd(420,640);o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.1,t+.05);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0005,t+.09);o.connect(v).connect(ctx.sortie());o.start(t);o.stop(t+.1)});
 function tick(dt,t){if(dt<=0)return;const{S,FT,nourri,piece}=ctx.etat;
  // --- le gobelet : la surface cherche l'horizontale, le choc la fait ballotter, ce qui passe le bord tombe
@@ -130,7 +130,10 @@ function tick(dt,t){if(dt<=0)return;const{S,FT,nourri,piece}=ctx.etat;
   verre.niv=nivG(g.eau);if(g.rt===0){const p=m.worldToLocal(ctx.gueule());verre.coup(clamp(p.x,-.17,.17),clamp(p.z,-.17,.17),1.6);g.rt=1}
   const s=verre.pas(dt,ex,ez,A.x,A.z),r=murG(GH),trop=verre.niv+s*r-GH;if(couche||trop>0){const q=Math.min(g.eau,couche?g.eau*(1-Math.exp(-dt*8))+.02*dt:Math.min(.5,trop*5)*dt*3.2);g.eau-=q;if(g.eau<.03)g.eau=.02;
    const l=couche?Math.hypot(U.x,U.z)||1:s||1,x=couche?-U.x/l:verre.sx/l,z=couche?-U.z/l:verre.sz/l,p=m.localToWorld(V(x*r,GH,z*r)),y=ctx.appui(p.x,p.z,p.y),T=Math.sqrt(Math.max(0,p.y-y)*2/G),o=V(x,0,z).applyQuaternion(m.quaternion);p.x+=(v1.x+o.x*.9)*T;p.z+=(v1.z+o.z*.9)*T;const y2=ctx.appui(p.x,p.z,p.y);if(isFinite(p.x+p.z))verse(p.x,p.z,y2,q);
-   if(S.hold==g)S.wet=Math.max(S.wet||0,.75);if((glou-=dt)<0&&q>.0006){glou=.07;const w=Math.min(1,q/dt*.6);ctx.puff(1+w*3|0,m.localToWorld(V(x*r,GH,z*r)),'#cfe3ea',.012,.6+w,.45,30);ctx.snd((c,q)=>ctx.noise(c,q,.12,650+Math.random()*950,1.3,.05+.11*w))}}
+   if(S.hold==g)S.wet=Math.max(S.wet||0,.75);if((glou-=dt)<0&&q>.0006){glou=.07;const w=Math.min(1,q/dt*.6);ctx.puff(1+w*3|0,m.localToWorld(V(x*r,GH,z*r)),'#cfe3ea',.012,.6+w,.45,30);
+    // le verre se renverse : une giclée au départ, puis le filet tant que ça coule (plus sourd si l'eau reste sur la table)
+    const ht=m.position.y-y2;if(t-verT>1.2)verOn=0;verT=t;if(w>.3&&!verOn){verOn=1;ctx.enr?.('renverse',.3+.6*w,{taux:.95+Math.random()*.15})}
+    if(!ctx.boucle?.('filet','filet',(.12+.5*w)*(ht>.3?1:.55),{taux:.9+.25*w,lp:ht>.3?9000:3200}))ctx.snd((c,q)=>ctx.noise(c,q,.12,650+Math.random()*950,1.3,.05+.11*w))}}
   verre.montre(g.eau>.03);if(g.eau>.03)verre.dessine()}else verre.montre(false);
  // --- la gamelle : elle descend quand elle boit, on la remplit en même temps que les croquettes
  if(nourri>.98&&repas<.9&&eauB<.95)gamelle.pl=1;repas=nourri;if(gamelle.pl){eauB=Math.min(1,eauB+dt*.5);if(Math.random()<dt*30)gamelle.coup(rnd(-.08,.08),rnd(-.08,.08),2.2);if(eauB>=1)gamelle.pl=0}
@@ -140,7 +143,10 @@ function tick(dt,t){if(dt<=0)return;const{S,FT,nourri,piece}=ctx.etat;
   if(f.act){recadre(f);let M=0;for(let i=0;i<3;i++)M=coule(f);neuf=1;if(M<.0015&&f.chute<1)f.act=0}
   // ce qui passe le bord goutte sur ce qu'il y a dessous
   if(f.chute>0&&(f.gt=(f.gt||0)-dt)<0){f.gt=.05;const n=Math.min(f.chute,14);f.chute=f.chute<.4?0:f.chute-n;const x=f.cx+rnd(-.05,.05),z=f.cz+rnd(-.05,.05),y=ctx.appui(x,z,f.y-.3),T=Math.sqrt(2*Math.max(0,f.y-y)/G);if(y<f.y-.2){ctx.puff(2,V(x,f.y-.03,z),'#cfe3ea',.013,.12,T,G);f.go=(f.go||[]).concat([[T,x,z,y,n/PLEIN]])}}
-  if(f.go?.length){for(const q of f.go)q[0]-=dt;const q=f.go[0];if(q[0]<=0){f.go.shift();verse(q[1],q[2],q[3],q[4]);if(Math.random()<.45)ploc(.05+.06*Math.random());if(Math.random()<.4)ctx.puff(2,V(q[1],q[3]+.02,q[2]),'#cfe3ea',.007,.6,.3,18)}}
+  if(f.go?.length){for(const q of f.go)q[0]-=dt;const q=f.go[0];if(q[0]<=0){f.go.shift();const n_=q[4]*PLEIN,sec=!fond_(q[1],q[2],q[3]),bu=ctx.absorbe(q[1],q[2],q[3]);verse(q[1],q[2],q[3],q[4]);
+   // ce qui tombe de la table : un filet s'il en tombe beaucoup, sinon des gouttes, sèches sur le bois nu, claires dans la flaque, étouffées sur un tissu
+   if(n_>=7){if(!ctx.boucle?.('ruisselle','filet',bu?.06:.1+.025*n_,{taux:1.1,lp:bu?700:8000})&&Math.random()<.45)ploc(.05+.06*Math.random())}
+   else if(Math.random()<.75&&!ctx.enr?.(sec?'goutte':'gouttef',bu?.12:.3+.05*n_+.2*Math.random(),{taux:(.9+.25*Math.random())*(q[3]>.3?1.12:1),lp:bu?650:0})&&Math.random()<.6)ploc(.05+.06*Math.random());if(Math.random()<.4)ctx.puff(2,V(q[1],q[3]+.02,q[2]),'#cfe3ea',.007,.6,.3,18)}}
   // elle sèche par les bords, ou disparaît sous l'éponge
   f.ep=Math.max(0,f.ep-dt);if(!f.act||f.ess||f.ep){f.sec+=dt;const h=f.ess?.03:.4;if(f.sec>h){const e=f.sec*(f.ess?1.7:.0115),e2=f.sec*.014;f.sec=0;let r=0;const d=f.d;for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const n=j*N+i;if(d[n]>0){let b=0;for(const v of VX)if(d[n+v]<.2)b++;d[n]=Math.max(0,d[n]-(f.ess?e:f.w[n]&&d[n]<=HUMIDE?e2:e*(.55+b*1.9)));if(d[n]>.03)r++}}neuf=1;if(!r&&!f.go?.length){f.on=0;f.ess=0}}}
   if(neuf){for(let i=0;i<N*N;i++)f.H[i]=f.d[i]>.002?demi(Math.min(6,f.d[i])):0;f.tx.needsUpdate=true}f.m.visible=!!f.on}

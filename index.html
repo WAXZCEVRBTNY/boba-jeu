@@ -443,9 +443,10 @@ const retard=(k,w,f,z,dt,mx)=>{const o=CO[k]||(CO[k]={p:w.clone(),v:V(),w:w.clon
 // le vent du dehors, par bouffées (0 à 1)
 const rafale=t=>clamp(.34+.3*Math.sin(t*.37)+.24*Math.sin(t*.83+1.7)+.2*Math.sin(t*1.9+.4),0,1);
 // parquet et carrelage : ça glisse ; sur le plaid ou l'escalier, non
+const plaidSol=()=>PLD.c.y<.6&&Math.hypot(S.x-PLD.c.x,S.z-PLD.c.z)<1.7; // elle est sur le plaid étalé par terre : tout y est étouffé
 const glissant=()=>!S.on&&!S.rel&&!S.trou&&!(PLD.c.y<.6&&Math.hypot(S.x-PLD.c.x,S.z-PLD.c.z)<1.7);
 // choc à l'arrivée : les pattes avant encaissent d'abord, l'arrière descend ensuite
-const recoit=(vi,av=1)=>{CO.t.v=(CO.t.v||0)-clamp(Math.abs(vi),2,17)*(av?17:7);sBruit('atterrit',clamp(Math.abs(vi)/20,.12,.7))};
+const recoit=(vi,av=1)=>{CO.t.v=(CO.t.v||0)-clamp(Math.abs(vi),2,17)*(av?17:7);{const m=S.on?perch[S.on]&&perch[S.on].soft:plaidSol(),k=m?'atterritmou':S.on?'atterritbois':'atterrit',g=clamp(Math.abs(vi)/20,.12,.7);if(!bJoue(k,g*(m?.8:1),{lp:1400+Math.abs(vi)*700}))sBruit('atterrit',g)}};
 const RAS_=new Set(['crawl','rampe','load','nudge','crouch','stalk']); // basse, mais sur ses quatre pattes : elle fait de vrais pas
 // sursaut : un petit bond réflexe sur place, les quatre pattes décollent, la queue se dresse ; couchée, un simple tressaillement
 const COUCHE_=new Set(['curl','side','belly','loaf','pet','onback','sprawl','flanc','flop1','settle','rise','fight','wrestle','tuck','half']);
@@ -1422,7 +1423,7 @@ W.solver.iterations=16;W.broadphase=new CANNON.SAPBroadphase(W);
 // deux corps dont aucun n'est libre ne peuvent rien se faire : on ne calcule pas leur contact (les sphères du corps de la chatte contre les meubles, les mains contre les murs)
 {const nb=W.broadphase.needBroadphaseCollision;W.broadphase.needBroadphaseCollision=function(a,b){return(a.type==1||b.type==1)&&nb.call(this,a,b)}}
 // frottement réel, masses, centres de gravité, roulement et bruits : physique.js
-const PHY=PHYSIQUE({THREE,CANNON,W,PM,solids,snd:f=>snd(f),noise:(...a)=>noise(...a),sortie:()=>out,enr:(c,t,k,v,taux,lp)=>BRU.joue(c,out,t,k,v,{taux,lp}),ecoute:p=>1/(1+(cam.position.distanceTo(p)/15)**2),piece:(x,z)=>({s:'parquet',b:'parquet',k:'vinyle',h:'vinyle'})[roomOf(x,z)]||'pierre',choc:(d,v,mou)=>{if((v*=mou?.4:1)>4.5&&d.home[1]>.6)heard(d,v)}});
+const PHY=PHYSIQUE({THREE,CANNON,W,PM,solids,snd:f=>snd(f),noise:(...a)=>noise(...a),sortie:()=>out,enr:(c,t,k,v,taux,lp)=>BRU.joue(c,out,t,k,v,{taux,lp}),boucle:(n,k,g,o)=>bTenu(n,k,g,o),ecoute:p=>1/(1+(cam.position.distanceTo(p)/15)**2),piece:(x,z)=>({s:'parquet',b:'parquet',k:'vinyle',h:'vinyle'})[roomOf(x,z)]||'pierre',choc:(d,v,mou)=>{if((v*=mou?.4:1)>4.5&&d.home[1]>.6)heard(d,v)}});
 for(const b of W.bodies)if(!b.material)b.material=b.type==CANNON.Body.KINEMATIC?PM.chat:PM.sol;
 // assises, lit et coussins amortissent ; tables et étagères sonnent comme du bois
 for(const q of solids){const x=(q.x0+q.x1)/2,y=q.y1,z=(q.z0+q.z1)/2,m=x>-3.6&&x<5.9&&z>.8&&z<4.7&&y<3.8||x>-2.95&&z<-13.1&&z>-19.9&&y<2.4||Math.hypot(x-AC.x,z-AC.z)<1.5&&y>1||Math.hypot(x-CH.x,z-CH.z)<1.6&&y<2.6;if(m)q.b.material=PM.mou;else if(y>.6&&y<3.2&&x>-8&&q.x1-q.x0<7.5)q.b.material=PM.bois}
@@ -1970,6 +1971,8 @@ let touched=false;for(const e of['pointerdown','pointerup','touchend','click','k
 const snd=f=>{if(!touched||manual||document.hidden)return;const c=audio();if(c){BRU.charge(c);f(c,c.currentTime)}};
 // ses bruitages enregistrés (bruitages.js) : bruit(nom,volume) ; rend 0 tant qu'ils ne sont pas prêts, et le souffle d'avant sert
 const BRU=BRUITS(),sBruit=(k,v,o)=>snd((c,t)=>BRU.joue(c,out,t,k,v,o));
+// les mêmes en rendant 1 si le son est parti (sinon l'appelant garde son bruit d'avant) ; bTenu : une voix tenue, à rappeler à chaque image
+const bJoue=(k,v,o)=>{let r=0;snd((c,t)=>{r=BRU.joue(c,out,t,k,v,o)});return r},bTenu=(n,k,g,o)=>{let r=0;snd((c,t)=>{r=BRU.boucle(c,out,t,n,k,g,o)});return r};
 const noise=(c,t,d,fr,q,g,type='bandpass')=>{const n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const v=c.createGain();v.gain.value=g;s.connect(f).connect(v).connect(out);s.start(t)};
 // sa vraie voix, d'après la vidéo (voix.js)
 const VOX=VOIX(),sMeow=(p=1,d=.62,w='Miaou')=>snd((c,t)=>{if(VOX.genre(w)=='feule'&&BRU.joue(c,out,t,'feule',1))return;VOX.crie(c,out,t,w,p,d)});
@@ -2169,7 +2172,7 @@ const wrestle=(d,T)=>{let t=0,on=0,nx=0,ps='wrestle';return dt=>{t+=dt;S.want=0;
 // une manche complète, jamais dans le même ordre
 const bout=(d,n=2,roll=true)=>Array.from({length:n},(_,i)=>[by_(d,.98,1.4),...(Math.random()<.6?[pose('playbow',rnd(.4,1),6)]:[dab(d,rnd(1,2.2))]),flurry(d,2+Math.random()*3|0),by_(d,.95,1.3),...(Math.random()<.5?[attire(d,rnd(.25,.5)),by_(d,.95,1.2)]:[]),...(Math.random()<.55?[pin_(d,rnd(1.2,2.6))]:[]),flurry(d,3+Math.random()*2|0,'playbow',1.1),...(roll?[by_(d,.9,1.4),wrestle(d,rnd(3,6))]:[]),pose('crouch',.35,8),...(Math.random()<.6?[by_(d,1,1.3),flurry(d,2+Math.random()*2|0,'over',1.25)]:[]),...(i<n-1&&Math.random()<.5?[pose('stand',rnd(.4,1.1),5)]:[])]).flat();
 // se frotte en avançant : la joue, puis tout le flanc glisse le long du montant
-const frolle=d=>{let x0,z0,y,t=0;return dt=>{if(x0==null){x0=S.x;z0=S.z;y=S.yaw}t+=dt;const u=Math.hypot(S.x-x0,S.z-z0)/d;S.pose=u<.3?'joue':'flanc';S.k=3.6;S.want=u<.25?.38:.52;S.tr=clamp(ad(y-S.yaw)*4,-1.5,1.5);S.hd=0;if(u>=1||t>d*4+2){S.want=0;return true}return false}};
+const frolle=d=>{let x0,z0,y,t=0;return dt=>{if(x0==null){x0=S.x;z0=S.z;y=S.yaw}t+=dt;const u=Math.hypot(S.x-x0,S.z-z0)/d;S.pose=u<.3?'joue':'flanc';S.k=3.6;bTenu('frolle','frottepoil',.1+.25*S.v,{taux:.8+.2*S.v,lp:1700});S.want=u<.25?.38:.52;S.tr=clamp(ad(y-S.yaw)*4,-1.5,1.5);S.hd=0;if(u>=1||t>d*4+2){S.want=0;return true}return false}};
 // caméra tenue à la main, à hauteur d'homme puis au ras du museau
 const VUE={k:'gros',r:'s',mode:'tv',ap:.3,f:30,d:5,az:0,p:V(),dur:1e9},vue=(x,y,z,f,ap=.22)=>()=>{S.vue={p:V(x,y,z),f,ap,n:1,r:roomOf(x,z)};return true};
 const camLook=()=>{S.att={x:cam.position.x,y:cam.position.y,z:cam.position.z,t:1.8};return true};
@@ -2766,7 +2769,7 @@ const DIAL=[['Tu as vu où est Boba ?','Elle dort encore','Elle fait que ça'],[
  ['Où est le biscuit que j’avais laissé ?','Demande à Boba','Elle dort. Très fort.'],['Elle nous regarde','Non. Elle nous juge.'],['Qui a dormi sur mon pull noir ?','Quelqu’un de gris'],['J’ai dormi sur dix centimètres','Moi sur huit','Elle, très bien.'],['Tu parles au chat ?','C’est elle qui a commencé'],['Le véto a dit quoi ?','Qu’elle est parfaite','Elle l’a griffé ?','Oui.'],['On part en vacances cet été ?','Tu lui annonces, toi ?'],['Il y a une souris dans ma chaussure','En mousse ?','…Je ne regarde pas.']];
 let conv=null,cvT=14;const dial=(L,a=qI)=>{conv={L,i:0,t:0,a}};
 const reveilles=()=>PERS.every(p=>p.Hu.et!='dehors'&&!p.Hu.dort);
-const LIQ=LIQUIDES({THREE,scene,gob:dGob,bol:bowl2,solides:solids,puff,snd,noise,sortie:()=>out,appui:appui_,gueule,boit:()=>doing=='boire',mou:()=>S.duv||S.on=='bras'||S.on&&perch[S.on]&&perch[S.on].soft,
+const LIQ=LIQUIDES({THREE,scene,gob:dGob,bol:bowl2,solides:solids,puff,snd,noise,enr:(k,v,o)=>bJoue(k,v,o),boucle:(n,k,g,o)=>bTenu(n,k,g,o),sortie:()=>out,appui:appui_,gueule,boit:()=>doing=='boire',mou:()=>S.duv||S.on=='bras'||S.on&&perch[S.on]&&perch[S.on].soft,
  // canapé, lit, plaid : l'eau y est bue, sans flaque
  absorbe:(x,z,y)=>solids.some(q=>q.b.material==PM.mou&&Math.abs(q.y1-y)<.12&&x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1)||Math.abs(PLD.c.y-y)<.4&&Math.hypot(PLD.c.x-x,PLD.c.z-z)<1.1,
  etat:{S,FT,get nourri(){return food},get piece(){return room||'s'}}});
@@ -3259,7 +3262,8 @@ function step(dt,t){
   if(S.air||S.flow)S.mt=0;else if(S.pose!=S.lp&&S.lc){const m=(S.pose=='side'||S.pose=='belly')&&S.lp!='side'&&S.lp!='belly'?(S.lc=='L'?['flop1',.34]:['flop1',.55]):{LH:['rise',.42],LF:['rise',.2],HL:['settle',.5],FL:['settle',.42],SL:['settle',.36],LS:['settle',.42],SH:['part',.44],HS:['half',.32],FS:['half',.24]}[S.lc+cl];if(m){S.mid=m[0];S.mt=m[1]}}
   S.lp=S.pose;S.lc=cl;if(S.mt>0){S.mt-=dt;S.want=Math.min(S.want||0,.12);S.tr*=.25}}
  {const k=ctl()?.45:['bonjour','calin','frotter','offrande','reclamer','miauler'].includes(doing)?1:0;S.sal=(S.sal||0)+(k-(S.sal||0))*(1-Math.exp(-dt*1.8))}
- {S.want=(S.want||0)*(1-.45*(S.duck||0))*(1-.4*clamp(Math.abs(S.tp||0)/.6,0,1));if(S.fpas>t)S.want=0;else if(S.on&&!S.air&&!S.hors&&perch[S.on].route)S.want=Math.min(S.want,.85);const w=S.want||0,v0=S.v;if(S.pat>0){S.pat-=dt;if((S.pk=(S.pk||0)-dt)<0){S.pk=.085;puff(1,fwd(-.62,.03,rnd(-.14,.14)),'#cfc4b2',.007,.7,.6,1);if(Math.random()<.6)snd((c,q)=>noise(c,q,.045,2500+Math.random()*900,1.8,.1))}if(w<1.5||S.v>1.9||S.air||S.on)S.pat=0}else if(w>2.3&&S.v<.75&&S.wf<1.2&&!S.air&&!(S.skid>0)&&t>(S.pt0||0)&&glissant()){S.pt0=t+2.5;if(Math.random()<.8)S.pat=rnd(.26,.46)}if(S.skid>0){S.skid-=dt;S.skt=(S.skt||0)+dt;if(S.v>.9&&S.skt>.09){S.skt=0;puff(1,fwd(-.3,.03,rnd(-.2,.2)),'#cfc4b2',.007,.6,.5,1);if(Math.random()<.35)sScratch()}if(S.v<.55)S.skid=0;else if(!S.on&&!S.air&&w<.5){if(glissant())S.skid=Math.max(S.skid,.03);S.pose='skid';S.k=9}}
+ {const sk=S.skid>0&&S.pose=='skid'&&S.v>.45&&!S.on&&!S.air;if(sk&&!S.skS&&glissant())sBruit('derape',clamp(S.v*.14,.15,.7),{taux:rnd(.95,1.12)});S.skS=sk} // elle dérape sur le parquet : pattes qui glissent, griffes qui cherchent prise
+ {S.want=(S.want||0)*(1-.45*(S.duck||0))*(1-.4*clamp(Math.abs(S.tp||0)/.6,0,1));if(S.fpas>t)S.want=0;else if(S.on&&!S.air&&!S.hors&&perch[S.on].route)S.want=Math.min(S.want,.85);const w=S.want||0,v0=S.v;if(S.pat>0){S.pat-=dt;if((S.pk=(S.pk||0)-dt)<0){S.pk=.085;puff(1,fwd(-.62,.03,rnd(-.14,.14)),'#cfc4b2',.007,.7,.6,1);if(Math.random()<.6)snd((c,q)=>BRU.joue(c,out,q,'tic',.55,{taux:rnd(.9,1.3)})||noise(c,q,.045,2500+Math.random()*900,1.8,.1))}if(w<1.5||S.v>1.9||S.air||S.on)S.pat=0}else if(w>2.3&&S.v<.75&&S.wf<1.2&&!S.air&&!(S.skid>0)&&t>(S.pt0||0)&&glissant()){S.pt0=t+2.5;if(Math.random()<.8)S.pat=rnd(.26,.46)}if(S.skid>0){S.skid-=dt;S.skt=(S.skt||0)+dt;if(S.v>.9&&S.skt>.09){S.skt=0;puff(1,fwd(-.3,.03,rnd(-.2,.2)),'#cfc4b2',.007,.6,.5,1);if(Math.random()<.35)sScratch()}if(S.v<.55)S.skid=0;else if(!S.on&&!S.air&&w<.5){if(glissant())S.skid=Math.max(S.skid,.03);S.pose='skid';S.k=9}}
   S.wf=(S.wf||0)+(w-(S.wf||0))*(1-Math.exp(-dt*11));const a=S.wf>S.v?(S.pat>0?2.6:w>2?9.5:3.6):S.skid>0?(glissant()?4.6:9):S.v>1.7?7.5:5.2;S.v=Math.max(0,S.v+clamp((S.wf-S.v)*10*dt,-a*dt,a*dt));if(w==0&&S.v<.02){if(S.v>0&&S.mo>.7)S.sv-=.22;S.mo=0;S.v=0}else S.mo=Math.max(S.mo||0,S.v);S.ac=(S.ac||0)+((S.v-v0)/Math.max(dt,1e-3)-(S.ac||0))*(1-Math.exp(-dt*9))}
  {const k=S.v>1.7?95:60;S.ta=(S.ta||0)+(((S.tr||0)-S.turn)*k-(S.ta||0)*15)*dt;S.turn+=S.ta*dt;S.turn=clamp(S.turn,-7,7);S.yaw+=S.turn*dt}
  {const fx=Math.sin(S.yaw)*S.v,fz=Math.cos(S.yaw)*S.v,k=1-Math.exp(-dt*(S.skid>0?2.6:S.v>1.7?7:22));let dx_=(fx-(S.vx||0))*k,dz_=(fz-(S.vz||0))*k;if(S.v>2.6&&!S.on&&!S.air){const l=Math.hypot(dx_,dz_),m=lerp(70,glissant()?ADH.sol:ADH.tapis,smoothstep(S.v,2.6,3.9))*dt;if(l>m){dx_*=m/l;dz_*=m/l}}S.vx=(S.vx||0)+dx_;S.vz=(S.vz||0)+dz_;const l=S.vx*Math.cos(S.yaw)-S.vz*Math.sin(S.yaw);S.slip=(S.slip||0)+(clamp(l/1.5,-1,1)-(S.slip||0))*(1-Math.exp(-dt*10));if(RAG&&!RAG.on)derape(l,dt)}
@@ -3288,7 +3292,8 @@ function step(dt,t){
  {const w=9;S.vY=((S.vY||0)+w*w*(ly-S.lookY)*dt)/(1+2*w*dt);S.lookY+=S.vY*dt;S.vU=((S.vU||0)+w*w*(lu-S.lookU)*dt)/(1+2*w*dt);S.lookU+=S.vU*dt}
  // l'assise du canapé s'enfonce sous son poids
  const low=1-clamp((cur.hy-.25)/.5,0,1),sf=S.on&&perch[S.on].soft,dw=sf&&!S.air&&!S.duv?.06+.085*low-S.sq*.35:0;S.dn+=(dw-S.dn)*(1-Math.exp(-dt*(dw>S.dn?10:2.4)));if(sf)S.dp=[S.x,S.y,S.z];if(S.dp&&S.dn>.004)dent.value.set(S.dp[0],S.dp[1],S.dp[2],S.dn);else dent.value.set(0,99,0,0);S.oy=(S.oy||0)+((sf&&!S.air?.0-S.dn*.95+.02*low:0)-(S.oy||0))*(1-Math.exp(-dt*14));
- {const tg=S.on=='bed'&&!S.air?(S.duv?-.18:S.x>XE-.15?(Math.abs(S.z-ZL)<.75?-.18:.16):0):0;S.lw=(S.lw||0)+(tg-(S.lw||0))*(1-Math.exp(-dt*7))}relief(dt);if(RAG&&RAG.on)RAG.tick(dt,t);cat.position.set(S.x,S.y+S.oy+S.lw,S.z);cat.rotation.y=S.yaw;cat.updateMatrixWorld();
+ {const tg=S.on=='bed'&&!S.air?(S.duv?-.18:S.x>XE-.15?(Math.abs(S.z-ZL)<.75?-.18:.16):0):0;S.lw=(S.lw||0)+(tg-(S.lw||0))*(1-Math.exp(-dt*7))}relief(dt);if(RAG&&RAG.on){RAG.tick(dt,t);const f=RAG.frot;if(f&&f.v>.35)bTenu('corps','frottepoil',clamp((f.v-.3)*.1,0,.55)*clamp(.4+f.pt/7,.4,1.6),{taux:clamp(.75+f.v*.07,.75,1.5),lp:f.q=='sol'&&plaidSol()?700:1300+f.v*900})} // son poil qui frotte : selon la vitesse, et ce qu'il y a de corps posé
+ cat.position.set(S.x,S.y+S.oy+S.lw,S.z);cat.rotation.y=S.yaw;cat.updateMatrixWorld();
  applyPose(t,dt);
  const gy=S.on||S.air&&S.y>1?null:.012;cb.position.set(S.x-Math.sin(S.yaw)*.05,S.on?S.y+(sf?.09-S.dn*.6:.012):S.rel?PAL.solB(S.x,S.z)+.014:.012,S.z-Math.cos(S.yaw)*.05);cb.rotation.y=S.yaw;cb.material.opacity=S.on=='rampe'?0:S.air?.12:sf?.4:S.rel&&S.y?.24:.62;
  // corps complet du chat face aux objets : tronc, tête, pattes, queue
@@ -3828,7 +3833,7 @@ const LOCO=new Set(['walk','run','crawl','stalk','chaseT','skid']),NZ={x:0,z:0},
 const devant=()=>{const v=Math.hypot(S.vx,S.vz);if(v<2.7||!peutTomber())return;const dx=S.vx/v,dz=S.vz/v,x=S.x+dx*.7,z=S.z+dz*.7;
  for(const b of solids){if(!b.nav||b.y0>.7||b.y1<.35||b.fin)continue;const m=.1;if(x<b.x0-m||x>b.x1+m||z<b.z0-m||z>b.z1+m)continue;const e=[x-b.x0+m,b.x1+m-x,z-b.z0+m,b.z1+m-z],i=e.indexOf(Math.min(...e)),nx=i==0?-1:i==1?1:0,nz=i==2?-1:i==3?1:0,vn=-(S.vx*nx+S.vz*nz);if(vn>3.1){cogne(nx,nz,vn);return}}
  // tabouret, corbeille, livres, quilles : elle les emporte, et y laisse une partie de son élan
- {const q=OBJ.heurte(S.x,S.z,dx,dz,v,now);if(q){sBruit('cogne',clamp(v*q.arret*.2,.04,.55));const k=1-q.arret*1.4;S.v*=k;S.vx*=k;S.vz*=k;E.a=Math.min(1,E.a+.08);if(v>3.4&&Math.random()<.18+q.arret*1.5){perdPied({haut:rnd(1.2,2.2),choc:v*q.arret,tourne:[dz*rnd(3,7),rnd(-2.5,2.5),-dx*rnd(3,7)],mou:.45});return}}}
+ {const q=OBJ.heurte(S.x,S.z,dx,dz,v,now);if(q){sBruit('cogne',clamp(v*q.arret*.2,.04,.55));{const k=q.d&&q.d.b&&q.d.b.material&&q.d.b.material.name;if(k)sBruit(k,clamp(v*.05,.03,.22),{lp:2600})}const k=1-q.arret*1.4;S.v*=k;S.vx*=k;S.vz*=k;E.a=Math.min(1,E.a+.08);if(v>3.4&&Math.random()<.18+q.arret*1.5){perdPied({haut:rnd(1.2,2.2),choc:v*q.arret,tourne:[dz*rnd(3,7),rnd(-2.5,2.5),-dx*rnd(3,7)],mou:.45});return}}}
  // un objet dans les pattes
  if((S.gene_||0)<now)for(const d of dyn){if(d.gone||d.renv||d==S.hold||d.b.mass<.3)continue;const p=d.b.position;if(p.y>.75||Math.hypot(p.x-S.x-dx*.45,p.z-S.z-dz*.45)>.38)continue;S.gene_=now+1.2;d.b.wakeUp();const f=Math.min(3.4,v*.75)/(1+d.b.mass*.35);d.b.velocity.x+=dx*f;d.b.velocity.z+=dz*f;d.b.velocity.y+=f*.45;d.b.angularVelocity.x+=dz*f*3;d.b.angularVelocity.z-=dx*f*3;
   if(Math.random()<.2+.2*Math.min(2,d.b.mass))perdPied({haut:rnd(1.5,2.6),tourne:[dz*rnd(5,9),rnd(-2,2),-dx*rnd(5,9)],mou:.4});return}};
@@ -3840,7 +3845,7 @@ const apresChute=m=>{for(const k in FT)delete FT[k];S.gene=now+rnd(.6,1.4);S.pos
 const ADH={sol:10,tapis:27};
 RAG=RAGDOLL({THREE,R,S,cat,pos,quat,solides:solids,dyn,glisse:(x,z)=>!(PLD.c.y<.6&&Math.hypot(x-PLD.c.x,z-PLD.c.z)<1.7),gens:()=>capsules(),
  porte:(x,z,r,id,dt)=>{if(Math.abs(x+6.6)>3||z>-6.9||z<-11.6)return null;const q=toucheCh(x,z,r,id,dt);if(!(q>0))return null;const a=Math.atan2(-(z-PCH.z),x-PCH.x),k=Math.min(4,q/Math.max(dt,.004)*.5);return[-Math.sin(a)*k,-Math.cos(a)*k]},
- coup:(x,y,z,v,quoi,i)=>{const g=clamp(.05+v*.045,.05,.42),tete=i>2&&i<8;snd((c,q)=>{noise(c,q,.1,quoi=='sol'?130:105,1.1,g);noise(c,q+.004,.04,tete?760:420,2,g*(tete?.5:.22))});if(v>2.4){if(quoi!='sol'){ebranle(x,z,v);AIR.choc(x,Math.min(y,1),z,v)}puff(2,V(x,Math.max(.05,y-.1),z),'#cfc4b2',.008,.9,.6,2);if(Math.random()<.25)puff(2,V(x,y,z),'#8d8b88',.01,.6,1.6,2)}if(v>3.6&&quoi!='sol')for(const c of cloths)if(Math.hypot((c.top[0]+c.top.at(-3))/2-x,c.top[2]-z)<2)c.hit(V(x,1.4,c.top[2]),V(0,0,v*.7),1.5);
+ coup:(x,y,z,v,quoi,i)=>{const g=clamp(.05+v*.045,.05,.42),tete=i>2&&i<8;snd((c,q)=>{if(BRU.joue(c,out,q,quoi!='sol'?'cogne':plaidSol()?'atterritmou':'corpssol',g*2.1,{taux:tete?1.22:1,lp:900+v*1600}))return;noise(c,q,.1,quoi=='sol'?130:105,1.1,g);noise(c,q+.004,.04,tete?760:420,2,g*(tete?.5:.22))});if(v>2.4){if(quoi!='sol'){ebranle(x,z,v);AIR.choc(x,Math.min(y,1),z,v)}puff(2,V(x,Math.max(.05,y-.1),z),'#cfc4b2',.008,.9,.6,2);if(Math.random()<.25)puff(2,V(x,y,z),'#8d8b88',.01,.6,1.6,2)}if(v>3.6&&quoi!='sol')for(const c of cloths)if(Math.hypot((c.top[0]+c.top.at(-3))/2-x,c.top[2]-z)<2)c.hit(V(x,1.4,c.top[2]),V(0,0,v*.7),1.5);
   if(v>4&&!S.secq){S.secq=1;setTimeout(()=>S.secq=0,400);tous(()=>{if(Hu.et!='dehors'&&!Hu.dort&&rm(Hu.x,Hu.z)==rm())Hu.vo=1})}},
  debout:m=>apresChute(m)});
 /* ---------- Porte de la chambre : une masse sur ses gonds. Le courant d'air la pousse, Boba aussi, de la tête ; les humains l'ouvrent en passant ---------- */

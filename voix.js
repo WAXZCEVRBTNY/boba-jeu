@@ -3,7 +3,7 @@
    Son TIMBRE vient de ses vrais miaulements (vidéo IMG_6397) : la hauteur et la force des six premiers harmoniques
    toutes les 20 ms (tables PI). Sa voix est aiguë et claire : 700 à 1 200 Hz, l'énergie entre 2 et 3 kHz, gueule ouverte.
    Son JEU varie selon l'humeur (voix-jeux.js) : salut, question, exigence, plainte, cri fort, surprise, petit cri doux,
-   réveil… Chaque humeur a plusieurs prises (hauteur, force, ouverture, souffle au fil du cri), rejouées avec son timbre.
+   réveil, grognement, caquètement… Chaque humeur a plusieurs prises (hauteur, force, ouverture, souffle au fil du cri), rejouées avec son timbre.
    Le mot affiché donne l'humeur (voir humeur()). Sans voix-jeux.js, ses quatre cris d'origine servent comme avant.
    VOIX() rend { crie(c,out,t,mot,p,d), bouche(humeur,u), genre(mot) }
    ============================================================================ */
@@ -29,7 +29,8 @@ const genre=humeur;
 // réglages par humeur : force, plage de durée (× la durée demandée), roulement du « rr », décalage de hauteur
 const HU={trille:{g:.62,d:[1,.2,.45],r:1,k:.84},trilleq:{g:.62,d:[1,.2,.45],r:1,k:.88},miaq:{g:.8,d:[1,.25,.5]},normal:{g:1,d:[.95,.38,.85]},question:{g:.95,d:[.95,.38,.85]},exige:{g:1.12,d:[.95,.38,.85]},
  fort:{g:1.35,d:[1,.45,1]},triste:{g:.82,d:[1.2,.55,1.3]},long:{g:1,d:[1.25,.7,1.35]},surprise:{g:1.05,d:[.9,.3,.65]},doux:{g:.7,d:[.95,.35,.8]},petit:{g:.6,d:[.8,.22,.5]},dort:{g:.75,d:[1.2,.55,1.3],k:.94},
- grogne:{de:'dort',g:.6,d:[1,.35,.8],r:1,k:.74}};
+ grogne:{g:1.05,d:[1.2,.45,1.1],r:1,rr:1,rd:.55},ek:{g:.8,nat:1}};
+// grogne : grave, gueule fermée, roulé d'un bout à l'autre. ek : le caquètement, une rafale de petits cris secs jouée à sa vitesse naturelle.
 const VIEUX={trille:'trille',trilleq:'trille',grogne:'trille',long:'long',triste:'long',dort:'long',question:'c',miaq:'c',surprise:'c'};
 const lit=(q,u)=>{const x=cl(u)*(q.length-1),i=Math.min(q.length-2,x|0),f=x-i;return q[i].map((v,k)=>v+(q[i+1][k]-v)*f)};
 // SON TIMBRE : ce que sa gueule laisse passer à chaque fréquence, ouverte (le « a ») et fermée (le « m », le « ou », le trille),
@@ -45,8 +46,8 @@ const passe=(E,f)=>{const x=cl(cas(f),0,NB-1),i=Math.min(NB-2,x|0);return Math.e
 // un cri joué selon une humeur : la hauteur, la force et l'ouverture viennent du jeu, les harmoniques de son timbre
 function tamponJeu(c,jeu,o,p,d){const sr=c.sampleRate,n=Math.ceil((d+.02)*sr),b=c.createBuffer(1,n,sr),x=b.getChannelData(0),pas=64,NH=11,ph=new Float64Array(NH),kf=Math.pow(p,.45)*rnd(.97,1.03)*(o.k||1),cour=rnd(-.03,.04),ouv=rnd(-.08,.08);
  let ji=0,sh=0,b1=0,b2=0;
- const lis=i=>{const u=i/sr/d,q=lit(jeu.q,u),e=q[1]*ss(u,0,.05)*(1-ss(u,.93,1));ji+=(rnd(-1,1)*.011-ji)*.12;sh+=(rnd(-1,1)*.16-sh)*.2;
-  const r=o.r?Math.sin(i/sr*2*Math.PI*27)*(1-ss(u,.45,.8)*(o.de?0:.7)):0,f=jeu.b*q[0]*kf*(1+ji+cour*(u-.5)+.035*r),a=e*(1+sh)*(1-.38*(.5+.5*r)*(r?1:0)),w=cl((.3+.9*q[2])*(o.r?.5:1)+ouv);
+ const fr=o.frac||1,lis=i=>{const U=i/sr/d,u=U*fr,q=lit(jeu.q,u),e=q[1]*ss(U,0,.04)*(1-ss(U,.93,1));ji+=(rnd(-1,1)*.011-ji)*.12;sh+=(rnd(-1,1)*.16-sh)*.2;
+  const r=o.r?Math.sin(i/sr*2*Math.PI*27)*(o.rr?1:1-ss(u,.45,.8)*.7):0,f=jeu.b*q[0]*kf*(1+ji+cour*(u-.5)+.035*r),a=e*(1+sh)*(1-(o.rd||.38)*(.5+.5*r)*(r?1:0)),w=cl((.3+.9*q[2])*(o.r?.5:1)+ouv);
   const H=new Float64Array(NH);let s2=0;for(let k=1;k<NH;k++){if(k*f>sr*.45)break;H[k]=passe(FER,k*f)*(1-w)+passe(OUV,k*f)*w;s2+=H[k]*H[k]}
   const g=a*(.75+.5*w)/Math.sqrt(s2+1e-9);for(let k=1;k<NH;k++)H[k]*=g;return[f,H,e*(.014+.07*q[3]+.04*(1-ss(u,0,.1)))]};
  let L0=lis(0),L1;for(let i=0;i<n;i+=pas){L1=lis(Math.min(n,i+pas));const m=Math.min(pas,n-i);for(let j=0;j<m;j++){const q=j/pas,f=L0[0]+(L1[0]-L0[0])*q;let s=0;for(let k=1;k<NH;k++){ph[k]+=6.283185307*k*f/sr;const a=L0[1][k]+(L1[1][k]-L0[1][k])*q;if(a>1e-5)s+=a*Math.sin(ph[k]+k*1.7)}
@@ -74,17 +75,19 @@ function tampon(c,g,p,d){const sr=c.sampleRate,n=Math.ceil((d+.02)*sr),b=c.creat
 const joue=(c,out,t,buf,g)=>{const s=c.createBufferSource(),v=c.createGain(),f=c.createBiquadFilter();s.buffer=buf;f.type='highpass';f.frequency.value=260;v.gain.value=g;s.connect(f).connect(v).connect(out);s.start(t)};
 // un seul cri d'une humeur ; rend sa durée
 const dern={};
-function unCri(c,out,t,h,p,d){
- if(h=='ek'){const n=Math.max(2,Math.round(d/.12)+1);for(let k=0;k<n;k++)joue(c,out,t+k*rnd(.1,.14),tampon(c,'d',1.1*p**.3,rnd(.045,.07)),.16);return n*.12}
+function unCri(c,out,t,h,p,d,n){
+ if(h=='ek'&&!(J.ek&&J.ek.length)){const n=Math.max(2,Math.round(d/.12)+1);for(let k=0;k<n;k++)joue(c,out,t+k*rnd(.1,.14),tampon(c,'d',1.1*p**.3,rnd(.045,.07)),.16);return n*.12}
  if(h=='feule'){const D=cl(d,.35,.8);joue(c,out,t,tamponFeule(c,D),.5);return D}
- const o=HU[h]||HU.normal,L=J[o.de||h],D=cl(d*o.d[0],o.d[1],o.d[2]);
+ const o=HU[h]||HU.normal,L=J[o.de||h],D=o.nat?d:cl(d*o.d[0],o.d[1],o.d[2]);
  // ses cris d'origine : quand les jeux manquent, et une fois sur trois pour un miaulement ordinaire
  if(!L||!L.length||h=='normal'&&Math.random()<.33){const g=VIEUX[h]||(Math.random()<.55?'b':'c');joue(c,out,t,tampon(c,g,p*(o.k||1),D),g=='trille'?.2:.3*Math.min(1.15,o.g));return D}
  let i=Math.random()*L.length|0;if(L.length>1&&i==dern[h])i=(i+1+(Math.random()*(L.length-1)|0))%L.length;dern[h]=i;
+ // le caquètement garde sa cadence : « ek-ek » n'en joue que le début, « ek-ek-ek » la rafale entière
+ if(o.nat){const fr=n&&n<3?.6:1,DD=L[i].d*fr*rnd(.92,1.06);joue(c,out,t,tamponJeu(c,L[i],{...o,frac:fr},p,DD),.3*o.g);return DD}
  joue(c,out,t,tamponJeu(c,L[i],o,p,D),.3*o.g);return D}
 // crie(c,out,t,mot,p,d) : le mot donne l'humeur ; deux mots (« Miaou ! MIAOU ! ») font deux cris, chacun avec la sienne
 function crie(c,out,t,mot='Miaou',p=1,d=.62,h){const M=h?[mot]:(mot.match(/[^\s?!….]+[\s?!….]*/g)||[mot]).slice(0,3);
- if(M.length<2||humeur(mot)=='ek')return unCri(c,out,t,h||humeur(mot),p,d),h||humeur(mot);
+ if(M.length<2||humeur(mot)=='ek')return unCri(c,out,t,h||humeur(mot),p,d,(mot.match(/ek/gi)||[]).length),h||humeur(mot);
  let T=t;M.forEach((m,k)=>{T+=unCri(c,out,T,humeur(m),p*(1+.04*k),d/M.length*1.15)+.07});return humeur(M[M.length-1])}
 // ouverture de la gueule pendant le cri : fermée au « m », grande ouverte au « a », elle se referme au « ou »
 const bouche=(g,u)=>/^trille|grogne/.test(g)?.06*Math.sin(cl(u)*Math.PI):g=='ek'?.1+.12*Math.abs(Math.sin(u*28)):g=='feule'?.5*ss(u,0,.08)*(1-ss(u,.6,1)):g=='long'||g=='triste'||g=='dort'?.6*ss(u,.16,.45)*(1-ss(u,.7,1)):(g=='fort'?.72:g=='doux'||g=='petit'||g=='miaq'?.4:.55)*ss(u,.02,.42)*(1-ss(u,.72,1));

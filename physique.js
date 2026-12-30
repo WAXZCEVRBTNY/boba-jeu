@@ -122,12 +122,14 @@ const REP={parquet:[[118,.085,1],[230,.05,.5]],table:[[205,.06,1],[410,.035,.5]]
 function frappe(d,q){const k=d.b.material.name,s=fond(q.o,d.b.position),mou=s=='mou',b=d.b,a=clamp(.088*Math.pow(q.e,.42),.003,.4)*(ctx.ecoute?.(b.position)??1);if(a<.0028)return;
  const t=clamp(q.v/9,.1,1),z=TAILLE[k]?Math.pow(TAILLE[k]/clamp(2*b.boundingRadius,.15,2),.55):1,H=(DUR[k]??.4)*(mou?.12:s=='vinyle'?.75:1),u=.95+Math.random()*.1;
  ctx.snd((c,T)=>{const O=ctx.sortie(),mode=(f,g,D)=>{if(g<.0015||f>14000)return;const o=c.createOscillator(),v=c.createGain();o.frequency.value=f*u;v.gain.setValueAtTime(g,T);v.gain.exponentialRampToValueAtTime(.0004,T+D*2.2);o.connect(v).connect(O);o.start(T);o.stop(T+D*2.3)};
+  // la surface touchée répond : son enregistrement (parquet, table, vinyle, carrelage, coussin), d'autant plus fort et clair que le choc est violent ; à défaut ses modes
+  const surf=()=>{if(!(ctx.enr&&ctx.enr(c,T,'s'+s,a*(mou?1.1:Math.min(1.5,.5+q.e*.35)),u*(s=='table'?1.08:1),mou?1200:900+9000*t)))(REP[s]||[]).forEach(([f,D,g])=>mode(f,a*.75*g*(mou?.6:Math.min(1,.35+q.e*.25)),D))};
   // un enregistrement de la matière s'il y en a un (plus aigu si l'objet est petit, plus sourd si le choc est lent ou le sol mou) ; la surface répond toujours
-  if(ctx.enr&&ctx.enr(c,T,k,a*(mou?.7:1.4),clamp(z,.75,1.4)*u,mou?700:1400+10000*t)){(REP[s]||[]).forEach(([f,D,g])=>mode(f,a*.75*g*(mou?.6:Math.min(1,.35+q.e*.25)),D));return}
+  if(ctx.enr&&ctx.enr(c,T,k,a*(mou?.7:1.4),clamp(z,.75,1.4)*u,mou?700:1400+10000*t)){surf();return}
   // sinon l'attaque : un clic d'autant plus aigu que c'est dur et rapide
   ctx.noise(c,T,mou||H<.15?.07:.012+.02*(1-H),mou?150:240+H*H*4200*(.35+.65*t),mou?.8:1.1,a*(mou?.7:.35+.4*H),mou?'lowpass':'bandpass');
   if(!mou)(MODES[k]||[]).forEach(([f,D,g],i)=>mode(f*z,a*.5*g*Math.pow(t,.35*i),D));
-  (REP[s]||[]).forEach(([f,D,g])=>mode(f,a*.75*g*(mou?.6:Math.min(1,.35+q.e*.25)),D))})}
+  surf()})}
 // roulement et glisse : deux voix tenues, réglées à chaque image ; elles se taisent seules si le jeu s'arrête
 function tient(n,g,f,Q){let v=voix[n];if(!v&&g<.002)return;ctx.snd((c,T)=>{if(!v){const L=c.sampleRate*2|0,b=c.createBuffer(1,L,c.sampleRate),x=b.getChannelData(0);let l=0;for(let i=0;i<L;i++){const w=Math.random()*2-1;l+=(w-l)*.4;x[i]=(n=='roule'?l*1.6*(.6+.4*Math.sin(i/L*6.283*23)*Math.sin(i/L*6.283*9)):w)}
    const s=c.createBufferSource(),F=c.createBiquadFilter(),A=c.createGain();s.buffer=b;s.loop=true;F.type='bandpass';A.gain.value=0;s.connect(F).connect(A).connect(ctx.sortie());s.start(T);v=voix[n]={s,F,A,z:0}}
@@ -136,9 +138,10 @@ let vu=0;
 function tick(dt,t){now=t;if(!vu){vu=1;for(const b of W.bodies)if(!b.material)b.material=PM.sol} // l'escalier, bâti après les autres murs
  if(t<2){chocs.clear();frotte.clear();return}if((dit-=dt)<0){dit=.06;nd=0}
  for(const[b,q]of chocs){const d=b.objet;if(!d.b||d.gone||t-(d.tS||0)<.055||q.v<(d.tV||0)*.3&&t-(d.tS||0)<.13)continue;d.tS=t;d.tV=q.v;if(q.v>.95&&nd<6){nd++;frappe(d,q)}ctx.choc?.(d,q.v,q.o.material==PM.mou)}
- let r=0,rf=0,g=0,gf=0;for(const[b,q]of frotte){const d=b.objet;if(!d.b||d.gone||q.o.material==PM.mou)continue;const D=DUR[d.kind]??.4,v=Math.hypot(b.velocity.x,b.velocity.z),k=(ctx.ecoute?.(b.position)??1)*Math.min(1,.35+b.mass);if(v<.12)continue;
-  if(q.g>.25){const s=.14*D*k*Math.min(1,q.g/3.5);if(s>g){g=s;gf=500+D*900+q.g*260}}else if(b.angularVelocity.length()>.8){const s=.17*(.25+D)*k*Math.min(1,v/3);if(s>r){r=s;rf=130+D*260+v*70}}}
- tient('roule',r,rf||300,.9);tient('glisse',g,gf||900,1.3);chocs.clear();frotte.clear()}
+ let r=0,rf=0,g=0,gf=0,gs='',gv=0,gD=0;for(const[b,q]of frotte){const d=b.objet;if(!d.b||d.gone||q.o.material==PM.mou)continue;const D=DUR[d.kind]??.4,v=Math.hypot(b.velocity.x,b.velocity.z),k=(ctx.ecoute?.(b.position)??1)*Math.min(1,.35+b.mass);if(v<.12)continue;
+  if(q.g>.25){const F=clamp(q.f/(b.mass*G+1e-6),.3,3),s=.14*D*k*Math.min(1,q.g/3.5)*(.45+.55*Math.sqrt(F));if(s>g){g=s;gf=500+D*900+q.g*260;gs=fond(q.o,b.position);gv=q.g;gD=D}}else if(b.angularVelocity.length()>.8){const s=.17*(.25+D)*k*Math.min(1,v/3);if(s>r){r=s;rf=130+D*260+v*70}}}
+ tient('roule',r,rf||300,.9);// la glisse : l'enregistrement de la surface (parquet ou table), plus fort si l'objet est appuyé, plus aigu s'il va vite ou s'il est dur
+ if(!(ctx.boucle&&ctx.boucle('glisse',gs=='table'?'frottetable':'frotteparquet',g*3.2,{taux:clamp(.72+gv*.13,.72,1.5)*(gs=='pierre'?1.2:gs=='vinyle'?.88:1),lp:1100+gD*3500+gv*1200})))tient('glisse',g,gf||900,1.3);chocs.clear();frotte.clear()}
 
 /* ---------- 5. Le bord : combien il reste avant que le centre de gravité passe dans le vide ---------- */
 function bord(d,e){const p=d.b.position,l=Math.hypot(e[0],e[1])||1,x=e[0]/l,z=e[1]/l;let B=null;d.b.updateAABB();const y=d.b.aabb.lowerBound.y;for(const s of ctx.solids)if(p.x>s.x0&&p.x<s.x1&&p.z>s.z0&&p.z<s.z1&&Math.abs(s.y1-y)<.14&&(!B||s.y1>B.y1))B=s;if(!B)return null;

@@ -40,7 +40,7 @@ const B=[],butee=(a,b,c,mi,ma)=>B.push([ID[a],ID[b],ID[c],mi,ma,0,0]);
 for(const k of['L','R']){butee('fu'+k,'fl'+k,'fp'+k,.5,.985);butee('fl'+k,'fp'+k,'pa'+k,.62,1);butee('hu'+k,'hl'+k,'hm'+k,.45,.97);butee('hl'+k,'hm'+k,'hp'+k,.5,.97)}
 
 /* ---------- 3. État ---------- */
-const rd={on:0,w:0,t:0,mesure:{choc:0,tours:0,duree:0,coups:0}};
+const fr={v:0,pt:0,m:0,q:''},rd={on:0,w:0,t:0,mesure:{choc:0,tours:0,duree:0,coups:0},frot:fr}; // frot : ce qui glisse pendant l'image (vitesse, nombre de points du corps, contre quoi)
 let mou=.5,ph=0,tPh=0,air=0,leve=0,sonT=0,boites=[],vit=0,haut=1,roulis=0;
 const A=V(),B_=V(),C=V(),D=V(),X=V(),Y=V(),Z=V(),M=new THREE.Matrix4(),QH=new THREE.Quaternion(),QC=new THREE.Quaternion(),QT=new THREE.Quaternion(),QI=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion();
 const lit=(v,i,a=P)=>v.set(a[i*3],a[i*3+1],a[i*3+2]);
@@ -86,7 +86,7 @@ const torsion=()=>{reperes();tA.set(P[6]-P[0],P[7]-P[1],P[8]-P[2]).normalize();l
 function touche(i,nx,ny,nz,pen,mu,h,quoi){const k=i*3;P[k]+=nx*pen;P[k+1]+=ny*pen;P[k+2]+=nz*pen;
  const vn=U[k]*nx+U[k+1]*ny+U[k+2]*nz,trop=pen-Math.max(0,-vn*h)-.003;if(trop>0){Q[k]+=nx*trop;Q[k+1]+=ny*trop;Q[k+2]+=nz*trop}
  // frottement : le glissement du sous-pas est rogné selon l'appui
- let dx=P[k]-Q[k],dy=P[k+1]-Q[k+1],dz=P[k+2]-Q[k+2];const dn=dx*nx+dy*ny+dz*nz;dx-=dn*nx;dy-=dn*ny;dz-=dn*nz;const l=Math.hypot(dx,dy,dz);if(l>1e-9){const f=Math.min(1,mu*(pen+(TC[i]?0:G*h*h))/l);P[k]-=dx*f;P[k+1]-=dy*f;P[k+2]-=dz*f}
+ let dx=P[k]-Q[k],dy=P[k+1]-Q[k+1],dz=P[k+2]-Q[k+2];const dn=dx*nx+dy*ny+dz*nz;dx-=dn*nx;dy-=dn*ny;dz-=dn*nz;const l=Math.hypot(dx,dy,dz);if(l>1e-9){const f=Math.min(1,mu*(pen+(TC[i]?0:G*h*h))/l);P[k]-=dx*f;P[k+1]-=dy*f;P[k+2]-=dz*f;if(i<16){const vs=l*(1-f)/h;if(vs>fr.v){fr.v=vs;fr.q=quoi}if(vs>.2&&!(fr.m>>i&1)){fr.m|=1<<i;fr.pt++}}}
  TC[i]=1;if(vn<-.6){REB.push(i,nx,ny,nz,-vn);if(-vn>1.6&&i<16&&sonT<=0){sonT=.09;rd.mesure.coups++;ctx.coup?.(P[k],P[k+1],P[k+2],-vn,quoi,i)}}}
 const liens=()=>{
   for(const e of E){const a=e[0]*3,b=e[1]*3,dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,c=clamp(l,e[5]*e[2],e[5]*e[3]);if(c==l)continue;const wa=W[e[0]],wb=W[e[1]],f=(l-c)/l/(wa+wb)*e[4];P[a]+=dx*f*wa;P[a+1]+=dy*f*wa;P[a+2]+=dz*f*wa;P[b]-=dx*f*wb;P[b+1]-=dy*f*wb;P[b+2]-=dz*f*wb}
@@ -126,7 +126,7 @@ function pas(h,t){REB.length=0;TC.fill(0);
 let MU=.3;
 
 /* ---------- 5. Une image ---------- */
-function tick(dt,t){if(!rd.on||!(dt>0))return;const m=rd.mesure;rd.t+=dt;tPh+=dt;sonT-=dt;m.duree=rd.t;
+function tick(dt,t){if(!rd.on||!(dt>0))return;fr.v=0;fr.pt=0;fr.m=0;const m=rd.mesure;rd.t+=dt;tPh+=dt;sonT-=dt;m.duree=rd.t;
  const cx=(P[0]+P[6])/2,cz=(P[2]+P[8])/2;MU=ctx.glisse(cx,cz)?.2:.62;boites=solides.filter(b=>b.x1>cx-2.4&&b.x0<cx+2.4&&b.z1>cz-2.4&&b.z0<cz+2.4&&b.y0<3.4&&b.y1>.02&&!b.fin);
  // objets et personnes : elle les bouscule (corps cinématiques de la chatte), ils la freinent
  for(const d of dyn){if(d.gone||d.b.mass<=0)continue;const p=d.b.position,x=p.x-cx,z=p.z-cz;if(x*x+z*z>4)continue;const r=Math.min(.4,d.b.boundingRadius*.7);for(const i of[0,1,2,4]){const dx=P[i*3]-p.x,dy=P[i*3+1]-p.y,dz=P[i*3+2]-p.z,l=Math.hypot(dx,dy,dz);if(l>r+RA[i]||l<1e-5)continue;const nx=dx/l,nz=dz/l,vn=(U[i*3]-d.b.velocity.x)*nx+(U[i*3+2]-d.b.velocity.z)*nz;if(vn<0){const f=-vn*d.b.mass/(d.b.mass+4);for(const j of TORSE){U[j*3]+=nx*f*.6;U[j*3+2]+=nz*f*.6}d.b.wakeUp()}}}
