@@ -17,9 +17,13 @@ const{THREE,CANNON,scene,std,tex,body,mergeGeometries,RoundedBoxGeometry}=C,PI=M
 const H=i=>{const s=Math.sin((i+1)*127.1+311.7)*43758.5453;return s-Math.floor(s)};
 
 /* ---------- 1. Matières ---------- */
-const veine=(fond,sombre,bandes=[])=>tex(256,512,(c,w,h)=>{c.fillStyle=fond;c.fillRect(0,0,w,h);c.strokeStyle=sombre;for(let i=0;i<150;i++){const x=H(i)*w,a=H(i+500)*10-5;c.globalAlpha=.05+H(i+900)*.16;c.lineWidth=.5+H(i+300)*1.8;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+a,h*.3,x-a,h*.6,x+a*.5,h);c.stroke()}
- c.globalAlpha=1;for(const[y0,y1,k]of bandes){c.fillStyle=k;c.fillRect(0,(1-y1)*h,w,(y1-y0)*h);c.fillStyle='rgba(255,255,255,.12)';c.fillRect(0,(1-y1)*h,w,3)}});
-const hetre=std('#fff',{map:veine('#c79a68','#7d5230'),roughness:.52,envMapIntensity:.7}),mat=std('#fff',{vertexColors:true,roughness:.82,envMapIntensity:.45});
+const AFF=window.AFFINAGE?window.AFFINAGE():null;
+const veine=(fond,sombre,bandes=[],aff,mmL=280,mmH=450)=>tex(256,512,(c,w,h)=>{c.fillStyle=fond;c.fillRect(0,0,w,h);c.strokeStyle=sombre;for(let i=0;i<150;i++){const x=H(i)*w,a=H(i+500)*10-5;c.globalAlpha=.05+H(i+900)*.16;c.lineWidth=.5+H(i+300)*1.8;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+a,h*.3,x-a,h*.6,x+a*.5,h);c.stroke()}
+ c.globalAlpha=1;for(const[y0,y1,k]of bandes){c.fillStyle=k;c.fillRect(0,(1-y1)*h,w,(y1-y0)*h);c.fillStyle='rgba(255,255,255,.12)';c.fillRect(0,(1-y1)*h,w,3)}
+ if(aff&&AFF&&AFF.pose){AFF.pose(c,w,h,aff,fond,mmL,mmH);if(aff=='tabouret')AFF.pose(c,w,h,aff,fond,mmL,mmH)}});
+const hetre=std('#fff',{map:veine('#c79a68','#7d5230',[],'tabouret',280,450),roughness:.52,envMapIntensity:.7}),mat=std('#fff',{vertexColors:true,roughness:.82,envMapIntensity:.45});
+const carte=(nom,fond,mmL,mmH)=>tex(512,512,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);if(AFF&&AFF.pose)AFF.pose(c,w,h,nom,fond,mmL,mmH)});
+const matLivres=std('#fff',{vertexColors:true,roughness:.82,envMapIntensity:.45,map:carte('pile_livres','#c9b98f',180,240)}),matCorbeille=std('#fff',{vertexColors:true,roughness:.82,envMapIntensity:.45,map:carte('corbeille','#a87a45',280,300)});
 const teint=(g,c)=>{const k=new THREE.Color(c),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=k.r;a[i*3+1]=k.g;a[i*3+2]=k.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
 const place=(g,x,y,z,q)=>g.applyMatrix4(new THREE.Matrix4().compose(V(x,y,z),q||new THREE.Quaternion(),V(1,1,1)));
 const un=(L,m)=>{const o=new THREE.Mesh(mergeGeometries(L.map(g=>{const q=g.index?g.toNonIndexed():g;for(const a in q.attributes)if(!/^(position|normal|uv|color)$/.test(a))q.deleteAttribute(a);return q})),m);o.castShadow=o.receiveShadow=true;return o};
@@ -77,7 +81,7 @@ const BX=-7.95,BZ=-4.35;
  for(let j=0;j<2;j++){const P=[];for(let i=0;i<48;i++){const a=i/48*2*PI,w=i/48*2*PI*12+j*PI;P.push(V(Math.cos(a)*(r1+.022*Math.cos(w)),h-cg+.022*Math.sin(w),Math.sin(a)*(r1+.022*Math.cos(w))))}L.push(teint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P,true),144,.027,6,true),osier[j]))}
  F.push([new CANNON.Cylinder(r0,r0,.05,12),V(0,.025-cg,0)]);const N=12,th=Math.atan((r1-r0)/h),rm=(r0+r1)/2;
  for(let i=0;i<N;i++){const a=(i+.5)/N*2*PI,q=new THREE.Quaternion().setFromAxisAngle(Y,PI/2-a).multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),th));F.push([new CANNON.Box(new CANNON.Vec3(r1*Math.tan(PI/N),h/2,.022)),V(Math.cos(a)*rm,h/2-cg,Math.sin(a)*rm),q])}
- met('corbeille',compose(un(L,mat),.5,[.115,.09,.115],[BX,cg,BZ],0,F),{ry:.48,elan:1.15,droit:1,gros:1,hc:1.2,mur:[1,0],kd:'plast'});
+ met('corbeille',compose(un(L,matCorbeille),.5,[.115,.09,.115],[BX,cg,BZ],0,F),{ry:.48,elan:1.15,droit:1,gros:1,hc:1.2,mur:[1,0],kd:'plast'});
  const papier=std('#f1ede2',{roughness:.95,envMapIntensity:.4,flatShading:true});
  [[.12,.17,.1],[-.14,.17,.06],[.02,.17,-.16],[-.05,.36,-.02],[.13,.37,-.06],[-.1,.54,.05]].forEach(([x,y,z],i)=>{const g=new THREE.IcosahedronGeometry(.105,3),p=g.attributes.position;for(let k=0;k<p.count;k++){const X=p.getX(k),Yy=p.getY(k),Z=p.getZ(k),f=1-.2*Math.abs(Math.sin(X*47+i*2)*Math.cos(Yy*53+i)+.6*Math.sin(Z*61-i*3))*.8;p.setXYZ(k,X*f,Yy*f,Z*f)}g.computeVertexNormals();
   const m=new THREE.Mesh(g,papier);m.castShadow=m.receiveShadow=true;scene.add(m);const d=body(m,new CANNON.Sphere(.098),.012,[BX+x,y,BZ+z]);d.gone=0;met('corbeille',d,{ry:.1,elan:0,kd:'papier',dedans:1})})}
@@ -89,12 +93,12 @@ const BX=-7.95,BZ=-4.35;
   // dos arrondi, tranchefiles, bloc de pages en retrait
   const dos=new THREE.CylinderGeometry(h/2,h/2,p,16,1,false,PI,PI);dos.scale(.5,1,1);L.push(teint(place(dos.rotateX(PI/2).scale(1,1,1),-w/2+.012,0,0),c));
   L.push(teint(place(new THREE.BoxGeometry(w-.05,h-e*2,p-.045),-.005,0,0),'#e9e1cd'));for(const z of[-.3,.3])L.push(teint(place(new THREE.BoxGeometry(.014,h*.5,.016),-w/2+.012-h*.225,0,z*p),'#d0ae62'));
-  const m=un(L,mat);scene.add(m);const d=body(m,new CANNON.Box(new CANNON.Vec3(w/2,h/2,p/2)),.3,[-7.95+(H(i+7)-.5)*.05,y+h/2,1.15+(H(i+17)-.5)*.05]);y+=h+.003;d.q0=q+PI/2;d.b.quaternion.setFromEuler(0,d.q0,0);d.gone=0;met('livres',d,{ry:.36,elan:.85,kd:'bois',hc:.12,mur:[1,0]})})}
+  const m=un(L,matLivres);scene.add(m);const d=body(m,new CANNON.Box(new CANNON.Vec3(w/2,h/2,p/2)),.3,[-7.95+(H(i+7)-.5)*.05,y+h/2,1.15+(H(i+17)-.5)*.05]);y+=h+.003;d.q0=q+PI/2;d.b.quaternion.setFromEuler(0,d.q0,0);d.gone=0;met('livres',d,{ry:.36,elan:.85,kd:'bois',hc:.12,mur:[1,0]})})}
 
 /* ---------- 5. Six quilles et leur boule, dans la chambre ---------- */
 /* retiré de l'appartement à la demande (30/12/2026) ; pour le revoir, passer quilles:1 dans l'appel RENVERSE d'index.html */
 if(C.quilles){
-{const T=['#b5483a','#d9a13c','#3f7d86'].map(k=>std('#fff',{map:veine('#dcb67f','#8d5a2c',[[.60,.67,k],[.70,.725,k],[.10,.135,k]]),roughness:.38,envMapIntensity:.8})),h=.92,P=[[0,0],[.095,0],[.108,.012],[.125,.12],[.14,.28],[.132,.42],[.095,.56],[.066,.66],[.064,.7],[.082,.77],[.09,.83],[.076,.89],[.04,.915],[0,.92]].map(([r,y])=>[r,y-h/2]);
+{const T=['#b5483a','#d9a13c','#3f7d86'].map(k=>std('#fff',{map:veine('#dcb67f','#8d5a2c',[[.60,.67,k],[.70,.725,k],[.10,.135,k]],'quilles',220,230),roughness:.38,envMapIntensity:.8})),h=.92,P=[[0,0],[.095,0],[.108,.012],[.125,.12],[.14,.28],[.132,.42],[.095,.56],[.066,.66],[.064,.7],[.082,.77],[.09,.83],[.076,.89],[.04,.915],[0,.92]].map(([r,y])=>[r,y-h/2]);
  const g=tour(new THREE.CatmullRomCurve3(P.slice(1,-1).map(p=>V(...p,0))).getPoints(34).map(p=>[p.x,p.y]).reduce((a,p)=>(a.push(p),a),[P[0]]).concat([P.at(-1)]),36);{const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setY(i,p.getY(i)/h+.5)}
  g.translate(0,h/2-.37,0);
  const X=-7.0,Z=-14.6;[[0,0],[-.2,-.36],[.2,-.36],[-.4,-.72],[0,-.72],[.4,-.72]].forEach(([x,z],i)=>{const m=new THREE.Mesh(g,T[i%3]);m.castShadow=m.receiveShadow=true;

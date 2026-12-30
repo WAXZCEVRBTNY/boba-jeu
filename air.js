@@ -77,11 +77,11 @@ function fenetre(k,dt){const F=FEN[k],L=F.B||(F.B=F.G.map(([g,a],i)=>({g,s:Math.
   if(F.t&&F.fait)c+=Math.max(0,.84*b.a-b.th)*16;
   // gonds : un peu secs, un peu gras
   if(!b.om&&Math.abs(c)<.34)continue;b.om+=c*h;const f=(.3+.5*Math.abs(b.om))*h;b.om=Math.abs(b.om)<=f?0:b.om-Math.sign(b.om)*f;b.th+=b.om*h;bouge=1;
-  if(b.th>=b.a){b.th=b.a;if(b.om>.25)butee(F,k,b.om);b.om*=-.3;if(Math.abs(b.om)<.09)b.om=0}
+  if(b.th>=b.a){b.th=b.a;if(b.om>.8&&now-(F.tb||-9)>1.2){F.tb=now;butee(F,k,b.om)}b.om*=-.3;if(Math.abs(b.om)<.09)b.om=0}
   if(b.th<=0){b.th=0;const w=-b.om;if(w>.2&&!F.t)ferme(F,k,w,b);b.om=w>.35&&!F.t?w*.14:0}}
  const r=(M.th/M.a+E.th/E.a)/2;if(F.t&&r>.975)F.fait=1;F.v=(M.om/M.a+E.om/E.a)/2;F.o=F.t&&F.fait?1:clamp(r*1.012,0,1);if(bouge)for(const b of L)pose_(b);F.p=F.o}
 const pF=F=>({x:F.mid,y:4,z:F.z});
-const butee=(F,k,w)=>bruit(pF(F),(c,t,e)=>{ctx.noise(c,t,.05,210,1.1,clamp(.13*w,0,.3)*e);ctx.noise(c,t,.03,900,1.5,clamp(.04*w,0,.1)*e)});
+const butee=(F,k,w)=>bruit(pF(F),(c,t,e)=>{ctx.noise(c,t,.06,170,1,clamp(.07*w,0,.2)*e);ctx.noise(c,t,.03,700,1.2,clamp(.012*w,0,.03)*e)});
 const ferme=(F,k,w,b)=>{bruit(pF(F),(c,t,e)=>{const g=clamp(.2+.16*w,0,.9)*e;ctx.noise(c,t,.09,165,1,g);ctx.noise(c,t+.004,.05,1500,1.4,g*.3);if(!b.i){ctx.noise(c,t+.07,.03,2300,3,.12*e);ctx.noise(c,t+.13,.04,850,2,.12*e)}});if(w>1.9)ctx.claque?.('fen',F.mid,F.z,w)};
 // grincement : des à-coups d'autant plus serrés qu'elle tourne lentement
 let grT=0,grA=0;const grince=(p,om,dt)=>{const w=Math.abs(om);if(w<.05||w>.9)return;grA+=w*dt;if(grA>.035&&(grT-=dt)<0){grA=0;grT=.03+.07*Math.random();bruit(p,(c,t,e)=>{const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type='sawtooth';o.frequency.value=230+w*260+Math.random()*40;f.type='bandpass';f.frequency.value=1150+Math.random()*500;f.Q.value=6;g.gain.setValueAtTime(.022*e,t);g.gain.exponentialRampToValueAtTime(.0004,t+.06);o.connect(f).connect(g).connect(ctx.sortie());o.start(t);o.stop(t+.07)})}};
