@@ -335,7 +335,10 @@ const giron=(k,u=.5,haut=0)=>{const p=q=>[lerp(q[0],q[2],u),lerp(q[1],q[3],u)],A
 const api={cour,giron,G,DR,MI,P:P_,M,F,h,XO,XE,XW,XD,ZA,ZN,ZF,ZP,HC,PO,DEMI,gx,gz,sol,pente,frac,jour,porteC,MB,allume,lampe:[gx(.28),HC-.42,gz(2.1)],
  box:[XO,XW,ZA,ZF,HC],dansCage,
  // la caméra peut-elle se tenir là ? (au-dessus d'une volée et sous la suivante, dans le jour, ou sur le palier)
- libre(p,m=.35){const{x,y,z}=p;if(x<XO+m||x>XW-m||z<ZA+m||z>ZF-m)return false;if(x<XD+m&&z<ZP+m&&y>HA-m)return false;if(x>XE-.1&&jour(x,z))return y>-F&&y<F+5;const f=x>XE-.6&&z>ZN-.2?frac(x,z):-1;if(f<=0||f>=16)return x>XD-m&&z<ZN+m?false:y>.22&&y<HC-m;
+ libre(p,m=.35){const{x,y,z}=p;
+  /* rez-de-chaussée : le couloir de la rue, puis le hall (sous la volée qui descend du 1er, au-dessus de celle qui y arrive) */
+  {const E=-2*F;if(y>E+.22&&y<E+HC-m){if(z<ZA+m)return x>XO+m&&x<XD-m&&z>ZA-16+m&&y<E+9.2-m;if(x>XO+m&&x<XW-m&&z<ZF-m&&!(x>XD-m&&z<ZN+m)&&!(x>XE-.1&&jour(x,z))){if(!(x>XE-.6&&z>ZN-.2))return true;const f=frac(x,z);return z<DEMI?y<-F-f*h-1.5-m:f>=16?true:y>E+F-Math.ceil(f)*h+.22&&y<E+F-f*h+7}}}
+  if(x<XO+m||x>XW-m||z<ZA+m||z>ZF-m)return false;if(x<XD+m&&z<ZP+m&&y>HA-m)return false;if(x>XE-.1&&jour(x,z))return y>-2*F+.3&&y<F+5;const f=x>XE-.6&&z>ZN-.2?frac(x,z):-1;if(f<=0||f>=16)return x>XD-m&&z<ZN+m?false:y>.22&&y<HC-m;
   const a=-Math.ceil(f)*h;return y>a+m&&y<F+sous(f)-m||y>F+a+m&&y<F+a+8},
  // hauteur des marches de la volée qui descend, sur toute sa longueur (pour les humains qui sortent)
  solBas:(x,z)=>dansCage(x,z)?-Math.min(NM,Math.max(0,Math.ceil(frac(x,z)-1e-4)))*h:0,
