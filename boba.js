@@ -280,7 +280,7 @@ reflectedLight.indirectDiffuse*=vAo*vAo*.35+vAo*.65;reflectedLight.indirectSpecu
 // l'ombre portée suit la même peau
 function ombreMat(M,o={}){const m=new M(o);m.onBeforeCompile=s=>{s.uniforms.tP=uni.tP;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform highp sampler2D tP;').replace('#include <begin_vertex>',`vec3 transformed=texelFetch(tP,ivec2(gl_VertexID%${PW},gl_VertexID/${PW}),0).xyz;`)};m.customProgramCacheKey=()=>'peau'+M.name;return m}
 /* ---------- 3 bis. La peau : replacée sur les muscles à chaque image par la carte graphique ---------- */
-const PW=256,PEAU={w:PW,ok:0,mi:[0,0,0,0],dg:new Float32Array(8)}; // mi : mimiques (coussinets, joues, arcades, museau) ; dg : doigts des quatre pattes (écart, flexion)
+const PW=256,PEAU={w:PW,ok:0,mi:[0,0,0,0,0,0,0,0,0,0,0,0],dg:new Float32Array(8)}; // mi : mimiques (coussinets, joues, arcades, museau) ; dg : doigts des quatre pattes (écart, flexion)
 const peauG=`
 uniform sampler2D tM;uniform int nP;uniform float sol;
 #define OB 96
@@ -295,19 +295,20 @@ float champ(vec3 p,int vis,float tau,float sig,out vec3 g){float d=9.;g=vec3(0.,
 function peauInit(geo,ren){
  const A=geo.attributes,n=A.position.count,h=Math.ceil(n/PW),T=f=>{const a=new Float32Array(PW*h*4);for(let i=0;i<n;i++)a.set(f(i),i*4);const t=new THREE.DataTexture(a,PW,h,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;return t},v3_=(a,i,w)=>[a.getX(i),a.getY(i),a.getZ(i),w],v4_=(a,i)=>[a.getX(i),a.getY(i),a.getZ(i),a.getW(i)];
  PEAU.m=new Float32Array(64*6*4);PEAU.tM=new THREE.DataTexture(PEAU.m,64,6,THREE.RGBAFormat,THREE.FloatType);
- const U={tA:{value:T(i=>v3_(A.position,i,A.aPeau.getX(i)))},tN:{value:T(i=>v3_(A.normal,i,A.aPeau.getZ(i)))},tI:{value:T(i=>v4_(A.skinIndex,i))},tW:{value:T(i=>v4_(A.skinWeight,i))},tC:{value:T(i=>v3_(A.aComb,i,A.aPeau.getY(i)))},tM:{value:PEAU.tM},nP:{value:NPO},sol:{value:-9},gu:{value:0},mi:{value:new THREE.Vector4()},dg:{value:PEAU.dg}};
+ const U={tA:{value:T(i=>v3_(A.position,i,A.aPeau.getX(i)))},tN:{value:T(i=>v3_(A.normal,i,A.aPeau.getZ(i)))},tI:{value:T(i=>v4_(A.skinIndex,i))},tW:{value:T(i=>v4_(A.skinWeight,i))},tC:{value:T(i=>v3_(A.aComb,i,A.aPeau.getY(i)))},tM:{value:PEAU.tM},nP:{value:NPO},sol:{value:-9},gu:{value:0},mi:{value:new THREE.Vector4()},mj:{value:new THREE.Vector4()},mk:{value:new THREE.Vector4()},dg:{value:PEAU.dg}};
  const fl=ren.extensions.has('EXT_color_buffer_float');
  PEAU.rt=new THREE.WebGLRenderTarget(PW,h,{count:3,type:fl?THREE.FloatType:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false,generateMipmaps:false});
  const m=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,uniforms:U,depthTest:false,depthWrite:false,blending:THREE.NoBlending,vertexShader:'in vec3 position;void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;precision highp int;precision highp sampler2D;
-uniform float gu;uniform vec4 mi;uniform vec2 dg[4];uniform sampler2D tA,tN,tI,tW,tC;layout(location=0)out vec4 oP;layout(location=1)out vec4 oN;layout(location=2)out vec4 oC;${peauG}
+uniform float gu;uniform vec4 mi,mj,mk;uniform vec2 dg[4];uniform sampler2D tA,tN,tI,tW,tC;layout(location=0)out vec4 oP;layout(location=1)out vec4 oN;layout(location=2)out vec4 oC;${peauG}
 void main(){ivec2 ix=ivec2(gl_FragCoord.xy);vec4 A=texelFetch(tA,ix,0),N=texelFetch(tN,ix,0),I=texelFetch(tI,ix,0),W=texelFetch(tW,ix,0),C=texelFetch(tC,ix,0);
  vec4 r0=vec4(0.),r1=r0,r2=r0;for(int k=0;k<4;k++){int b=int(I[k]+.5)*3;r0+=W[k]*M(b);r1+=W[k]*M(b+1);r2+=W[k]*M(b+2);}
  if(C.w<.002&&gu>.001&&A.w>.001){float a=gu*.72*A.w,c=cos(a),s=sin(a);vec2 h=vec2(${(MA[0]+DH).toFixed(4)},${(MA[1]+DH).toFixed(4)});mat2 m=mat2(c,s,-s,c);A.yz=h+m*(A.yz-h);N.yz=m*N.yz;C.yz=m*C.yz;} // la mâchoire s'ouvre
  // mimiques : la peau du visage glisse autour de quelques points
- if(C.w<.3&&A.z>.68&&A.y>.84){vec3 h=vec3(abs(A.x),A.yz-vec2(${DH.toFixed(3)}));float sx=A.x<0.?-1.:1.;
+ if(C.w<.3&&A.z>.68&&A.y>.84){vec3 h=vec3(abs(A.x),A.yz-vec2(${DH.toFixed(3)}));float sx=A.x<0.?-1.:1.,sb=smoothstep(-.014,.014,A.x);vec4 mi_=mix(mj,mi,sb);
 #define PLI(c,r) exp(-dot((h-c)/(r),(h-c)/(r)))
   float cu=PLI(vec3(.042,1.1,1.055),vec3(.045,.036,.05)),po=PLI(vec3(.1,1.18,.95),vec3(.05,.042,.06)),ar=PLI(vec3(.08,1.3,.93),vec3(.06,.032,.06)),mu=PLI(vec3(.018,1.165,1.04),vec3(.034,.034,.05));
-  A.xyz+=cu*mi.x*vec3(sx*.007,.002,.0075)+po*mi.y*vec3(sx*.003,.0125,.005)+ar*mi.z*vec3(0.,.011,.002)+mi.w*(mu*vec3(0.,.0045,-.004)+cu*vec3(sx*.002,.0075,-.001))+po*max(mi.w,0.)*vec3(0.,.005,0.);}
+  float fr=PLI(vec3(.04,1.3,.96),vec3(.042,.03,.05))*mix(mk.y,mk.x,sb);
+  A.xyz+=cu*mi_.x*vec3(sx*.007,.002,.0075)+po*mi_.y*vec3(sx*.003,.0125,.005)+ar*mi_.z*vec3(0.,.011,.002)+mi_.w*(mu*vec3(0.,.0045,-.004)+cu*vec3(sx*.002,.0075,-.001))+po*max(mi_.w,0.)*vec3(0.,.005,0.)+fr*vec3(-sx*.006,-.0085,.002);}
  // doigts : ils s'écartent en éventail et se recourbent
  if(A.y<.13&&C.w<.5){bool av=A.z>0.;float z0=av?.43:-.545,x0=(A.x<0.?-1.:1.)*(av?.122:.14),u=smoothstep(z0-.005,z0+.07,A.z)*(1.-smoothstep(.08,.125,A.y));vec2 d=dg[(av?0:2)+(A.x<0.?1:0)];
   if(u>0.){float dx=A.x-x0,cr=abs(dx)<.044?abs(fract(dx/.03+.5)-.5)*.03:9.;A.xyz-=N.xyz*(.004+.011*max(d.x,0.))*exp(-cr*cr/.00005)*u;A.x+=dx*d.x*.62*u;A.z+=d.x*u*(.010-abs(dx)*.1);float a=d.y*u,ca=cos(a),sa=sin(a);vec2 v=A.yz-vec2(.05,z0+.012);A.yz=vec2(.05,z0+.012)+vec2(v.x*ca-v.y*sa,v.y*ca+v.x*sa);N.yz=vec2(N.y*ca-N.z*sa,N.z*ca+N.y*sa);}}
@@ -335,7 +336,7 @@ function peauMaj(){ // muscles et os du moment, dans le repère de la chatte
  for(let i=0;i<NPO;i++){const p=prims[i],q=VP[i],o=(96+i*4)*4;m.set([q.a.x,q.a.y,q.a.z,q.ra,q.b.x,q.b.y,q.b.z,q.rb,q.l.x,q.l.y,q.l.z,1/q.e,p.k,p.g,LOIN(p.g),0],o)}
  PEAU.tM.needsUpdate=true;
 }
-function peauRendu(ren){if(!PEAU.ok)peauInit(geo,ren);PEAU.u.sol.value=PEAU.sol??-9;PEAU.u.gu.value=uni.uGu.value;PEAU.u.mi.value.set(...PEAU.mi);peauMaj();const t=ren.getRenderTarget(),s=ren.shadowMap.autoUpdate,n=ren.shadowMap.needsUpdate;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=false;ren.setRenderTarget(PEAU.rt);ren.render(PEAU.sc,PEAU.cam);ren.setRenderTarget(t);ren.shadowMap.autoUpdate=s;ren.shadowMap.needsUpdate=n}
+function peauRendu(ren){if(!PEAU.ok)peauInit(geo,ren);PEAU.u.sol.value=PEAU.sol??-9;PEAU.u.gu.value=uni.uGu.value;{const m=PEAU.mi;PEAU.u.mi.value.set(m[0],m[1],m[2],m[3]);PEAU.u.mj.value.set(m[4],m[5],m[6],m[7]);PEAU.u.mk.value.set(m[8],m[9],0,0)}peauMaj();const t=ren.getRenderTarget(),s=ren.shadowMap.autoUpdate,n=ren.shadowMap.needsUpdate;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=false;ren.setRenderTarget(PEAU.rt);ren.render(PEAU.sc,PEAU.cam);ren.setRenderTarget(t);ren.shadowMap.autoUpdate=s;ren.shadowMap.needsUpdate=n}
 const HS=1; // taille de la tête par rapport au corps
 function muscles(Q){const{cur,S,pos,quat}=VIF(); // ce qui se tend, se gonfle ou s'affaisse selon la posture
  const c=cur,as=smoothstep(c.hU,28,62)*(1-smoothstep(c.hy,.38,.55)),co=(1-smoothstep(c.hy,.3,.45))*(1-as),la=c.kn*(c.rl<40?1:.3),re=S.re||0,so=S.som||0,AR=lerp(.013+.022*(S.ex||0),.04,so);
