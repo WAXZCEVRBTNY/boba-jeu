@@ -6,6 +6,8 @@
    Les voix restent du charabia, mais un charabia parlé : chaque sous-titre est découpé en syllabes, chaque syllabe a
    sa voyelle (formants), sa consonne (souffle, coup, nasale), et la phrase a sa mélodie (elle monte aux questions).
    Tout passe par un seul bus : haut-parleur de télé, un peu de pièce, et le volume suit la distance sans à-coup.
+   Depuis le 30/12/2026, les voix (humains et télé), les bruitages et les ambiances sont des enregistrements (sons.js, faits avec
+   ElevenLabs) ; la synthèse d'avant reste en repli tant qu'ils ne sont pas décodés. La musique reste composée ici.
    TELESON() rend { tick(c,out,t,e), bruit(c,out,t,k,v), parle(c,out,t,texte,qui,volume,étouffé), journal, syllabes }
    e = { v, s, nom, parle:{cle,ha,txt,dur}|null }
    ============================================================================ */
@@ -15,6 +17,24 @@ const graine=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i)
 const alea=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 let C=null,B=null,P=null,tour=0,vCle=null,vCur=null;const J=[],der={};
 const note_=(t,k,v)=>{if(J.length<9000)J.push([+t.toFixed(3),k,v])};
+
+// ---- sons enregistrés (sons.js) : décodés une fois par contexte audio ; sans eux, la synthèse sert de repli
+const EN={c:null,v:{},fx:{},amb:{}},GFX={rire:.36,bravos:.3,boing:.3,gong:.36,boum:.45,fanfare:.6,siffle:.2,pouet:.32,zap:.25},GAMB={foule:.4,calme:.13,drame:.22};
+function charge(c){const S=window.SONS;if(EN.c===c||!S)return;EN.c=c;EN.v={};EN.fx={};EN.amb={};
+ const dec=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return c.decodeAudioData(u.buffer)},si=k=>EN.c===c;
+ for(const k in S.v)dec(S.v[k].d).then(b=>{if(si())EN.v[k]={b,s:S.v[k].s}}).catch(()=>{});
+ for(const k in S.fx)S.fx[k].forEach((d,i)=>dec(d).then(b=>{if(si())(EN.fx[k]=EN.fx[k]||[])[i]=b}).catch(()=>{}));
+ for(const k in S.amb)dec(S.amb[k]).then(b=>{if(si())EN.amb[k]=b}).catch(()=>{})}
+// un bruitage enregistré : une des prises, à une hauteur un peu différente à chaque fois
+function joue(c,dst,t,k,v){const L=(EN.fx[k]||[]).filter(Boolean);if(!L.length)return 0;const s=c.createBufferSource(),g=c.createGain();s.buffer=L[Math.random()*L.length|0];s.playbackRate.value=rd(.94,1.07);g.gain.value=v*(GFX[k]||.3);s.connect(g).connect(dst);s.start(t);return 1}
+// une réplique dite par une voix enregistrée : des phrases de la banque mises bout à bout jusqu'à la durée voulue.
+// Le texte ne donne que la durée ; une même réplique tire toujours les mêmes phrases.
+function enreg(c,dst,t0,txt,banque,dur,taux,vol){const V=EN.v[banque];if(!V)return null;const r=alea(graine(txt||'')+banque.length*977),S=V.s,g=c.createGain(),src=[];g.gain.value=vol;g.connect(dst);
+ let t=t0+.04,reste=Math.max(.4,dur),der=-1,n=0;
+ while(n<7){const ok=[];for(let i=0;i<S.length;i++)if(i!=der&&S[i][1]/taux<=reste+.3)ok.push(i);if(!ok.length)break;
+  const plein=ok.filter(i=>S[i][1]/taux>=Math.min(reste*.5,1)),L=plein.length?plein:ok,i=L[r()*L.length|0],d=S[i][1]/taux,s=c.createBufferSource();
+  s.buffer=V.b;s.playbackRate.value=taux;s.connect(g);s.start(t,S[i][0],S[i][1]);src.push(s);der=i;n++;const p=.07+.16*r();t+=d+p;reste-=d+p;if(reste<.3)break}
+ if(!n){g.disconnect();return null}return{g,s:src,fin:t,forme:'enreg',H:[]}}
 
 // ---- le bus : sous-groupes, haut-parleur, un peu de pièce, compresseur, volume
 function branche(c,out){const G=v=>{const g=c.createGain();g.gain.value=v;return g},F=(ty,f,q=.7)=>{const b=c.createBiquadFilter();b.type=ty;b.frequency.value=f;b.Q.value=q;return b};
@@ -60,7 +80,8 @@ function compose(c,nom,s,t){const st=SECT[s]?s:'voix',r=alea(graine(nom+'|'+s)+7
   bp:Array.from({length:16},(_,i)=>i%8==0||r()<.3),sp:Array.from({length:16},(_,i)=>i%4==2?r()<.7:r()<.12),oct:r()<.5?1:2};
  // couches d'ambiance, tenues tant que l'émission dure
  const couche=(ty,f,q,v)=>{const s=c.createBufferSource(),gg=c.createGain();s.buffer=B.nz;s.loop=true;s.playbackRate.value=.6+Math.random()*.5;gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(v,t+.5);s.connect(filt(c,ty,f,q)).connect(gg).connect(B.amb);s.start(t,Math.random());p.amb.push({s,g:gg,v})};
- if(st=='calme'){couche('bandpass',520,.35,.05);couche('highpass',4200,.5,.008)}else if(st=='foule'){couche('bandpass',950,.45,.1);couche('bandpass',2300,.6,.035)}else if(st=='drame')couche('lowpass',130,.7,.07);else if(st!='musique')couche('lowpass',380,.5,.014);
+ const boucle=k=>{const b=EN.amb[k];if(!b)return 0;const s=c.createBufferSource(),gg=c.createGain(),v=GAMB[k];s.buffer=b;s.loop=true;gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(v,t+.6);s.connect(gg).connect(B.amb);s.start(t,Math.random()*b.duration*.8);p.amb.push({s,g:gg,v});p.enr=1;return 1};
+ if(boucle(st)){}else if(st=='calme'){couche('bandpass',520,.35,.05);couche('highpass',4200,.5,.008)}else if(st=='foule'){couche('bandpass',950,.45,.1);couche('bandpass',2300,.6,.035)}else if(st=='drame')couche('lowpass',130,.7,.07);else if(st!='musique')couche('lowpass',380,.5,.014);
  return p}
 function quitte(p,t){p.g.gain.setTargetAtTime(0,t,.05);for(const a of p.amb){a.g.gain.cancelScheduledValues(t);a.g.gain.setTargetAtTime(0,t,.08);try{a.s.stop(t+.6)}catch{}}}
 function section(p,bar){const r=p.r;if(bar==0)return;if(p.st=='jingle'&&bar<4){p.sect='lit';return}let s;do s=p.pick(SECT[p.st]);while(s==p.sect&&s!='lit'&&s!='fond'&&SECT[p.st].length>1);p.sect=s;
@@ -93,11 +114,12 @@ function pas(c,p){const sd=60/p.bpm/4,i=p.pas%16,bar=p.pas/16|0,cd=p.ch[bar%4],r
 
 // ---- petits évènements d'ambiance, espacés, jamais deux fois pareils
 function ambiance(c,t,p){if(t<p.ev)return;const A=B.amb,T=t+.08;for(const a of p.amb)a.g.gain.setTargetAtTime(a.v*rd(.55,1.35),t,1.6);
+ if(p.enr&&p.st!='foule'){p.ev=t+rd(3,7);return}
  if(p.st=='calme'){p.ev=t+rd(1.6,6);if(Math.random()<.7){const n=2+(Math.random()*5|0),f=rd(2600,4800),pas_=rd(.07,.13),des=Math.random()<.5;for(let k=0;k<n;k++){const g=c.createGain(),o=osc(c,'sine',f*(des?1-.04*k:1+.03*k),T+k*pas_,.1);o.frequency.exponentialRampToValueAtTime(f*rd(.8,1.3),T+k*pas_+.06);env(g,T+k*pas_,.008,.06,rd(.012,.03));o.connect(g).connect(A)}note_(T,'a','oiseau')}
   else{const g=c.createGain(),f=rd(700,1300),o=osc(c,'sine',f,T,.2);o.frequency.exponentialRampToValueAtTime(f*1.9,T+.07);env(g,T,.004,.14,.03);o.connect(g).connect(A);note_(T,'a','goutte')}}
  else if(p.st=='foule'){p.ev=t+rd(2.5,8);const q=Math.random();for(const a of p.amb){a.g.gain.setTargetAtTime(a.v*rd(1.5,2.3),T,.35);a.g.gain.setTargetAtTime(a.v,T+rd(.9,1.8),.7)}
   if(q<.3){const g=c.createGain(),f=rd(2000,2900),o=osc(c,'sine',f,T,.5);o.frequency.linearRampToValueAtTime(f*rd(1.15,1.4),T+.12);o.frequency.linearRampToValueAtTime(f*.9,T+.42);env(g,T,.03,.4,.018);o.connect(g).connect(A);note_(T,'a','sifflet')}
-  else if(q<.6){const n=6+(Math.random()*8|0);for(let k=0;k<n;k++)I.clap(c,A,T+k*rd(.05,.09)+rd(0,.03),rd(.012,.03));note_(T,'a','bravos')}else note_(T,'a','houle')}
+  else if(q<.6&&joue(c,A,T,'bravos',.5))note_(T,'a','bravos');else if(q<.6){const n=6+(Math.random()*8|0);for(let k=0;k<n;k++)I.clap(c,A,T+k*rd(.05,.09)+rd(0,.03),rd(.012,.03));note_(T,'a','bravos')}else note_(T,'a','houle')}
  else if(p.st=='drame'){p.ev=t+rd(6,14);const g=c.createGain();g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(.16,T+.5);g.gain.linearRampToValueAtTime(0,T+2.6);souffle(c,T,2.8).connect(filt(c,'lowpass',rd(70,110),.8)).connect(g).connect(A);note_(T,'a','grondement')}
  else p.ev=t+3}
 
@@ -162,16 +184,18 @@ function parole(c,dst,t0,txt,o){const S0=syllabes(txt||'');if(!S0.length)return 
   t=fn;if(s.pause&&fin){og.gain.setTargetAtTime(0,t,.02);sg.gain.setTargetAtTime(0,t,.02);t+=s.pause}}
  og.gain.setTargetAtTime(0,t,.03);sg.gain.setTargetAtTime(0,t,.05);for(const s of[o_,nz,vib]){s.start(t0);s.stop(t+.3)}return{g,s:[o_,nz,vib],fin:t+.3,forme,H}}
 // la télé : chaque intervenant garde sa hauteur, ramenée dans le registre du modèle
-function dit(c,t0,e){const ha=e.ha||180,f0=cl(ha<150?ha:105+(ha-180)*.78,72,300),v=parole(c,B.vx,t0,e.txt,{f0,fs:cl(.9+(f0-100)/200*.3,.88,1.22),clair:cl((f0-90)/200,.15,.95),dur:e.dur||0,ds:.18,monte:.35,expr:1.3,souffle:.6,nz:B.nz,note:1,sim:1});if(v)vCur=v}
+function dit(c,t0,e){const ha=e.ha||180;{const[bq,tx]=ha<140?['tvh',.92]:ha<230?['tvh',1+(ha-185)/700]:ha<320?['tvf',1+(ha-275)/800]:['tvc',cl(1+(ha-370)/900,.94,1.08)],
+  v=enreg(c,B.vx,t0,e.txt,bq,e.dur?e.dur-.25:cl(.3+syllabes(e.txt||'').length*.17,.5,6),tx,bq=='tvf'?.8:.66);if(v){vCur=v;note_(t0,'v',bq);return}}
+ const f0=cl(ha<150?ha:105+(ha-180)*.78,72,300),v=parole(c,B.vx,t0,e.txt,{f0,fs:cl(.9+(f0-100)/200*.3,.88,1.22),clair:cl((f0-90)/200,.15,.95),dur:e.dur||0,ds:.18,monte:.35,expr:1.3,souffle:.6,nz:B.nz,note:1,sim:1});if(v)vCur=v}
 // les deux humains : parle(c,out,t,texte,'lui'|'elle',volume,étouffé) ; une seule prise à la fois par personne
 const vH={};let nzH=null,cH=null;
-function parle(c,out,t,txt,qui,vol=.5,etouffe=0){if(cH!==c){cH=c;const m=c.sampleRate*2|0;nzH=c.createBuffer(1,m,c.sampleRate);const z=nzH.getChannelData(0);for(let i=0;i<m;i++)z[i]=Math.random()*2-1}
+function parle(c,out,t,txt,qui,vol=.5,etouffe=0){charge(c);if(cH!==c){cH=c;const m=c.sampleRate*2|0;nzH=c.createBuffer(1,m,c.sampleRate);const z=nzH.getChannelData(0);for(let i=0;i<m;i++)z[i]=Math.random()*2-1}
  const a=vH[qui];if(a&&a.fin>t){try{a.g.gain.cancelScheduledValues(t);a.g.gain.setTargetAtTime(0,t,.03);for(const s of a.s)s.stop(t+.25)}catch{}}
  const d=c.createGain(),hp=filt(c,'highpass',etouffe?120:90,.5);d.gain.value=vol;let fin=d;if(etouffe){const lp=filt(c,'lowpass',650,.5);d.connect(lp);fin=lp}fin.connect(hp).connect(out);
- const v=parole(c,d,t+.05,txt,{...PROFIL[qui]||PROFIL.lui,g:qui=='elle'?7:0,nz:nzH});if(v)vH[qui]=v;return v}
+ const n=syllabes(txt||'').length,v=n?enreg(c,d,t+.05,txt,qui=='elle'?'elle':'lui',cl(.25+n*.17,.45,6),1,qui=='elle'?.6:1.05)||parole(c,d,t+.05,txt,{...PROFIL[qui]||PROFIL.lui,g:qui=='elle'?7:0,nz:nzH}):null;if(v)vH[qui]=v;return v}
 
 // ---- bruitages : chacun a plusieurs façons d'être dit, et ne se répète pas coup sur coup
-function bruit(c,out,t,k,v){if(C!==c){C=c;B=branche(c,out);P=null}if(der[k]!=null&&t-der[k]<1.6)return;der[k]=t;const D=B.fx,T=t+.02,w=Math.random(),a=cl(v,0,1)*.9;note_(T,'b',k);
+function bruit(c,out,t,k,v){charge(c);if(C!==c){C=c;B=branche(c,out);P=null}if(der[k]!=null&&t-der[k]<1.6)return;der[k]=t;const D=B.fx,T=t+.02,w=Math.random(),a=cl(v,0,1)*.9;note_(T,'b',k);if(joue(c,D,T,k,a))return;
  if(k=='boing'){const g=c.createGain(),f=rd(150,210),o=osc(c,'sine',f,T,.6),l=osc(c,'sine',rd(9,14),T,.6),lg=c.createGain();lg.gain.value=f*.25;l.connect(lg).connect(o.frequency);o.frequency.exponentialRampToValueAtTime(f*(w<.5?3.2:.45),T+.4);env(g,T,.005,.5,a*.22);o.connect(g).connect(D)}
  else if(k=='gong'){const f=rd(86,120);for(const[m,am,d]of[[1,1,2.4],[2.76,.5,1.6],[5.4,.25,.9],[8.93,.1,.5]]){const g=c.createGain();env(g,T,.004,d,a*.2*am);osc(c,'sine',f*m,T,d+.1).connect(g).connect(D)}}
  else if(k=='boum'){const g=c.createGain(),h=c.createGain(),o=osc(c,'sine',rd(70,95),T,.7);o.frequency.exponentialRampToValueAtTime(30,T+.45);env(g,T,.003,.55,a*.4);env(h,T,.002,rd(.3,.6),a*.3);o.connect(g).connect(D);souffle(c,T,.7).connect(filt(c,'lowpass',rd(220,420),.6)).connect(h).connect(D)}
@@ -184,10 +208,10 @@ function bruit(c,out,t,k,v){if(C!==c){C=c;B=branche(c,out);P=null}if(der[k]!=nul
  else if(k=='zap'){const g=c.createGain(),o=osc(c,'triangle',rd(1300,2100),T,.25);o.frequency.exponentialRampToValueAtTime(rd(90,180),T+.16);env(g,T,.003,.16,a*.13);o.connect(g).connect(D)}}
 
 // ---- à chaque image : volume, émission, parole, musique à venir
-function tick(c,out,t,e){if(C!==c){C=c;B=branche(c,out);P=null;vCur=null;vCle=null}
+function tick(c,out,t,e){charge(c);if(C!==c){C=c;B=branche(c,out);P=null;vCur=null;vCle=null}
  const b=B.bus.gain;b.cancelScheduledValues(t);b.setTargetAtTime(cl(e.v,0,1),t,.1);b.setTargetAtTime(0,t+.45,.12);     // sans nouvelle de la télé, le son s'éteint tout seul
  const cle=e.nom+'|'+e.s;if(!P||P.cle!==cle){if(P)quitte(P,t);tais(t);vCle=null;P=compose(c,e.nom||'',e.s||'voix',t);note_(t,'e',cle)}
  const k=e.parle?e.parle.cle:null;if(k!==vCle){vCle=k;tais(t);if(k)dit(c,t,e.parle)}
  B.mus.gain.setTargetAtTime(e.parle?.42:1,t,.2);B.amb.gain.setTargetAtTime(e.parle?.75:1,t,.2);
  if(P.nextT<t)P.nextT=t+.05;let n=0;while(P.nextT<t+.3&&n++<24)pas(c,P);ambiance(c,t,P)}
-return{tick,bruit,journal:J,syllabes,parle,melodie,PROFIL,get etat(){return P&&{st:P.st,sect:P.sect,bpm:P.bpm,ton:P.ton}}}};
+return{tick,bruit,enreg:EN,journal:J,syllabes,parle,melodie,PROFIL,get etat(){return P&&{st:P.st,sect:P.sect,bpm:P.bpm,ton:P.ton}}}};
