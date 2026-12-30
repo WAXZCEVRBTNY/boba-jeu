@@ -324,6 +324,22 @@ for(const w of ctx.solids.slice(n0))w.b.collisionFilterGroup=5;
 const feu=[.7,1.6,2.5].map(d=>{const x=-26+Math.sin(1.17)*d,z=PO.z1-Math.cos(1.17)*d,b=solid(x-.09,x+.09,0,8.2,z-.09,z+.09);b.fin=1;b.vue=1;b.y0=99;b.y1=100;b.b.position.y=-60;return b});
 const porteC=solid(-26.12,-26,0,8.3,PO.z0,PO.z1);walls.push(porteC);porteC.porte=1;porteC.y0=99;porteC.y1=100;
 
+/* ---------- 17 bis. Les étages de Boba ----------
+   La carte des marches n'a qu'une couche, coupée à mi-volée (DEMI). Boba porte donc son étage (0 : le nôtre, -1 : le 1er, -2 : le rez-de-chaussée)
+   et le côté de la coupe où elle se trouve ; franchir la coupe dans la volée change l'étage, sans saut de hauteur. */
+const EB={e:0,c:0};
+const gardeP=solid(XD-.1,XD+.35,0,8.3,PO.z0-.15,PO.z1+.15);gardeP.vue=1;gardeP.y0=99;gardeP.y1=100;gardeP.b.collisionFilterMask=0;gardeP.b.collisionFilterGroup=5; // aux autres étages, cette porte n'est pas la nôtre
+const nivB=(x,z)=>{if(x<XE+2.9)return EB.e;const c=z<DEMI?0:1;return c==EB.c?EB.e:EB.e+(c?-1:1)};
+const solE=(x,z,e)=>{if(!dansCage(x,z))return e*F;const f=frac(x,z);if(z<DEMI)return e<=-2?e*F:e*F+(f<=0?0:-Math.min(16,Math.ceil(f))*h);return e*F+(f>=16?0:F-Math.max(1,Math.ceil(f))*h)};
+const solB=(x,z)=>solE(x,z,nivB(x,z));
+const reglB=()=>{const b=EB.e==0&&EB.c==1||EB.e==-2&&EB.c==0;barre.y0=b?-F:99;barre.y1=b?F:100;const g=EB.e<0;gardeP.y0=g?0:99;gardeP.y1=g?8.3:100};
+const suitB=(x,z)=>{const c=z<DEMI?0:1;if(c!=EB.c){if(x>XE+2.9&&dansCage(x,z)){const n=EB.e+(c?-1:1);if(n<=0&&n>=-2)EB.e=n}EB.c=c}reglB();return EB.e};
+// points de passage pour changer d'étage depuis (x,z) : d=-1 descend, d=1 monte ; e : où rejoindre la volée par le palier, p : les girons puis le palier d'arrivée
+const trajetB=(x,z,d)=>{const g=k=>{const q=giron(k,.58);return[q.x,q.z]},ext=(a,b,m)=>[a[0]+(a[0]-b[0])*m,a[1]+(a[1]-b[1])*m],haut=ext(g(1),g(2),1.5),pied=ext(g(16),g(15),1.6);
+ const f=x>XE-.6&&z>ZN-.2&&dansCage(x,z)?frac(x,z):-1,vol=f>.2&&f<15.8&&!(EB.e==-2&&z<DEMI),k0=Math.ceil(f),p=[];
+ if(d<0){if(!vol&&EB.e<=-2)return null;for(let k=vol?k0+1:1;k<=16;k++)p.push(g(k));p.push(pied);return{e:vol?null:haut,p}}
+ if(!vol&&EB.e>=0)return null;for(let k=vol?k0-1:16;k>=1;k--)p.push(g(k));p.push(haut);return{e:vol?null:pied,p}};
+
 /* ---------- 18. Lumière : la minuterie ---------- */
 const MI={on:1,f:1,t:70,dur:75};
 const clac=()=>snd((c,t)=>{noise(c,t,.03,1900,2.5,.12);noise(c,t+.018,.05,420,1.6,.14)});
@@ -332,13 +348,14 @@ const allume=(v=1)=>{MI.t=v?MI.dur:4+Math.random()*4;if(MI.on!=v){MI.on=v;clac()
 /* ---------- 19. Interface rendue au jeu ---------- */
 // milieu d'un giron (u : 0 côté jour, 1 côté mur), avec les caps utiles ; haut=1 : volée qui monte
 const giron=(k,u=.5,haut=0)=>{const p=q=>[lerp(q[0],q[2],u),lerp(q[1],q[3],u)],A=p(lignes[k-1]),B=p(lignes[k]),a=lignes[k-1],b=lignes[k],dx=a[0]+b[0]-a[2]-b[2],dz=a[1]+b[1]-a[3]-b[3];return{x:(A[0]+B[0])/2,z:(A[1]+B[1])/2,y:(haut?F:0)-k*h,jour:Math.atan2(dx,dz),descend:Math.atan2(B[0]-A[0],B[1]-A[1])}};
-const api={cour,giron,G,DR,MI,P:P_,M,F,h,XO,XE,XW,XD,ZA,ZN,ZF,ZP,HC,PO,DEMI,gx,gz,sol,pente,frac,jour,porteC,MB,allume,lampe:[gx(.28),HC-.42,gz(2.1)],
+const api={EB,solB,suitB,reglB,trajetB,cour,giron,G,DR,MI,P:P_,M,F,h,XO,XE,XW,XD,ZA,ZN,ZF,ZP,HC,PO,DEMI,gx,gz,sol,pente,frac,jour,porteC,MB,allume,lampe:[gx(.28),HC-.42,gz(2.1)],
  box:[XO,XW,ZA,ZF,HC],dansCage,
  // la caméra peut-elle se tenir là ? (au-dessus d'une volée et sous la suivante, dans le jour, ou sur le palier)
  libre(p,m=.35){const{x,y,z}=p;
   /* rez-de-chaussée : le couloir de la rue, puis le hall (sous la volée qui descend du 1er, au-dessus de celle qui y arrive) */
   {const E=-2*F;if(y>E+.22&&y<E+HC-m){if(z<ZA+m)return x>XO+m&&x<XD-m&&z>ZA-16+m&&y<E+9.2-m;if(x>XO+m&&x<XW-m&&z<ZF-m&&!(x>XD-m&&z<ZN+m)&&!(x>XE-.1&&jour(x,z))){if(!(x>XE-.6&&z>ZN-.2))return true;const f=frac(x,z);return z<DEMI?y<-F-f*h-1.5-m:f>=16?true:y>E+F-Math.ceil(f)*h+.22&&y<E+F-f*h+7}}}
-  if(x<XO+m||x>XW-m||z<ZA+m||z>ZF-m)return false;if(x<XD+m&&z<ZP+m&&y>HA-m)return false;if(x>XE-.1&&jour(x,z))return y>-2*F+.3&&y<F+5;const f=x>XE-.6&&z>ZN-.2?frac(x,z):-1;if(f<=0||f>=16)return x>XD-m&&z<ZN+m?false:y>.22&&y<HC-m;
+  return this.lib0(x,y,z,m)||this.lib0(x,y+F,z,m)},
+ lib0(x,y,z,m){if(x<XO+m||x>XW-m||z<ZA+m||z>ZF-m)return false;if(x<XD+m&&z<ZP+m&&y>HA-m)return false;if(x>XE-.1&&jour(x,z))return y>-F+.3&&y<F+5;const f=x>XE-.6&&z>ZN-.2?frac(x,z):-1;if(f<=0||f>=16)return x>XD-m&&z<ZN+m?false:y>.22&&y<HC-m;
   const a=-Math.ceil(f)*h;return y>a+m&&y<F+sous(f)-m||y>F+a+m&&y<F+a+8},
  // hauteur des marches de la volée qui descend, sur toute sa longueur (pour les humains qui sortent)
  solBas:(x,z)=>dansCage(x,z)?-Math.min(NM,Math.max(0,Math.ceil(frac(x,z)-1e-4)))*h:0,
