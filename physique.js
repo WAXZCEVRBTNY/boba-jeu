@@ -11,6 +11,7 @@
    Le solveur repart des impulsions du pas précédent (piles stables), s'accorde des tours de plus dans les cas durs,
    et un objet rapide s'arrête au contact d'un corps fixe au lieu de le traverser.
    Un objet endormi se réveille quand ce qui le portait s'en va (cassé, emporté, rangé).
+   Un objet coincé entre Boba et un mur n'est plus éjecté : il sort de son corps à 1,2 au plus.
    ============================================================================ */
 window.PHYSIQUE=function(ctx){
 const{THREE,CANNON,W,PM}=ctx,G=39,DYN=CANNON.Body.DYNAMIC,CIN=CANNON.Body.KINEMATIC,DORT=CANNON.Body.SLEEPING,clamp=(x,a,b)=>x<a?a:x>b?b:x,V3=(x,y,z)=>new CANNON.Vec3(x,y,z);
@@ -18,6 +19,7 @@ const{THREE,CANNON,W,PM}=ctx,G=39,DYN=CANNON.Body.DYNAMIC,CIN=CANNON.Body.KINEMA
 /* ---------- 1. Matières : ce qui se passe quand deux surfaces se touchent ---------- */
 // résistance au roulement (couple / appui x rayon) ; fréquence propre des surfaces souples, en Hz
 const RO={sol:.007,verre:.004,porc:.005,metal:.004,plast:.009,peluche:.13,balle:.013,bois:.007,papier:.018,chat:.05,mou:.17},SOUPLE={mou:7,chat:15};
+const SORT=1.2; // un objet enfoncé dans le corps de Boba (coincé contre un mur) en ressort doucement, pas comme un noyau de cerise
 const EFFORT=52; // poussée maximale de Boba avec son corps : 13 newtons, une pile d'assiettes lui résiste
 const nom=m=>m&&PM[m.name]===m?m.name:'';
 function regle(cm,a,b){a=a||'sol';b=b||'sol';cm.mu=cm.friction;cm.friction=0;cm.ro=Math.max(RO[a]??.007,RO[b]??.007);cm.hz=Math.min(SOUPLE[a]||99,SOUPLE[b]||99);if(cm.hz==99)cm.hz=0;
@@ -70,8 +72,8 @@ class Solveur extends CANNON.GSSolver{
     if(C<1e-9){Cn[q]=Bn[q]=0;if(!r)Ep[i]=c.me_=0;continue}
     if(r){Bn[q]=-(r==1?vt>1e-3?vt:rx*tx+ry*ty+rz*tz:rx*ux+ry*uy+rz*uz)-h*f;Cn[q]=1/C;continue}
     const p=Math.max(0,-((b.position.x+bx-a.position.x-ax)*nx+(b.position.y+by-a.position.y-ay)*ny+(b.position.z+bz-a.position.z-az)*nz)-.004),v=-vn;let but;c.me_=1/C;
-    if(cm.hz){const w=6.283*cm.hz,k=1/(h*(2*w+h*w*w));Ep[i]=k*C;but=p*h*w*w*k} // coussin, pelage : ressort et amortisseur critiques
-    else{Ep[i]=0;but=Math.max(v<.55?0:v*c.restitution*Math.min(1,(v-.55)/.9)*Math.pow(Math.max(1,v/5),-.22),Math.min(3.5,p*.2/h))}
+    if(cm.hz){const w=6.283*cm.hz,k=1/(h*(2*w+h*w*w));Ep[i]=k*C;but=p*h*w*w*k;if(Hi[i]<1e6&&but>SORT)but=SORT} // coussin, pelage : ressort et amortisseur critiques
+    else{Ep[i]=0;but=Math.max(v<.55?0:v*c.restitution*Math.min(1,(v-.55)/.9)*Math.pow(Math.max(1,v/5),-.22),Math.min(Hi[i]<1e6?SORT:3.5,p*.2/h))}
     Bn[q]=but-vn-h*f;Cn[q]=1/(C+Ep[i])}
    // reprise : seulement pour un contact qui dure (pas un choc), et jamais plus que ce que le frottement permet
    const j=vn>-.55&&Cn[i*3]?retrouve(c):-1;if(j>=0){const o=j*7,q=i*3,l=clamp(mP[o+3]*REPRISE,0,Hi[i]),m=Mu[i]*l;let f=(mP[o+4]*tx+mP[o+5]*ty+mP[o+6]*tz)*REPRISE,e=(mP[o+4]*ux+mP[o+5]*uy+mP[o+6]*uz)*REPRISE;const s=Math.hypot(f,e);if(s>m){f*=m/s;e*=m/s}
