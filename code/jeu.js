@@ -51,6 +51,7 @@
 
 
 
+
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1078,7 +1079,7 @@ box(2.0,.05,3.7,.02,4.9,DY,6.35,form);box(2.04,.07,3.74,.02,4.9,DY-.06,6.35,blk)
  const vg=new THREE.Mesh(new THREE.PlaneGeometry(6,3.6),new THREE.MeshBasicMaterial({map:tex(128,128,c=>{const g=c.createRadialGradient(64,64,6,64,64,64);g.addColorStop(0,'rgba(90,60,255,.6)');g.addColorStop(1,'rgba(60,40,220,0)');c.fillStyle=g;c.fillRect(0,0,128,128)}),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));vg.rotation.y=-Math.PI/2;vg.position.set(WALLX-.015,DY+.7,6.9);scene.add(vg);
  const po=add(cyl_(.13,.12,.34,20),blk,5.6,DY+.2,7.85);for(let i=0;i<4;i++)add(cyl_(.015,.015,.45,8),std(['#c2452b','#e8e4da','#2f8c95','#d9b13a'][i]),(i-1.5)*.05,.2,.03*i-.04,po).rotation.z=(i-1.5)*.12;
 }
-solid(3.85,5.95,2.4,DY,4.45,8.2);for(const x of[4.1,5.7])for(const z of[4.75,7.95])post(x,z,.07,2.4);OFF=0;
+solid(3.85,5.95,2.4,DY+.027,4.45,8.2);for(const x of[4.1,5.7])for(const z of[4.75,7.95])post(x,z,.07,2.4);OFF=0;
 const GP=V(5.3,2.93,3.4),globe=add(sph_(.58,48,32),new THREE.MeshStandardMaterial({color:'#fff6df',emissive:'#ffe08a',roughness:.3}),GP.x,GP.y,GP.z);globe.castShadow=false;solid(GP.x-.42,GP.x+.42,2.36,3.45,GP.z-.42,GP.z+.42,false);
 
 /* --- petits objets de la table --- */
@@ -1352,7 +1353,7 @@ const grp=()=>{const g=new THREE.Group();scene.add(g);return g};
 dRem.pr={p:'table',s:[TX+.45,TZ-.1],e:[-.1,1]};dRem.q0=-.35;
 // salon : cendrier en verre sur la table, tasse du bureau
 {const g=grp();box(.6,.05,.6,.02,0,-.07,0,glassy,g);for(const s of[-1,1]){box(.6,.17,.1,.03,0,.02,s*.25,glassy,g);box(.1,.17,.6,.03,s*.25,.02,0,glassy,g)}thing(g,shapes.box(.3,.1,.3),.45,[TX-1.75,TY+.11,TZ+.2],{brk:8.5,mat:[glassy],n:16,q:.2,pr:{p:'table',s:[TX-.75,TZ-.05],e:[-1,.25]}})}
-{const m=cup(.17,.38,affM('tasse','#f3f1ec',{roughness:.2,side:2},267,230));add(tor_(.1,.026,10,24,Math.PI*1.1),porc,-.17,.02,0,m).rotation.z=Math.PI/2-.15;thing(m,shapes.cyl(.17,.38),.2,[4.14,DY+.24,6.22],{brk:7,mat:[porc],n:13,pr:{p:'desk',s:[4.6,7.05],e:[-1,-.15]}})}
+{const fg=window.FORME&&window.FORME(THREE,'tasse'),tm=affM('tasse','#f3f1ec',{roughness:.2,side:2},267,230),m=fg?add(fg,tm):cup(.17,.38,tm);if(!fg)add(tor_(.1,.026,10,24,Math.PI*1.1),porc,-.17,.02,0,m).rotation.z=Math.PI/2-.15;thing(m,shapes.cyl(.17,.38),.2,[4.14,DY+.24,6.22],{brk:7,mat:[porc],n:13,pr:{p:'desk',s:[4.6,7.05],e:[-1,-.15]}})}
 // cuisine : verre, mug à motifs, assiettes, passoire, casserole, flacons
 const K=(x,z,h)=>[x,CY+h/2+.012,z];
 thing(cup(.15,.38,glassy,.02),shapes.cyl(.15,.38),.14,K(-15.3,3.55,.38),{brk:6,mat:[glassy],n:14,pr:{p:'counter',s:[-15.2,2.5],e:[1,.05]}});
