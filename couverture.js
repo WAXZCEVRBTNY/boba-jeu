@@ -1,0 +1,54 @@
+// Couverture : vraie étoffe libre, qu'on froisse, qu'on mord et qu'on traîne
+// Sorti de index.html par outils/module.py. Reçoit du jeu : DOUX, SY, THREE, V, clamp, lerp, scene, solids, std, wb (fixes) ; cam (lus au dernier moment par JEU_).
+window.creeCouverture=function(JEU_){'use strict';const{DOUX,SY,THREE,V,clamp,lerp,scene,solids,std,wb}=JEU_;return(()=>{const NX=27,NY=21,LX=4.1,LY=3.1,n=NX*NY,dx=LX/(NX-1),dy=LY/(NY-1),p=new Float32Array(n*3),q=new Float32Array(n*3),cl=new Float32Array(n),or=new Uint16Array(n),U=3,MX=(NX-1)*U+1,MY=(NY-1)*U+1;
+ {const a=[...Array(n).keys()];let s=5;for(let i=n-1;i>0;i--){s=s*16807%2147483647;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}a.forEach((v,i)=>or[v]=i)}
+ const g=new THREE.PlaneGeometry(1,1,MX-1,MY-1),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2.4,uv.getY(i)*1.9);
+ const m=new THREE.Mesh(g,std(DOUX?'#4d4744':'#6a6360',{roughness:1,bumpMap:wb,bumpScale:5,side:2,envMapIntensity:.45}));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m);
+ // laine peignée : des couches de poils courts des deux côtés (ordinateur seulement)
+ if(DOUX){const K=11,pm=std('#7a716c',{roughness:1,envMapIntensity:.5,side:2});pm.defines={...pm.defines,POIL:''};pm.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vLu;varying float vLh;').replace('#include <begin_vertex>',`#include <begin_vertex>
+{float k=float(gl_InstanceID),c=${K}.,q=mod(k,c),d=k<c?1.:-1.;vLh=(q+1.)/c;vLu=uv;vec3 pe=vec3(sin(position.x*9.+position.z*5.),-.55,cos(position.z*8.-position.x*4.))*.5;transformed+=(normal*d+pe*vLh*vLh)*vLh*.036;}`);
+   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vLu;varying float vLh;vec2 lr_;float lh_(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`).replace('#include <map_fragment>',`{vec2 u=vLu*vec2(262.,250.)+vLh*vec2(.9,.6)*sin(vLu.yx*31.),i=floor(u),f=fract(u)-.5;float h=lh_(i),k=lh_(i+17.);vec2 o=(vec2(k,fract(k*7.7))-.5)*.5;float me=lh_(floor(vLu*vec2(64.,61.)+.35*sin(vLu.yx*190.))+3.);h=.32+.68*h*(.55+.45*me);float r2=dot(f-o,f-o)*4.6;if(vLh>h*(1.08-r2)||r2>1.)discard;lr_=vec2(k,h);diffuseColor.rgb*=mix(.42,1.16,vLh/h)*(.82+.36*k);}`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(vec3(lr_.x,fract(lr_.x*13.7),fract(lr_.x*41.3))-.5)*.95);').replace('#include <opaque_fragment>','{float z=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.);outgoingLight+=diffuseColor.rgb*z*.7*reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.01));}\n#include <opaque_fragment>')};pm.customProgramCacheKey=()=>'laine';
+  const L=new THREE.InstancedMesh(g,pm,K*2),I=new THREE.Matrix4();for(let i=0;i<K*2;i++)L.setMatrixAt(i,I);L.receiveShadow=true;L.castShadow=false;L.frustumCulled=false;scene.add(L);m.userData.laine=L}
+ const o={m,p,q,NX,NY,pin:null,wake:0,sleep:0,qui:null};
+ // le dessus de la couverture en un point (-9 s'il n'y en a pas là) : elle marche dessus au lieu de la traverser
+ o.haut=(x,z)=>{let h=-9;for(let k=0;k<n*3;k+=3){const a=p[k]-x,b=p[k+2]-z;if(a*a+b*b<.05&&p[k+1]>h)h=p[k+1]}return h};
+ o.boule=(x,y,z)=>{let s=9;const r=()=>(s=s*16807%2147483647)/2147483647-.5;for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=(j*NX+i)*3,a=i/(NX-1)-.5,b=j/(NY-1)-.5;p[k]=x+a*1.5+.16*Math.sin(b*9+a*5)+r()*.05;p[k+1]=y+.12+.5*(1-3.2*(a*a+b*b))+.16*Math.abs(Math.sin(a*13+b*4));p[k+2]=z+b*1.0+.12*Math.sin(a*11+b*3)+r()*.05}q.set(p);cl.fill(.05);o.sleep=0;o.wake=2;o.pin=null};
+ const bx=[];let nb=[];const H_=new Map();
+ const con=(A,B,L,s)=>{const X=p[B]-p[A],Y=p[B+1]-p[A+1],Z=p[B+2]-p[A+2],d=Math.sqrt(X*X+Y*Y+Z*Z)||1e-6,f=(d-L)/d*s;p[A]+=X*f;p[A+1]+=Y*f;p[A+2]+=Z*f;p[B]-=X*f;p[B+1]-=Y*f;p[B+2]-=Z*f};
+ const plie=(A,B,L,s)=>{const X=p[B]-p[A],Y=p[B+1]-p[A+1],Z=p[B+2]-p[A+2],d=Math.sqrt(X*X+Y*Y+Z*Z)||1e-6;if(d>=L)return;const f=(d-L)/d*s;p[A]+=X*f;p[A+1]+=Y*f;p[A+2]+=Z*f;p[B]-=X*f;p[B+1]-=Y*f;p[B+2]-=Z*f};
+ const tient=()=>{const g=o.pin;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const i=g.i+a,j=g.j+b;if(i<0||j<0||i>=NX||j>=NY)continue;const k=(j*NX+i)*3,d=Math.hypot(a,b),f=d<.1?1:.6*Math.exp(-d*d*.5);p[k]+=(g.v.x+a*dx*.2-p[k])*f;p[k+1]+=(g.v.y-.1*d-p[k+1])*f;p[k+2]+=(g.v.z+b*dy*.2-p[k+2])*f}};
+ // laine lourde : presque pas d'élan, aucune énergie rendue par les plis ou les contacts, et une vraie adhérence
+ // (en dessous d'un seuil de traction, un point posé ne bouge pas du tout : la couverture garde la forme qu'on lui a laissée)
+ const pv=new Float32Array(n*3),ap=new Uint8Array(n);let calme=0;
+ const pas=(dt,sph)=>{for(let k=0;k<n*3;k+=3){const c=ap[k/3];for(let e=0;e<3;e++){const v=clamp((p[k+e]-q[k+e])*(e==1?.96:c?.25:.86),-.24,.24);pv[k+e]=p[k+e];p[k+e]+=v}p[k+1]-=34*dt*dt}
+  // épaisseur : les plis s'empilent ; l'ordre des couches est fixe et leur hauteur ne varie que si la matière se déplace
+  H_.clear();for(let i=0;i<n;i++){const c=(Math.floor(pv[i*3]/.24)+500)*1000+Math.floor(pv[i*3+2]/.24)+500;let a=H_.get(c);if(!a)H_.set(c,a=[]);a.push(or[i])}
+  for(let i=0;i<n;i++){const c=(Math.floor(pv[i*3]/.24)+500)*1000+Math.floor(pv[i*3+2]/.24)+500,a=H_.get(c);let r=0;for(const v of a)if(v<or[i])r++;const t=.045+Math.min(.5,.045*Math.max(0,r-1)),d=t-cl[i];if(Math.abs(d)>.004)cl[i]+=clamp(d*.1,-.006,.006)}
+  for(let it=0;it<6;it++){for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=(j*NX+i)*3;if(i<NX-1)con(k,k+3,dx,.46);if(j<NY-1)con(k,k+NX*3,dy,.46);if(it<2&&i<NX-1&&j<NY-1){con(k,k+NX*3+3,Math.hypot(dx,dy),.1);con(k+3,k+NX*3,Math.hypot(dx,dy),.1)}if(it<3){if(i<NX-2)plie(k,k+6,dx*1.74,.2);if(j<NY-2)plie(k,k+NX*6,dy*1.74,.2)}}if(o.pin)tient()}
+  if(o.et>0){o.et-=dt;for(let i=0;i<n;i++){const k=i*3,X=o.T[i*2]-p[k],Z=o.T[i*2+1]-p[k+2],d=Math.hypot(X,Z)||1,m=Math.min(d*.05,.026);p[k]+=X/d*m;p[k+2]+=Z/d*m}}
+  const mu=o.et>0?.001:o.pin?.0035:lerp(.007,.02,calme);
+  for(let i=0;i<n;i++){const k=i*3;let to=0,pou=0;for(const s of sph){const X=p[k]-s[0],Y=p[k+1]-s[1],Z=p[k+2]-s[2],d=X*X+Y*Y+Z*Z,r=s[3]+.03;if(d<r*r&&d>1e-6){const e=Math.sqrt(d),m=Math.min(r-e,.05);pou=1;if(Y<.03&&s[4]){p[k+1]-=m*.7;p[k]+=X/e*m*.3;p[k+2]+=Z/e*m*.3}else{p[k]+=X/e*m;p[k+1]+=Y/e*m;p[k+2]+=Z/e*m}}}
+   let so=0;const x=p[k],z=p[k+2],y=p[k+1],h=cl[i];for(const b of nb){if(x<b.x0-.03||x>b.x1+.03||z<b.z0-.03||z>b.z1+.03||y>b.y1+h+.012||y<b.y0-.02)continue;const u=b.y1+h-y,a=[x-b.x0+.03,b.x1+.03-x,z-b.z0+.03,b.z1+.03-z],mn=Math.min(...a);if(u<mn+.12||u<h+.1){so=Math.max(so,b.y1+h);to=1}else{const e=a.indexOf(mn);if(e==0)p[k]=b.x0-.03;else if(e==1)p[k]=b.x1+.03;else if(e==2)p[k+2]=b.z0-.03;else p[k+2]=b.z1+.03}}
+   if(p[k+1]<h+.012){so=Math.max(so,h);to=1}
+   if(to&&p[k+1]<so)p[k+1]=Math.min(so,pv[k+1]>so?so:Math.max(p[k+1],pv[k+1]+.02));
+   ap[i]=to;if(to&&!pou){const X=p[k]-pv[k],Z=p[k+2]-pv[k+2],d=Math.hypot(X,Z);if(d<=mu){p[k]=pv[k];p[k+2]=pv[k+2]}else{const f=(d-mu)/d;p[k]=pv[k]+X*f;p[k+2]=pv[k+2]+Z*f}}
+   if(!o.pin){const X=p[k]-pv[k],Z=p[k+2]-pv[k+2],d=Math.hypot(X,Z);if(d>.07){p[k]=pv[k]+X/d*.07;p[k+2]=pv[k+2]+Z/d*.07}p[k+1]=Math.min(p[k+1],pv[k+1]+.05)}
+   // la vitesse gardée est celle du déplacement réel, sans jamais remonter toute seule
+   q[k]=pou?p[k]:pv[k];q[k+2]=pou?p[k+2]:pv[k+2];q[k+1]=pou||to||p[k+1]>pv[k+1]?p[k+1]:pv[k+1]}
+  if(o.pin)tient()};
+ const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),tmp=new Float32Array(MX*NY*3),P_=g.attributes.position,rd=new Float32Array(n*3),rd2=new Float32Array(n*3);
+ const rond=(a,b)=>{for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=(j*NX+i)*3,l=i?k-3:k,r=i<NX-1?k+3:k,u=j?k-NX*3:k,v=j<NY-1?k+NX*3:k;for(let e=0;e<3;e++)b[k+e]=a[k+e]*.56+(a[l+e]+a[r+e]+a[u+e]+a[v+e])*.11}};
+ const lisse=()=>{rond(p,rd2);rond(rd2,rd);for(let i=0;i<n;i++)rd[i*3+1]+=.008;for(let j=0;j<NY;j++)for(let x=0;x<MX;x++){const i=Math.min(NX-2,x/U|0),t=x/U-i,r=j*NX,a=(r+Math.max(0,i-1))*3,b=(r+i)*3,c=(r+i+1)*3,d=(r+Math.min(NX-1,i+2))*3;for(let e=0;e<3;e++)tmp[(j*MX+x)*3+e]=cr(rd[a+e],rd[b+e],rd[c+e],rd[d+e],t)}
+  for(let y=0;y<MY;y++){const j=Math.min(NY-2,y/U|0),t=y/U-j,a=Math.max(0,j-1)*MX,b=j*MX,c=(j+1)*MX,d=Math.min(NY-1,j+2)*MX;for(let x=0;x<MX;x++)for(let e=0;e<3;e++)P_.array[(y*MX+x)*3+e]=cr(tmp[(a+x)*3+e],tmp[(b+x)*3+e],tmp[(c+x)*3+e],tmp[(d+x)*3+e],t)}P_.needsUpdate=true;g.computeVertexNormals()};
+ const fr_=new THREE.Frustum(),fm_=new THREE.Matrix4(),fs_=new THREE.Sphere(V(),2.4);o.vue=()=>{const L=m.userData.laine;if(!L)return;fs_.center.copy(o.c);const d=o.c.distanceTo(JEU_.cam.position);L.visible=m.visible&&d<17&&fr_.setFromProjectionMatrix(fm_.multiplyMatrices(JEU_.cam.projectionMatrix,JEU_.cam.matrixWorldInverse)).intersectsSphere(fs_)};
+ o.c=V();let ac=0;o.tick=(dt,sph)=>{let x0=9e9,x1=-9e9,z0=9e9,z1=-9e9,cx=0,cy=0,cz=0;for(let k=0;k<n*3;k+=3){const x=p[k],z=p[k+2];x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);cx+=x;cy+=p[k+1];cz+=z}o.c.set(cx/n,cy/n,cz/n);
+  // elle ne se réveille que si on la touche en bougeant ; sinon elle se fige là où elle est
+  const near=sph.some(s=>s[0]>x0-.3&&s[0]<x1+.3&&s[2]>z0-.3&&s[2]<z1+.3&&s[1]<cy/n+1.6&&s[5]>.12);if(o.pin||near||o.et>0){o.sleep=0;calme=0}if(o.sleep>12)return;nb=solids.filter(b=>!b.hum&&b.x1>x0-.3&&b.x0<x1+.3&&b.z1>z0-.3&&b.z0<z1+.3);
+  ac=Math.min(ac+dt,.05);let k_=0;while(ac>1/60){ac-=1/60;pas(1/60,sph);k_=1}if(!k_)return;let mv=0,ch=0;for(let k=0;k<n*3;k+=3){mv=Math.max(mv,Math.abs(p[k]-pv[k]),Math.abs(p[k+1]-pv[k+1]),Math.abs(p[k+2]-pv[k+2]));if(!ap[k/3]&&pv[k+1]-p[k+1]>.02)ch++}
+  if(!o.pin&&!near&&ch<n*.04)calme=Math.min(1,calme+dt/1.1);o.sleep=mv<.003||calme>=1?o.sleep+1:0;lisse()};
+ // bord ou coin le plus proche d'un point
+ o.bord=(v,R_=9)=>{let b=null,bs=R_;for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){if(i&&j&&i<NX-1&&j<NY-1)continue;const k=(j*NX+i)*3,d=Math.hypot(p[k]-v.x,(p[k+1]-v.y)*.6,p[k+2]-v.z)-((i==0||i==NX-1)&&(j==0||j==NY-1)?.35:0);if(d<bs){bs=d;b={i,j,d,x:p[k],y:p[k+1],z:p[k+2]}}}return b};
+ o.prend=(b,v)=>{o.pin={i:b.i,j:b.j,v:v.clone()};o.sleep=0};o.lache=()=>{o.pin=null;o.sleep=0;o.qui=null};
+ o.etale=T=>{const cx=o.c.x,cz=o.c.z;let a=0,b=0,c=0;for(let k=0;k<n*3;k+=3){const X=p[k]-cx,Z=p[k+2]-cz;a+=X*X;b+=X*Z;c+=Z*Z}let th=.5*Math.atan2(2*b,a-c);const e=(NY>>1)*NX*3,f=e+(NX-1)*3;if((p[f]-p[e])*Math.cos(th)+(p[f+2]-p[e+2])*Math.sin(th)<0)th+=Math.PI;const C=Math.cos(th),S_=Math.sin(th);o.T=new Float32Array(n*2);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const u=i/(NX-1)-.5,v=j/(NY-1)-.5,x=u*LX*.74+.1*Math.sin(v*9+u*4),z=v*LY*.82+.12*Math.sin(u*8+1);o.T[(j*NX+i)*2]=cx+x*C-z*S_;o.T[(j*NX+i)*2+1]=cz+x*S_+z*C}o.et=T;o.sleep=0};
+ o.maison=()=>{o.et=0;o.lache();o.boule(-1.35,SY,2.35);for(let i=0;i<130;i++){nb=solids.filter(b=>!b.hum&&b.x1>-4&&b.x0<1.5&&b.z1>.5&&b.z0<5);pas(1/60,[])}lisse();o.sleep=0};o.maison();return o})()};
