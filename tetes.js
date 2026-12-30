@@ -1,9 +1,10 @@
+// Identités et 53 expressions reportées depuis ICT-FaceKit (USC Institute for Creative Technologies, licence MIT, © 2020), recettes d'humeurs d'après face-3d (licence MIT).
 // Têtes des humains : peau, yeux, sourcils, cils, dents, barbe et cheveux, à partir de visages.js
 // TETES() déplie les données ; poseTete() monte une tête sur le squelette et rend visage(c), qui règle les expressions.
 window.TETES=async()=>{const A=window.VISAGES;if(!A||typeof DecompressionStream=='undefined')return null;window.VISAGES=null;const R={};
  for(const k in A){const a=A[k],s=atob(a.b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
   const r=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),T={i:Int16Array,u:Uint16Array,b:Uint8Array},t=n=>{const q=a.ix[n];return q?new T[q[0]](r,q[1],q[2]):null};
-  const im=await Promise.all([a.tx,a.rx,...(a.hx?[a.hx]:[])].map(async u=>{const i=new Image();i.src=u;await i.decode();return i}));R[k]={n:a.n,t,im,oeil:a.oeil,mo:a.mo,q:a.q,qm:a.qm,y0:a.y0,hj:a.hj}}
+  const im=await Promise.all([a.tx,a.rx,...(a.hx?[a.hx]:[])].map(async u=>{const i=new Image();i.src=u;await i.decode();return i}));R[k]={n:a.n,t,im,oeil:a.oeil,mo:a.mo,q:a.q,qm:a.qm,y0:a.y0,hj:a.hj,ex:a.ex,xs:a.xs}}
  return R};
 window.poseTete=({THREE,F,DOUX,fin},d,{os,ID,J0,sk,G,pcs})=>{
  const hb=os[ID.hea],B=J0.hea,t=d.t,O=[0,0,0];
@@ -22,11 +23,16 @@ window.poseTete=({THREE,F,DOUX,fin},d,{os,ID,J0,sk,G,pcs})=>{
  ge.setAttribute('position',at(p,3));ge.setAttribute('normal',at(nn,3));ge.setAttribute('uv',at(uv,2));ge.setAttribute('skinIndex',si);ge.setAttribute('skinWeight',sw);ge.setIndex(at(idx,1));
  const MP=[],MN=[];for(const k of d.mo){const j=cumul('j_'+k),a=t('m_'+k),m=j.length,D=new Float32Array(N*3),P=p.slice();for(let i=0;i<m;i++)for(let e=0;e<3;e++){const v=a[e*m+i]/d.qm;D[j[i]*3+e]=v;P[j[i]*3+e]+=v}const n=normales(P);for(let i=0;i<n.length;i++)n[i]-=nn[i];MP.push(at(D,3));MN.push(at(n,3))}
  ge.morphAttributes.position=MP;ge.morphAttributes.normal=MN;ge.morphTargetsRelative=true;ge.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,6.4,0),1.2);
+ /* --- formes ICT-FaceKit (53) : stockées en creux, mélangées ici en un seul déplacement que le shader ajoute après les formes d'origine --- */
+ const EX=d.ex||[],XS=d.xs||[],XI=Object.fromEntries(EX.map((k,i)=>[k,i])),aI=new Float32Array(N*3),aN=new Float32Array(N*3),bI=at(aI,3),bN=at(aN,3);bI.setUsage(THREE.DynamicDrawUsage);bN.setUsage(THREE.DynamicDrawUsage);ge.setAttribute('aIct',bI);ge.setAttribute('aIctN',bN);let rubA=null,rubI=null;
+ const FX=EX.map((k,e)=>{const j=cumul('x'+e+'j'),m=t('x'+e+'m'),n=j.length,D=new Float32Array(n*3),P=p.slice();for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=(m[c*n+i]-128)*XS[e];D[i*3+c]=v;P[j[i]*3+c]+=v}const nm=normales(P),Nd=new Float32Array(n*3);for(let i=0;i<n;i++)for(let c=0;c<3;c++)Nd[i*3+c]=nm[j[i]*3+c]-nn[j[i]*3+c];
+  const jr=cumul('y'+e+'j'),mr=t('y'+e+'m'),r=jr.length,Dr=new Float32Array(r*3);for(let i=0;i<r;i++)for(let c=0;c<3;c++)Dr[i*3+c]=(mr[c*r+i]-128)*XS[e];return{j,D,Nd,jr,Dr}});
+ const ict_=(m,nor)=>{const o=m.onBeforeCompile,ck=m.customProgramCacheKey;m.onBeforeCompile=(s,r)=>{o&&o.call(m,s,r);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aIct'+(nor?',aIctN':'')+';').replace('#include <morphtarget_vertex>','#include <morphtarget_vertex>\ntransformed+=aIct;');if(nor)s.vertexShader=s.vertexShader.replace('#include <morphnormal_vertex>','#include <morphnormal_vertex>\nobjectNormal+=aIctN;')};m.customProgramCacheKey=()=>(ck?ck.call(m):'')+'ict'+nor};
  const tex=(i,c)=>{const x=new THREE.Texture(i);if(c)x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=8;x.needsUpdate=true;return x};
  // la lumière entre un peu sous la peau et en ressort plus rouge : le passage à l'ombre est doux et chaud
  const SSS=THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 wp_=vec3(.23,.09,.05);vec3 irradiance=clamp((vec3(dot(geometryNormal,directLight.direction))+wp_)/(1.+wp_),0.,1.)*directLight.color;');
  const pm=fin(new THREE.MeshStandardMaterial({map:tex(d.im[0],1),bumpMap:tex(d.im[1]),bumpScale:.8,roughness:F?.5:.53,envMapIntensity:.8}),2,.05,.28,{uv:[34,22]});
- pm.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>',SSS)};pm.customProgramCacheKey=()=>'peau2';
+ pm.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>',SSS)};pm.customProgramCacheKey=()=>'peau2';ict_(pm,1);
  const pose=(g,m)=>{const a=new THREE.SkinnedMesh(g,m);a.frustumCulled=false;a.receiveShadow=true;a.bind(sk,new THREE.Matrix4());G.add(a);pcs.push(a);return a};
  const peau=pose(ge,pm),visages=[peau];peau.castShadow=true;
  /* --- barbe courte : couches de poils couchés vers le bas --- */
@@ -37,10 +43,10 @@ vR=position;vL=aL;vH=(float(gl_InstanceID)+1.)/${K}.;{vec3 fl=(skinMatrix*vec4(s
    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vR;varying float vH,vL;float hb_(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float gb_;`).replace('#include <map_fragment>',`{float A=0.,te=0.;for(int n=0;n<2;n++){float dn=n==0?330.:455.;float px=length(fwidth(vR))*dn;dn*=exp2(-ceil(max(0.,log2(px*1.3))));vec3 vq=n==0?vR:vec3(vR.x*.83+vR.z*.56,vR.y,vR.z*.83-vR.x*.56)+.37;
 vec3 q=vq*dn+vec3(0.,vH*2.2,0.),c=floor(q),f=fract(q)-.5;float g_=hb_(c+float(n)*41.);if(g_>.42+.75*vL)continue;float len=(.35+.65*hb_(c+5.))*(n==0?1.:.72);vec3 o=(vec3(hb_(c+7.),hb_(c+13.),hb_(c+29.))-.5)*.5;float r=length((f-o)*vec3(1.,.5,1.)),a=(.285*(1.-.7*vH/len)-r)/.22+.5;if(vH>len*(.4+.6*vL))continue;if(a>A){A=a;te=hb_(c+3.);gb_=g_;}}
-if(A<.12)discard;diffuseColor.a=clamp(A,0.,1.);diffuseColor.rgb=mix(vec3(.03,.0205,.0145),vec3(.1,.062,.039),te*.9)*(.6+.55*vH);}`)};bm.customProgramCacheKey=()=>'barbe'+K;bm.alphaToCoverage=true;
+if(A<.12)discard;diffuseColor.a=clamp(A,0.,1.);diffuseColor.rgb=mix(vec3(.03,.0205,.0145),vec3(.1,.062,.039),te*.9)*(.6+.55*vH);}`)};bm.customProgramCacheKey=()=>'barbe'+K;ict_(bm,1);bm.alphaToCoverage=true;
   const b=pose(gb,bm);b.coque=K;visages.push(b)}
  /* --- sourcils et cils : un ruban effilé par poil --- */
- {const g=new THREE.BufferGeometry(),q=xyz('rp',d.q,d.y0,B),c=t('rc'),C=new Float32Array(q.length),k=F?[.075,.043,.026]:[.026,.017,.012];for(let i=0;i<c.length;i++)for(let e=0;e<3;e++)C[i*3+e]=k[e]*c[i]/180;g.setAttribute('position',at(q,3));g.setAttribute('color',at(C,3));g.setIndex(at(cumul('ri'),1));g.computeVertexNormals();g.morphAttributes.position=d.mo.map(k=>at(xyz('r_'+k,d.qm),3));g.morphTargetsRelative=true;const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,envMapIntensity:.4,side:2}));m.receiveShadow=true;m.frustumCulled=false;hb.add(m);visages.push(m)}
+ {const g=new THREE.BufferGeometry(),q=xyz('rp',d.q,d.y0,B),c=t('rc'),C=new Float32Array(q.length),k=F?[.075,.043,.026]:[.026,.017,.012];for(let i=0;i<c.length;i++)for(let e=0;e<3;e++)C[i*3+e]=k[e]*c[i]/180;g.setAttribute('position',at(q,3));g.setAttribute('color',at(C,3));g.setIndex(at(cumul('ri'),1));g.computeVertexNormals();g.morphAttributes.position=d.mo.map(k=>at(xyz('r_'+k,d.qm),3));g.morphTargetsRelative=true;const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,envMapIntensity:.4,side:2}));m.receiveShadow=true;m.frustumCulled=false;hb.add(m);visages.push(m);rubA=new Float32Array(q.length);rubI=at(rubA,3);rubI.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aIct',rubI);ict_(m.material,0)}
  /* --- dents et langue --- */
  const de=(()=>{const g=new THREE.BufferGeometry(),q=xyz('dp',d.q,d.y0,B),c=t('dc'),C=new Float32Array(q.length);for(let i=0;i<c.length;i++){const v=c[i]/255;C.set(c[i]?[.62*v,.565*v,.47*v]:[.26,.075,.07],i*3)}g.setAttribute('position',at(q,3));g.setAttribute('color',at(C,3));g.setIndex(at(cumul('di'),1));g.computeVertexNormals();g.morphAttributes.position=['ouvre','rond'].map(k=>at(xyz('d_'+k,d.qm),3));g.morphTargetsRelative=true;const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.24,envMapIntensity:.35,side:2}));m.frustumCulled=false;m.visible=false;hb.add(m);return m})();
  /* --- yeux : blanc veiné, iris en fibres, cornée brillante ; une ombre fixe sous les paupières --- */
@@ -61,9 +67,27 @@ diffuseColor.rgb=mix(i,b,smoothstep(.375,.415,r));}`).replace('#include <opaque_
   const hm=DOUX?new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:F?.5:.6,anisotropy:.7,specularIntensity:F?.42:.22,specularColor:new THREE.Color(F?'#d9b58e':'#b99a80'),envMapIntensity:.4,side:2}):new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,envMapIntensity:.4,side:2});const r=new THREE.Mesh(g,hm);r.castShadow=r.receiveShadow=true;r.frustumCulled=false;hb.add(r)}
  /* --- expressions : paupières qui suivent le regard, sourire, sourcils, bouche --- */
  const J=Object.fromEntries(d.mo.map((k,i)=>[k,i])),bo=(v,a,b)=>Math.min(b,Math.max(a,v));let ph=0;
+ const W=new Float32Array(EX.length),W0=new Float32Array(EX.length).fill(-1);let jo=0,tt=0;
+ // humeurs : recettes de face-3d (assets/moods.json) ; la mâchoire passe par la forme d'origine « ouvre », que les dents suivent
+ const HU={eRi:{mouthSmile:.9,mouthUpperUp:.5,mouthLowerDown:.3,jawOpen:.35,cheekSquint:.7,eyeSquint:.4},eTr:{mouthFrown:.6,browInnerUp:.7,mouthShrugLower:.4,mouthPress:.15},eFa:{browDown:.9,eyeSquint:.35,noseSneer:.35,mouthPress:.4,mouthFrown:.2},eSu:{browInnerUp:.8,browOuterUp:.8,eyeWide:.6,jawOpen:.35,mouthFunnel:.15},eIq:{browInnerUp:.9,browDown:.25,mouthStretch:.3,mouthPress:.25,eyeWide:.1},eSc:{browOuterUp_L:.9,browInnerUp_L:.4,browDown_R:.5,mouthDimple_R:.3},eEn:{eyeBlink:.45,browInnerUp:.15,jawOpen:.04}};
+ const met=(k,x)=>{if(k=='jawOpen'){jo+=x;return}const i=XI[k];if(i!=null)W[i]+=x;else{const a=XI[k+'_L'];if(a!=null){W[a]+=x;W[XI[k+'_R']]+=x}}},fo=k=>W[XI[k]]||0;
+ // micro-expressions au repos : une contraction brève, souvent d'un seul côté
+ const MI=[['mouthSmile_L',.3],['mouthSmile_R',.3],['browInnerUp',.4],['browOuterUp_L',.5],['browOuterUp_R',.5],['mouthPress',.4],['noseSneer_L',.3],['cheekSquint',.4],['eyeSquint',.4],['mouthShrugLower',.35],['mouthLeft',.3],['mouthRight',.3],['mouthPucker',.25],['browDown',.3],['mouthDimple_L',.4]],mi={t:2+Math.random()*4,k:0,u:1,d:1};
  const visage=(c,cl)=>{const mo=bo(c.mo||0,0,1.2),sm=bo(c.sm||0,0,1),bas=bo(-(c.yy||0)/34,0,.5),haut=bo((c.yy||0)/40,0,.4);if(mo>.02)ph+=.21;const ro=mo*(.35+.35*Math.sin(ph)+.3*Math.sin(ph*.43+1)),v={cil:bo(cl+bas*(1-cl)+.10*sm*(1-cl),0,1),sourire:sm*.72*(1-.35*mo),haut:bo(c.br||0,0,1.2)+haut*.4,fronce:bo(c.fr||0,0,1.2),ouvre:mo*.62,rond:bo(ro,0,1)*.7};
-  for(const m of visages)for(const k in v)m.morphTargetInfluences[J[k]]=v[k];de.visible=v.ouvre>.03||v.rond>.05;de.morphTargetInfluences[0]=v.ouvre;de.morphTargetInfluences[1]=v.rond;oc.value=v.cil};
- return{geo:ge,cal:ca,yx,visage,lum,peau,pm}};
+  let bouche=0;if(EX.length){W.fill(0);jo=0;tt+=1/60;const fr=v.fronce,br=v.haut;
+   // ce que le visage faisait déjà gagne ses muscles voisins : joues et pattes d'oie du sourire, nez et lèvres du froncement, yeux qui s'ouvrent avec les sourcils
+   met('cheekSquint',.5*sm);met('mouthDimple',.2*sm);met('eyeSquint',.25*sm*sm);met(F?'mouthSmile_L':'mouthSmile_R',.1*sm);met('noseSneer',.3*fr);met('mouthPress',.25*fr);met('eyeSquint',.2*fr);met('eyeWide',.3*br);met('browOuterUp',.2*br);
+   // parler : la bouche passe par plusieurs formes au lieu d'un seul va-et-vient
+   if(mo>.02){const a=Math.sin(ph*.61+2),b=Math.sin(ph*.37),e=Math.sin(ph*.23+1);met('mouthFunnel',mo*.4*Math.max(0,a));met('mouthStretch',mo*.3*Math.max(0,-a));met('mouthUpperUp',mo*.3*Math.max(0,b));met('mouthLowerDown',mo*.35*Math.max(0,-b));met('mouthPucker',mo*.25*Math.max(0,e))}
+   met('eyeLookDown',bas*1.2);met('eyeLookUp',haut*1.2);
+   let hs=0;for(const k in HU){const x=bo(c[k]||0,0,1);if(x>.01){hs+=x;for(const q in HU[k])met(q,HU[k][q]*x)}}
+   if(mi.u>=1){if(cl<.8&&hs<.5&&(mi.t-=1/60)<0){mi.t=1.5+Math.random()*5;mi.k=Math.random()*MI.length|0;mi.u=0;mi.d=.5+Math.random()*.9}}else{mi.u+=1/60/mi.d;const e=bo(mi.u/.3,0,1)*bo((1-mi.u)/.4,0,1),q=MI[mi.k];met(q[0],q[1]*e*e*(3-2*e))}
+   v.ouvre=bo(v.ouvre+jo*.9,0,1);bouche=fo('mouthUpperUp_L')+fo('mouthLowerDown_L')+fo('mouthFunnel')+fo('mouthStretch_L')+.5*fo('mouthSmile_L');
+   let ch=0;for(let e=0;e<W.length;e++)if(Math.abs(W[e]-W0[e])>.004){ch=1;break}
+   if(ch){W0.set(W);aI.fill(0);aN.fill(0);if(rubA)rubA.fill(0);for(let e=0;e<W.length;e++){const w=W[e];if(Math.abs(w)<.004)continue;const f=FX[e],j=f.j,D=f.D,Nd=f.Nd;for(let i=0,n=j.length;i<n;i++){const o=j[i]*3,q=i*3;aI[o]+=w*D[q];aI[o+1]+=w*D[q+1];aI[o+2]+=w*D[q+2];aN[o]+=w*Nd[q];aN[o+1]+=w*Nd[q+1];aN[o+2]+=w*Nd[q+2]}
+     if(rubA){const jr=f.jr,Dr=f.Dr;for(let i=0,n=jr.length;i<n;i++){const o=jr[i]*3,q=i*3;rubA[o]+=w*Dr[q];rubA[o+1]+=w*Dr[q+1];rubA[o+2]+=w*Dr[q+2]}}}bI.needsUpdate=bN.needsUpdate=true;if(rubI)rubI.needsUpdate=true}}
+  for(const m of visages)for(const k in v)m.morphTargetInfluences[J[k]]=v[k];de.visible=v.ouvre>.03||v.rond>.05||bouche>.25;de.morphTargetInfluences[0]=v.ouvre;de.morphTargetInfluences[1]=v.rond;oc.value=v.cil};
+ return{geo:ge,cal:ca,yx,visage,lum,peau,pm,EX}};
 /* ---------- Mains : la gauche vient des données, la droite est son reflet. Quinze phalanges par main, pliées par pose(k,…). ---------- */
 window.poseMains=({THREE,F,DOUX,fin},d,{os,ID,J0,G,pcs,RM})=>{if(!d.hj)return null;const t=d.t,V=a=>new THREE.Vector3(...a),x=new THREE.Texture(d.im[2]);x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=8;x.needsUpdate=true;
  const SSS=THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 wp_=vec3(.23,.09,.05);vec3 irradiance=clamp((vec3(dot(geometryNormal,directLight.direction))+wp_)/(1.+wp_),0.,1.)*directLight.color;');
