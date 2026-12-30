@@ -10,6 +10,7 @@
      bord(d,e)         distance qui reste à l'objet avant le bord de son support, dans la direction e
    Le solveur repart des impulsions du pas précédent (piles stables), s'accorde des tours de plus dans les cas durs,
    et un objet rapide s'arrête au contact d'un corps fixe au lieu de le traverser.
+   Un objet endormi se réveille quand ce qui le portait s'en va (cassé, emporté, rangé).
    ============================================================================ */
 window.PHYSIQUE=function(ctx){
 const{THREE,CANNON,W,PM}=ctx,G=39,DYN=CANNON.Body.DYNAMIC,CIN=CANNON.Body.KINEMATIC,DORT=CANNON.Body.SLEEPING,clamp=(x,a,b)=>x<a?a:x>b?b:x,V3=(x,y,z)=>new CANNON.Vec3(x,y,z);
@@ -40,9 +41,10 @@ function retiens(E,n){if(n>mCle.length){const k=Math.max(n,mCle.length*2);mCle=n
 function retrouve(c){let j=mTete.get(cle(c.bi,c.bj));if(j===undefined)return-1;const q=c.bi.quaternion,r=c.ri,ix=-q.x,iy=-q.y,iz=-q.z,w=q.w,tx=2*(iy*r.z-iz*r.y),ty=2*(iz*r.x-ix*r.z),tz=2*(ix*r.y-iy*r.x),x=r.x+w*tx+iy*tz-iz*ty,y=r.y+w*ty+iz*tx-ix*tz,z=r.z+w*tz+ix*ty-iy*tx;
  let m=PRES,k=-1;for(;j>=0;j=mSuiv[j]){const o=j*7,d=(mP[o]-x)**2+(mP[o+1]-y)**2+(mP[o+2]-z)**2;if(d<m){m=d;k=j}}return k}
 let VL=new Float64Array(6*64);const corps=[],chocs=new Map(),frotte=new Map();
+const STA=CANNON.Body.STATIC;
 class Solveur extends CANNON.GSSolver{
  solve(h,world){const E=this.equations,n=E.length;if(!n)return 0;if(n>CAP)grandit(Math.max(n,CAP*2));corps.length=0;
-  const pose=b=>{const k=corps.length;corps.push(b);b.updateSolveMassProperties();b.rs_=0;if(VL.length<6*(k+1)){const v=new Float64Array(VL.length*2);v.set(VL);VL=v}VL.fill(0,k*6,k*6+6);return b.k_=k};
+  const pose=b=>{const k=corps.length;corps.push(b);b.updateSolveMassProperties();b.rs_=0;if(b.ap_===undefined){b.ap_=[];b.na_=0;b.ep_=b.ep_||0}else if(b.sleepState!=DORT)b.na_=0;if(VL.length<6*(k+1)){const v=new Float64Array(VL.length*2);v.set(VL);VL=v}VL.fill(0,k*6,k*6+6);return b.k_=k};
   for(let i=0;i<n;i++){const c=E[i];c.bi.k_=c.bj.k_=-1}
   for(let i=0;i<n;i++){const c=E[i],a=c.bi,b=c.bj;ia[i]=a.k_<0?pose(a):a.k_;ib[i]=b.k_<0?pose(b):b.k_;
    const ma=a.invMassSolve,mb=b.invMassSolve,A=a.invInertiaWorldSolve.elements,D=b.invInertiaWorldSolve.elements;
@@ -86,11 +88,14 @@ class Solveur extends CANNON.GSSolver{
    if(som<1e-7){it++;break}if(it==N-1&&N<LIM){let t=0;for(let i=0;i<n;i++)t+=La[i*3];if(som>t*FIN)N++}}
   for(let k=0;k<corps.length;k++){const b=corps[k],o=k*6;if(b.type!=DYN||b.sleepState==DORT)continue;const v=b.velocity,w=b.angularVelocity;v.x+=V[o];v.y+=V[o+1];v.z+=V[o+2];w.x+=V[o+3];w.y+=V[o+4];w.z+=V[o+5]}
   // résistance au roulement, puis relevé des chocs et des frottements
-  for(let i=0;i<n;i++){const c=E[i],l=La[i*3],a=c.bi,b=c.bj;c.multiplier=l/h;if(!c.cm_||l<=0)continue;const ro=c.cm_.ro||0;if(a.type==DYN)a.rs_+=ro*l*c.ri.length();if(b.type==DYN)b.rs_+=ro*l*c.rj.length();note(c,l/h)}
+  for(let i=0;i<n;i++){const c=E[i],l=La[i*3],a=c.bi,b=c.bj;c.multiplier=l/h;if(!c.cm_||l<=0)continue;const ro=c.cm_.ro||0;if(a.type==DYN)a.rs_+=ro*l*c.ri.length();if(b.type==DYN)b.rs_+=ro*l*c.rj.length();note(c,l/h);if(a.type==DYN&&b.type!=STA)appui(a,b);if(b.type==DYN&&a.type!=STA)appui(b,a)}
   retiens(E,n);
   for(const b of corps)if(b.rs_&&b.type==DYN&&b.sleepState!=DORT){const w=b.angularVelocity,s=w.length();if(s<1e-6)continue;const e=b.invInertiaWorldSolve.elements,x=w.x/s,y=w.y/s,z=w.z/s,k=b.rs_*(x*(e[0]*x+e[1]*y+e[2]*z)+y*(e[3]*x+e[4]*y+e[5]*z)+z*(e[6]*x+e[7]*y+e[8]*z));w.scale(k<s?1-k/s:0,w)}
   return it}
 }
+// ce sur quoi chaque objet s'appuie (hors murs et meubles), et où c'était : un objet endormi dont l'appui est parti (cassé, pris dans la gueule, rangé) se réveille et tombe
+function appui(b,o){if(b.sleepState==DORT)return;const A=b.ap_,n=b.na_;for(let i=0;i<n;i++)if(A[i*4]==o)return;const p=o.position,k=n*4;A[k]=o;A[k+1]=p.x;A[k+2]=p.y;A[k+3]=p.z;b.na_=n+1}
+function lache(b){const A=b.ap_;for(let i=0,n=b.na_;i<n;i++){const o=A[i*4],p=o.position;if(!o.world||!o.collisionFilterMask||(p.x-A[i*4+1])**2+(p.y-A[i*4+2])**2+(p.z-A[i*4+3])**2>1e-4)return true}return false}
 // ce que chaque objet a senti pendant l'image : le plus gros choc (vitesse d'approche, masse entraînée) et le frottement
 function note(c,f){const v=-c.vn_;for(let s=0;s<2;s++){const b=s?c.bj:c.bi,o=s?c.bi:c.bj;if(!b.objet||b.type!=DYN||o.type==CIN)continue;
   if(v>.75){const e=.5*c.me_*v*v,k=chocs.get(b);if(!k||e>k.e)chocs.set(b,{e,v,o})}
@@ -98,9 +103,9 @@ function note(c,f){const v=-c.vn_;for(let s=0;s<2;s++){const b=s?c.bj:c.bi,o=s?c
 {const s=new Solveur();s.iterations=W.solver.iterations;s.tolerance=W.solver.tolerance;W.solver=s}
 // rien ne traverse une tablette ou une cloison : un objet qui va parcourir plus que sa demi-épaisseur en un pas regarde devant lui ;
 // s'il y a un corps fixe sur le trajet, il s'arrête juste au contact, et retrouve sa vitesse au pas suivant, où le choc se calcule normalement
-const STA=CANNON.Body.STATIC,_ray=new CANNON.RaycastResult(),_de=V3(),_vers=V3(),freins=[],OPT={skipBackfaces:true};
+const _ray=new CANNON.RaycastResult(),_de=V3(),_vers=V3(),freins=[],OPT={skipBackfaces:true};
 const epais=b=>{let m=0;for(const s of b.shapes)m=Math.max(m,s.halfExtents?Math.min(s.halfExtents.x,s.halfExtents.y,s.halfExtents.z):s.height!==undefined?Math.min(s.height/2,s.radiusTop,s.radiusBottom):s.radius||s.boundingSphereRadius*.5);return b.ep_=m||.05};
-W.addEventListener('preStep',()=>{const h=W.dt;for(const b of W.bodies){if(b.type!=DYN||b.sleepState==DORT)continue;const v=b.velocity,l=v.length()*h;if(l<.03)continue;const e=b.ep_||epais(b);if(l<e)continue;
+W.addEventListener('preStep',()=>{const h=W.dt;for(const b of W.bodies){if(b.type!=DYN)continue;if(b.sleepState==DORT){if(b.na_&&lache(b)){b.na_=0;b.wakeUp()}continue}const v=b.velocity,l=v.length()*h;if(l<.03)continue;const e=b.ep_||epais(b);if(l<e)continue;
   const p=b.position,k=(l+e)/l*h;_de.copy(p);_vers.set(p.x+v.x*k,p.y+v.y*k,p.z+v.z*k);_ray.reset();W.raycastClosest(_de,_vers,OPT,_ray);if(!_ray.hasHit||_ray.body.type!=STA)continue;
   const d=Math.max(0,_ray.distance-e*.9);if(d>=l)continue;freins.push(b,v.x,v.y,v.z);v.scale(d/l,v)}});
 W.addEventListener('postStep',()=>{for(let i=0;i<freins.length;i+=4)freins[i].velocity.set(freins[i+1],freins[i+2],freins[i+3]);freins.length=0});
