@@ -1,0 +1,113 @@
+/* ============================================================================
+   LE CORPS DE BOBA DANS JOLT, QUAND ELLE PERD LE CONTRÔLE
+   17 os rigides dans le même monde que les meubles et les objets, reliés par 16 articulations à butées. Chaque articulation a un moteur :
+   un ressort qui tire vers la posture voulue. Sa fréquence dit le tonus : basse, elle est molle ; haute, elle se reprend.
+   Même interface que ragdoll.js (on, w, ph, part, tick, os, mesure, frot, arrete), qui sert de secours si Jolt s'arrête.
+   Repos : tous les os à rotation nulle, articulations aux positions R (repère de la chatte). Unités du jeu (4 = 1 m).
+   ============================================================================ */
+window.RAGDOLL_JOLT=function(ctx){
+const{THREE,R,S,cat,pos,quat,solides,PONT,W,catB}=ctx,{Jolt,JI}=PONT,PS=JI.GetPhysicsSystem(),BI=PS.GetBodyInterface(),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Qn=()=>new THREE.Quaternion(),G=39,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,ss=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const secours=RAGDOLL(ctx),X1=V(1,0,0),UP=V(0,1,0);
+
+/* ---------- 1. Les os : [nom, parent, bout, rayon, masse] ; articulation : [flexion : centre, demi-plage ; écart ; torsion] ---------- */
+// flexion autour de l'axe gauche-droite : positive, le bout de l'os part vers l'arrière
+const OS=[['hips',null,R.spine,.19,.95],['spine','hips',R.chest,.18,.8,0,.36,.34,.2],['chest','spine',V(0,.85,.46),.19,.95,0,.34,.32,.2],['neck','chest',R.head,.11,.22,.08,.4,.42,.25],['head','neck',V(0,1.13,.9),.155,.42,.14,.4,.42,.38]];
+for(const s of['L','R'])OS.push(['fu'+s,'chest',R['fl'+s],.085,.16,0,1.15,.45,.35],['fl'+s,'fu'+s,R['fp'+s],.055,.09,-.75,1.1,.14,.2],['fp'+s,'fl'+s,V(s=='L'?.122:-.122,.05,.43),.045,.05,.4,.85,.16,.15],
+ ['hu'+s,'hips',R['hl'+s],.1,.24,-.15,1.05,.42,.3],['hl'+s,'hu'+s,R['hm'+s],.065,.13,.45,.95,.12,.15],['hm'+s,'hl'+s,R['hp'+s],.045,.07,-.3,.8,.12,.12]);
+const n=OS.length,ID={};OS.forEach((o,i)=>ID[o[0]]=i);const PA=OS.map(o=>o[1]?ID[o[1]]:-1),MA=OS.map(o=>o[4]),MT=MA.reduce((a,b)=>a+b),TORSE=[0,1,2],MTO=MA[0]+MA[1]+MA[2];
+const v1=new Jolt.Vec3(),v2=new Jolt.Vec3(),r1=new Jolt.RVec3(),q1=new Jolt.Quat(0,0,0,1),ACT=Jolt.EActivation_Activate;
+const B=[],BID=[],AR=[],parPtr=new Map();
+// même couche que les sphères du corps de la chatte : ce qu'elles ne touchent pas, le squelette ne le touche pas non plus. Entre ses os, seul le bas des pattes bute contre le tronc
+const COUCHE=Jolt.ObjectLayerPairFilterMask.prototype.sGetObjectLayer(2,255);
+OS.forEach(([k,,bout,r,m],i)=>{const d=bout.clone().sub(R[k]),l=d.length(),c=d.clone().multiplyScalar(.5),q=Qn().setFromUnitVectors(UP,d.clone().normalize());
+ v1.Set(c.x,c.y,c.z);q1.Set(q.x,q.y,q.z,q.w);const cap=new Jolt.CapsuleShapeSettings(Math.max(.01,l/2-(i<5?r*.35:0)),r),st=new Jolt.RotatedTranslatedShapeSettings(v1,q1.Normalized(),cap),sh=st.Create().Get();
+ r1.Set(R[k].x,R[k].y,R[k].z);q1.Set(0,0,0,1);const s=new Jolt.BodyCreationSettings(sh,r1,q1,Jolt.EMotionType_Dynamic,COUCHE);
+ s.mOverrideMassProperties=Jolt.EOverrideMassProperties_CalculateInertia;s.mMassPropertiesOverride.mMass=m;s.mInertiaMultiplier=i<5?1.3:3;s.mAllowSleeping=false;s.mLinearDamping=.12;s.mAngularDamping=.8;s.mMaxLinearVelocity=24;s.mMaxAngularVelocity=26;s.mNumVelocityStepsOverride=14;s.mNumPositionStepsOverride=4;s.mMotionQuality=Jolt.EMotionQuality_LinearCast;
+ const b=BI.CreateBody(s);Jolt.destroy(s);B.push(b);BID.push(b.GetID());parPtr.set(Jolt.getPointer(b),i)});
+OS.forEach(([k,p,bout,,,cen,fl,ec,to],i)=>{if(!p)return;const c=new Jolt.SwingTwistConstraintSettings();c.mSpace=Jolt.EConstraintSpace_WorldSpace;const t=bout.clone().sub(R[k]).normalize(),pl=t.clone().cross(X1).normalize(),t1=t.clone().applyAxisAngle(X1,cen),p1=pl.clone().applyAxisAngle(X1,cen);
+ r1.Set(R[k].x,R[k].y,R[k].z);c.mPosition1=r1;c.mPosition2=r1;v1.Set(t1.x,t1.y,t1.z);c.mTwistAxis1=v1;v1.Set(p1.x,p1.y,p1.z);c.mPlaneAxis1=v1;v1.Set(t.x,t.y,t.z);c.mTwistAxis2=v1;v1.Set(pl.x,pl.y,pl.z);c.mPlaneAxis2=v1;
+ c.mSwingType=Jolt.ESwingType_Pyramid;c.mPlaneHalfConeAngle=fl;c.mNormalHalfConeAngle=ec;c.mTwistMinAngle=-to;c.mTwistMaxAngle=to;c.mMaxFrictionTorque=.02;
+ for(const m of[c.mSwingMotorSettings,c.mTwistMotorSettings]){m.mSpringSettings.mFrequency=2;m.mSpringSettings.mDamping=1}
+ const a=Jolt.castObject(c.Create(B[PA[i]],B[i]),Jolt.SwingTwistConstraint);a.AddRef();Jolt.destroy(c);a.SetSwingMotorState(Jolt.EMotorState_Position);a.SetTwistMotorState(Jolt.EMotorState_Position);AR.push({a,i,k,cible:0})});
+
+/* ---------- 2. État ---------- */
+const fr={v:0,pt:0,m:0,q:''},rd={on:0,w:0,t:0,ph:0,mesure:{choc:0,tours:0,duree:0,coups:0},frot:fr,moteur:'jolt'};
+const P=OS.map(()=>V()),Q=OS.map(()=>Qn()),U=OS.map(()=>V()),OM=OS.map(()=>V()),DEC=OS.map(()=>V());
+let dedans=0,vieux=0,mou=.5,ph=0,tPh=0,air=0,leve=0,sonT=0,vit=0,haut=1,roulis=0,appui=0,MU=.6,tonus=-1,sol=0,masques=null;
+const A=V(),C=V(),D=V(),E=V(),X=V(),Y=V(),Z=V(),QI=Qn(),QY=Qn(),qa=Qn();
+const O={};for(const k in R)if(ID[k]!=null||/^hp[LR]$/.test(k))O[k]={p:V(),q:Qn()};
+const lis=()=>{for(let i=0;i<n;i++){let u=B[i].GetPosition();P[i].set(u.GetX(),u.GetY(),u.GetZ());u=B[i].GetRotation();Q[i].set(u.GetX(),u.GetY(),u.GetZ(),u.GetW());u=B[i].GetLinearVelocity();U[i].set(u.GetX(),u.GetY(),u.GetZ());u=B[i].GetAngularVelocity();OM[i].set(u.GetX(),u.GetY(),u.GetZ())}};
+const ecritV=i=>{v1.Set(U[i].x,U[i].y,U[i].z);v2.Set(OM[i].x,OM[i].y,OM[i].z);BI.SetLinearAndAngularVelocity(BID[i],v1,v2)};
+const muscles=(f,am)=>{const c=f*100+am;if(Math.abs(c-tonus)<8)return;tonus=c;for(const{a,k}of AR){const d=/^(ne|he)/.test(k)?1.7:/^(sp|ch)/.test(k)?1.8:1;for(const m of[a.GetSwingMotorSettings(),a.GetTwistMotorSettings()]){const s=m.mSpringSettings;s.mFrequency=f*d;s.mDamping=am}}};
+const cible=(r,an)=>{if(Math.abs(an-r.cible)<.004)return;r.cible=an;q1.Set(Math.sin(an/2),0,0,Math.cos(an/2));r.a.SetTargetOrientationBS(q1)};
+function entre(){if(dedans)return;dedans=1;for(let i=0;i<n;i++)BI.AddBody(BID[i],ACT);for(const r of AR)PS.AddConstraint(r.a);masques=catB.map(c=>c.b.collisionFilterMask);for(const c of catB)c.b.collisionFilterMask=0;PONT.avant=muscle;PONT.crochet=touche;PONT.refuse=refuse}
+function sort(){if(!dedans)return;dedans=0;PONT.avant=PONT.crochet=PONT.refuse=null;for(const r of AR)PS.RemoveConstraint(r.a);for(let i=0;i<n;i++)BI.RemoveBody(BID[i]);catB.forEach((c,i)=>c.b.collisionFilterMask=masques[i])}
+
+/* ---------- 3. Départ : la pose de l'animation passe aux os rigides ---------- */
+function part(o={}){
+ if(W.moteur!='jolt'||vieux&&rd.on){vieux=1;secours.part(o);copie();return}vieux=0;
+ if(rd.on&&rd.w>.6){if(o.v){lis();for(let i=0;i<n;i++){U[i].x+=o.v[0];U[i].y+=o.v[1];U[i].z+=o.v[2];ecritV(i)}}return}
+ cat.updateMatrixWorld();cat.getWorldQuaternion(QY);
+ for(let i=0;i<n;i++){const k=OS[i][0],p=PA[i];Q[i].copy(QY).multiply(quat[k]).normalize();cat.localToWorld(A.copy(pos[k]));if(p<0)P[i].copy(A);else P[i].subVectors(R[k],R[OS[p][0]]).applyQuaternion(Q[p]).add(P[p]);DEC[i].subVectors(A,P[i]);if(DEC[i].length()>.25)DEC[i].setLength(.25)}
+ // elle entrait déjà un peu dans le mur : tout le corps recule d'abord, sans prendre de vitesse
+ if(o.n){let d=0;for(let i=0;i<n;i++)for(const b of solides){const{x,y,z}=P[i],r=OS[i][3];if(b.fin||b.y0>y||b.y1<y||x<b.x0-r||x>b.x1+r||z<b.z0-r||z>b.z1+r)continue;const q=o.n[0]>0?b.x1+r-x:o.n[0]<0?x-b.x0+r:o.n[1]>0?b.z1+r-z:z-b.z0+r;if(q<1.4)d=Math.max(d,q)}for(let i=0;i<n;i++){P[i].x+=o.n[0]*d;P[i].z+=o.n[1]*d;DEC[i].x-=o.n[0]*d;DEC[i].z-=o.n[1]*d}}
+ // un os déjà dans un meuble : tout le corps se dégage par le côté le plus proche
+ for(let k=0;k<5;k++){let m=.02,ax=0,az=0;for(let i=0;i<n;i++)for(const b of solides){const{x,y,z}=P[i],r=OS[i][3]*.7;if(b.fin||y<b.y0||y>b.y1)continue;const a=x-b.x0+r,c=b.x1+r-x,d=z-b.z0+r,e=b.z1+r-z,q=Math.min(a,c,d,e);if(q>m&&q<.6){m=q;ax=q==a?-q:q==c?q:0;az=ax?0:q==d?-q:q}}if(!ax&&!az)break;for(let i=0;i<n;i++){P[i].x+=ax;P[i].z+=az;DEC[i].x-=ax;DEC[i].z-=az}}
+ const v=o.v||[0,0,0],w=o.tourne||[0,0,0],c=C.addVectors(P[0],P[2]).multiplyScalar(.5);
+ for(let i=0;i<n;i++){r1.Set(P[i].x,P[i].y,P[i].z);q1.Set(Q[i].x,Q[i].y,Q[i].z,Q[i].w);BI.SetPositionAndRotation(BID[i],r1,q1,Jolt.EActivation_DontActivate)}
+ entre();
+ for(let i=0;i<n;i++){const u=B[i].GetCenterOfMassPosition(),x=u.GetX()-c.x,y=u.GetY()-c.y,z=u.GetZ()-c.z;OM[i].set(w[0],w[1],w[2]);U[i].set(v[0]+w[1]*z-w[2]*y,v[1]+w[2]*x-w[0]*z,v[2]+w[0]*y-w[1]*x);ecritV(i)}
+ Object.assign(rd,{on:1,w:1,t:0,ph:0});rd.mesure={choc:o.choc||0,tours:0,duree:0,coups:0};mou=o.mou??.55;ph=0;tPh=0;air=0;leve=0;roulis=0;haut=1;appui=0;tonus=-1;vit=Math.hypot(...v)}
+
+/* ---------- 4. Contacts : frottement, bruits ---------- */
+// les murs invisibles qui suivent les humains sont laissés de côté : leurs corps (capsules) s'en chargent
+const FIN=new Set();let vuS=0;const refuse=(p1,p2,parP)=>{if(vuS!=solides.length){vuS=solides.length;FIN.clear();for(const s of solides)if(s.fin&&s.b)FIN.add(s.b)}const a=parPtr.has(p1),b=parPtr.has(p2);if(!a&&!b)return false;if(a&&b){const i=parPtr.get(p1),j=parPtr.get(p2),t=Math.min(i,j),m=Math.max(i,j);return!(t<3&&/^(fl|fp|hl|hm)/.test(OS[m][0]))}const r=parP.get(a?p2:p1);return!!r&&(r.b.type==4||FIN.has(r.b))};
+const EV=[];
+function touche(p1,p2,M,K,neuf,parP){const i1=parPtr.get(p1),i=i1??parPtr.get(p2);if(i==null)return;if(i1!=null&&parPtr.has(p2)){K.mCombinedFriction=.1;K.mCombinedRestitution=0;return}const s=i1!=null?-1:1,r=parP.get(s<0?p2:p1);let u=M.mWorldSpaceNormal;const nx=u.GetX()*s,ny=u.GetY()*s,nz=u.GetZ()*s,prof=M.mPenetrationDepth;u=M.GetWorldSpaceContactPointOn1(0);const x=u.GetX(),y=u.GetY(),z=u.GetZ();
+ const b=r&&r.b,vb=b&&b.velocity,dx=U[i].x-(vb?vb.x:0),dy=U[i].y-(vb?vb.y:0),dz=U[i].z-(vb?vb.z:0),vn=dx*nx+dy*ny+dz*nz,vt=Math.sqrt(Math.max(0,dx*dx+dy*dy+dz*dz-vn*vn)),plat=ny>.7,patte=i>4;
+ K.mCombinedFriction=plat?patte?MU*(ph==2?3:1.3):MU:.3;K.mCombinedRestitution=vn<-.6?patte?.1:.24:0;
+ if(prof<-.015&&vn>-.6)return;if(!patte)appui=1;
+ if(!patte&&vt>.2){if(vt>fr.v){fr.v=vt;fr.q=plat?'sol':'mur'}if(!(fr.m>>i&1)){fr.m|=1<<i;fr.pt++}}
+ if(neuf&&!patte&&vn<-1.6&&sonT<=0){sonT=.09;rd.mesure.coups++;EV.push(x,y,z,-vn,plat?y<sol+.12?'sol':'dessus':'mur',i)}
+ // un objet bousculé par elle fait son bruit de choc
+ if(neuf&&b&&b.objet&&b.type==1&&-vn>.75){const k=ctx.PHY.chocs.get(b),e=.5*b.mass*vn*vn;if(!k||e>k.e)ctx.PHY.chocs.set(b,{e,v:-vn,o:catB[0].b})}}
+
+/* ---------- 5. À chaque sous-pas : réflexe de retournement, puis elle se hisse ---------- */
+function muscle(h){lis();
+ Y.copy(UP).applyQuaternion(Q[0]);D.copy(UP).applyQuaternion(Q[2]);haut=(Y.y+D.y)/2;Z.subVectors(P[2],P[0]).normalize();
+ let dw=0;if(haut<.93){X.addVectors(Y,D);if(X.lengthSq()<1e-4)X.copy(Y);X.normalize();const up=E.copy(UP).addScaledVector(Z,-Z.y);if(up.lengthSq()>.02){up.normalize();const a=Math.atan2(C.crossVectors(X,up).dot(Z),X.dot(up)),f=ph==0?(air>.1?30:3):ph==1?105:140;if(Math.abs(a)>2.9&&!roulis)roulis=Math.random()<.5?1:-1;const e=Math.abs(a)>2.6&&roulis?roulis*3:a;let om=0;for(const i of TORSE)om+=OM[i].dot(Z)*MA[i]/MTO;dw=clamp(e,-2.4,2.4)*f*h-om*Math.min(1,(ph==0?.4:14)*h)}}else roulis=0;
+ // autour de l'axe du dos seulement : elle se vrille, elle ne fait pas la roue
+ let my=0;if(ph==2){my=sol+lerp(.34,.74,ss(leve,.05,.5))}
+ for(let i=0;i<n;i++){let ch=0;if(dw){const u=B[i].GetCenterOfMassPosition();A.set(u.GetX(),u.GetY(),u.GetZ()).sub(P[1]);C.crossVectors(Z,A);U[i].addScaledVector(C,dw);OM[i].addScaledVector(Z,dw);ch=1}
+  if(my&&i<3&&P[i].y<my){const a=((my-P[i].y)*260-U[i].y*24+G*.9)*MT/MTO*.85;if(a>0){U[i].y+=a*h;ch=1}}
+  if(ph==2&&i<3){const k=Math.exp(-h*5);U[i].x*=k;U[i].z*=k;OM[i].multiplyScalar(k);ch=1}
+  if(ch)ecritV(i)}}
+
+/* ---------- 6. Une image ---------- */
+const copie=()=>{for(const k of['on','w','t','ph','mesure','vit','haut'])rd[k]=secours[k];rd.frot=secours.frot};
+function tick(dt,t){if(!rd.on||!(dt>0))return;if(vieux){secours.tick(dt,t);copie();return}
+ if(W.moteur!='jolt'){dedans=0;rd.on=0;rd.w=0;ctx.debout?.(rd.mesure);return}
+ rd.frot=fr;const m=rd.mesure;rd.t+=dt;tPh+=dt;sonT-=dt;m.duree=rd.t;lis();for(const c of catB)c.b.collisionFilterMask=0;
+ for(const p of P)if(!Number.isFinite(p.x+p.y+p.z)||p.y<-6){sort();rd.on=0;rd.w=0;rd.casse=(rd.casse||0)+1;ctx.debout?.(m);return}
+ for(let j=0;j<EV.length;j+=6)ctx.coup?.(EV[j],EV[j+1],EV[j+2],EV[j+3],EV[j+4],EV[j+5]);EV.length=0;
+ const cx=(P[0].x+P[2].x)/2,cz=(P[0].z+P[2].z)/2;MU=ctx.glisse(cx,cz)?.2:.62;sol=ctx.sol?ctx.sol(cx,cz):0;
+ // les gens : elle rebute contre leurs jambes, sans les traverser
+ for(const c of ctx.gens())for(const i of[0,1,2,4]){D.subVectors(c.b,c.a);const u=clamp(C.subVectors(P[i],c.a).dot(D)/(D.lengthSq()||1),0,1);C.copy(c.a).addScaledVector(D,u);D.subVectors(P[i],C);const l=D.length(),r=c.r+OS[i][3]*.8;if(l<r&&l>1e-5){D.divideScalar(l);const vn=U[i].dot(D),but=Math.min(3,(r-l)*14);if(vn<but){U[i].x+=D.x*(but-vn);U[i].z+=D.z*(but-vn);ecritV(i)}if(vn<-1.8&&sonT<=0){sonT=.2;m.coups++;m.choc=Math.max(m.choc,-vn);ctx.coup?.(P[i].x,P[i].y,P[i].z,-vn,'jambe',i)}}}
+ for(const[i,id]of[[2,'t'],[0,'h'],[4,'e']]){const q=ctx.porte?.(P[i].x,P[i].z,OS[i][3],id,dt);if(q){U[i].x+=q[0];U[i].z+=q[1];ecritV(i)}}
+ const e=(U[0].length()+U[1].length()+U[2].length())/3;vit+=(e-vit)*(1-Math.exp(-dt*12));rd.vit=vit;rd.haut=haut;air=appui?0:air+dt;
+ // phases : molle, puis elle se débat pour se remettre sur ses pattes, puis elle se relève
+ if(ph==0&&(rd.t>mou&&(vit<2.2||rd.t>mou+.9))){ph=1;tPh=0}
+ if(ph==1&&(haut>.72&&vit<1.7&&tPh>.12||tPh>1.15)){ph=2;tPh=0}
+ if(ph==2){leve+=dt;rd.w=1-ss(leve,.34,.86);if(leve>=.86){sort();rd.on=0;rd.w=0;ctx.debout?.(m)}}rd.ph=ph;
+ muscles(ph==0?lerp(1.7,2.6,ss(rd.t,0,mou)):ph==1?3.8:lerp(4.5,9,ss(leve,0,.5)),ph==0?.9:1);
+ // posture visée : les pattes un peu repliées quand elle est molle, elles pédalent quand elle est en l'air ou sur le dos
+ const am=ph==2?0:ph==1?.06+.36*ss(-haut,-.7,-.1):air>.08?.3:.08,rep=ph==2?0:ph==1?.3:.38;for(const r of AR){const k=r.k,g=(k[2]=='L'?0:Math.PI)+(k[0]=='h'?1.7:0),s=Math.sin(t*15+g),c=Math.max(0,Math.cos(t*15+g));if(r.i<5){cible(r,r.i<3?ph==0?.08*(r.i==1?-1:1):0:r.i==3?ph==0?-.12:-.34:ph==0?.05:.16);continue}
+  const y=k.slice(0,2);cible(r,y=='fu'?-am*s*.7:y=='fl'?-rep-am*c:y=='fp'?rep*.7+am*c*.6:y=='hu'?-rep*.5-am*s*.7:y=='hl'?rep+am*c:-rep*.6-am*c*.5)}
+ appui=0;fr.v=0;fr.pt=0;fr.m=0;tick.frv=0;
+ // la chatte suit son tronc
+ A.set(0,0,1).applyQuaternion(Q[0]).add(C.set(0,0,1).applyQuaternion(Q[2]));const l=Math.hypot(A.x,A.z);if(l>.25){const a=Math.atan2(A.x,A.z),d=Math.atan2(Math.sin(a-S.yaw),Math.cos(a-S.yaw));S.yaw+=d*Math.min(1,ss(l,.25,1.2)*(1-Math.exp(-dt*30)))}
+ S.x=cx+Math.sin(S.yaw)*.135;S.z=cz+Math.cos(S.yaw)*.135;
+ QI.setFromAxisAngle(UP,-S.yaw);const co=Math.cos(S.yaw),si=Math.sin(S.yaw),f=1-ss(rd.t,0,.16),loc=(p,o)=>{const x=p.x-S.x,z=p.z-S.z;return o.set(x*co-z*si,p.y-(S.y||0),x*si+z*co)};
+ for(let i=0;i<n;i++){const k=OS[i][0];loc(f>0?A.copy(P[i]).addScaledVector(DEC[i],f):P[i],O[k].p);O[k].q.copy(QI).multiply(Q[i])}
+ for(const s of['L','R']){const h=O['hm'+s];O['hp'+s].q.copy(h.q);O['hp'+s].p.subVectors(R['hp'+s],R['hm'+s]).applyQuaternion(h.q).add(h.p)}}
+return Object.assign(rd,{part,tick,os:k=>vieux?secours.os(k):O[k]||null,os3:P,lis,arrete(){if(vieux)secours.arrete();else sort();rd.on=0;rd.w=0}})};

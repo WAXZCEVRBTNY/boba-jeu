@@ -32,6 +32,8 @@ function forme(b){const c=new Jolt.StaticCompoundShapeSettings();c.AddRef();b.sh
 
 /* ---------- Corps : un jumeau Jolt par corps du jeu ---------- */
 const R=new Map(),parPtr=new Map();let tour=0;
+// prises pour le squelette de Boba (jolt-corps.js) : avant chaque sous-pas, contacts de ses os, contacts à ignorer
+const PT={avant:null,crochet:null,refuse:null};
 function cree(b){const p=b.position,q=b.quaternion,v=b.velocity,w=b.angularVelocity,sh=forme(b),dyn=b.type==BT.DYNAMIC;
  r1.Set(p.x,p.y,p.z);q1.Set(q.x,q.y,q.z,q.w);const s=new Jolt.BodyCreationSettings(sh,r1,q1.Normalized(),dyn?Jolt.EMotionType_Dynamic:b.type==BT.KINEMATIC?Jolt.EMotionType_Kinematic:Jolt.EMotionType_Static,couche(b));
  s.mAllowSleeping=b.allowSleep!==false;s.mLinearDamping=s.mAngularDamping=0;s.mMaxLinearVelocity=400;s.mMaxAngularVelocity=120;
@@ -61,7 +63,7 @@ function envoie(b,h){let r=R.get(b);if(r&&(r.type!=b.type||r.ma!=b.mass||r.ix!=b
 const evts=[],matiere=(a,b)=>(a.material&&b.material&&W.getContactMaterial(a.material,b.material))||W.defaultContactMaterial;
 function note(b,o,v,vt,e){if(!b.objet||b.type!=BT.DYNAMIC||o.type==BT.KINEMATIC)return;if(v>.75){const k=PHY.chocs.get(b);if(!k||e>k.e)PHY.chocs.set(b,{e,v,o})}if(vt===null)return;const f=b.mass*G,q=PHY.frotte.get(b);if(q){if(vt>q.g){q.g=vt;q.o=o}}else PHY.frotte.set(b,{g:vt,f,o})}
 const part=(b,rx,ry,rz,nx,ny,nz)=>{if(b.type!=BT.DYNAMIC)return 0;const x=ry*nz-rz*ny,y=rz*nx-rx*nz,z=rx*ny-ry*nx,e=b.invInertiaWorld.elements;return b.invMass+x*(e[0]*x+e[1]*y+e[2]*z)+y*(e[3]*x+e[4]*y+e[5]*z)+z*(e[6]*x+e[7]*y+e[8]*z)};
-function contact(p1,p2,pm,ps,neuf){const ra=parPtr.get(p1),rb=parPtr.get(p2);if(!ra||!rb)return;const a=ra.b,b=rb.b,M=Jolt.wrapPointer(pm,Jolt.ContactManifold),C=Jolt.wrapPointer(ps,Jolt.ContactSettings);
+function contact(p1,p2,pm,ps,neuf){const ra=parPtr.get(p1),rb=parPtr.get(p2);if(!ra||!rb){if(PT.crochet)PT.crochet(p1,p2,Jolt.wrapPointer(pm,Jolt.ContactManifold),Jolt.wrapPointer(ps,Jolt.ContactSettings),neuf,parPtr);return}const a=ra.b,b=rb.b,M=Jolt.wrapPointer(pm,Jolt.ContactManifold),C=Jolt.wrapPointer(ps,Jolt.ContactSettings);
  let u=M.mWorldSpaceNormal;const nx=u.GetX(),ny=u.GetY(),nz=u.GetZ(),prof=M.mPenetrationDepth;u=M.GetWorldSpaceContactPointOn1(0);const X=u.GetX(),Y=u.GetY(),Z=u.GetZ(); // la normale va de a vers b
  const ax=X-ra.px,ay=Y-ra.py,az=Z-ra.pz,bx=X-rb.px,by=Y-rb.py,bz=Z-rb.pz,rx=rb.vx+rb.wy*bz-rb.wz*by-ra.vx-ra.wy*az+ra.wz*ay,ry=rb.vy+rb.wz*bx-rb.wx*bz-ra.vy-ra.wz*ax+ra.wx*az,rz=rb.vz+rb.wx*by-rb.wy*bx-ra.vz-ra.wx*ay+ra.wy*ax;
  const vn=rx*nx+ry*ny+rz*nz,v=-vn,vt=Math.sqrt(Math.max(0,rx*rx+ry*ry+rz*rz-vn*vn)),cm=matiere(a,b);
@@ -76,7 +78,7 @@ function contact(p1,p2,pm,ps,neuf){const ra=parPtr.get(p1),rb=parPtr.get(p2);if(
   if(a.type==BT.KINEMATIC&&Math.abs(ny)<.7){rb.chat=1;rb.nx=nx;rb.ny=ny;rb.nz=nz}else if(b.type==BT.KINEMATIC&&Math.abs(ny)<.7){ra.chat=1;ra.nx=-nx;ra.ny=-ny;ra.nz=-nz}}
  const e=v>.75?.5*v*v/(part(a,ax,ay,az,nx,ny,nz)+part(b,bx,by,bz,nx,ny,nz)||1):0,g=prof>-.012?vt:null;note(a,b,v,g,e);note(b,a,v,g,e);
  if(neuf){const c={ni:{x:nx,y:ny,z:nz},bi:a,bj:b,getImpactVelocityAlongNormal:()=>vn};evts.push(a,b,c)}}
-const CL=new Jolt.ContactListenerJS();CL.OnContactValidate=()=>Jolt.ValidateResult_AcceptAllContactsForThisBodyPair;CL.OnContactAdded=(a,b,m,s)=>contact(a,b,m,s,true);CL.OnContactPersisted=(a,b,m,s)=>contact(a,b,m,s,false);CL.OnContactRemoved=()=>{};PS.SetContactListener(CL);
+const CL=new Jolt.ContactListenerJS();CL.OnContactValidate=(a,b)=>PT.refuse&&PT.refuse(a,b,parPtr)?Jolt.ValidateResult_RejectAllContactsForThisBodyPair:Jolt.ValidateResult_AcceptAllContactsForThisBodyPair;CL.OnContactAdded=(a,b,m,s)=>contact(a,b,m,s,true);CL.OnContactPersisted=(a,b,m,s)=>contact(a,b,m,s,false);CL.OnContactRemoved=()=>{};PS.SetContactListener(CL);
 
 /* ---------- Le pas ---------- */
 const evC={type:'collide',body:null,contact:null},evP={type:'postStep'},evD={type:'sleep'},evR={type:'wakeup'},stat={pas:0,ms:0,actifs:0,ignores:0};
@@ -88,11 +90,11 @@ function recoit(r,h){const b=r.b;if(r.type==BT.STATIC||r.dort)return;b.previousP
  if(r.ro){const s=Math.sqrt(w.x*w.x+w.y*w.y+w.z*w.z);if(s>1e-6){const e=b.invInertiaWorld.elements,x=w.x/s,y=w.y/s,z=w.z/s,k=r.ro*b.mass*G*h*(x*(e[0]*x+e[1]*y+e[2]*z)+y*(e[3]*x+e[4]*y+e[5]*z)+z*(e[6]*x+e[7]*y+e[8]*z)),f=k<s?1-k/s:0;w.x*=f;w.y*=f;w.z*=f}}
  if(!act){r.dort=true;b.sleepState=2;v.x=v.y=v.z=w.x=w.y=w.z=r.vx=r.vy=r.vz=r.wx=r.wy=r.wz=0;b.dispatchEvent(evD)}}
 function pas(h){const t0=performance.now();W.dt=h;tour++;const L=W.bodies;for(let i=0;i<L.length;i++)envoie(L[i],h);if(R.size!=L.length)for(const r of R.values())if(r.tour!=tour)ote(r);
- JI.Step(h,1);stat.actifs=0;
+ if(PT.avant)PT.avant(h);JI.Step(h,1);stat.actifs=0;
  for(const r of R.values()){if(r.dort&&r.type==BT.DYNAMIC&&r.B.IsActive()){r.dort=false;r.b.sleepState=0;r.b.dispatchEvent(evR)}recoit(r,h)}
  W.clearForces();W.stepnumber++;
  for(let i=0;i<evts.length;i+=3){evC.contact=evts[i+2];evC.body=evts[i+1];evts[i].dispatchEvent(evC);evC.body=evts[i];evts[i+1].dispatchEvent(evC)}evts.length=0;
  W.dispatchEvent(evP);stat.pas++;stat.ms+=performance.now()-t0}
 W.internalStep=function(h){try{pas(h)}catch(e){console.error('Jolt arrêté, moteur d’origine repris : '+(e&&e.stack||e));W.internalStep=origine;W.moteur='cannon';W.internalStep(h)}};
 W.moteur='jolt';
-return{stat,R,JI,Jolt}};
+return Object.assign(PT,{stat,R,JI,Jolt})};
