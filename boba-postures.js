@@ -124,7 +124,7 @@ function applyPose(t,dt){
   let q=qe(-Math.max(uu+(deb?(1-course)*(.5+.5*Math.sin(t*.23+1))*62*JEU_.smoothstep(w,.4,1):0),-88),yy);{const a=cro*S.hs*JEU_.smoothstep(w,.3,.88)*JEU_.smoothstep(uu,15,60);if(Math.abs(a)>.5)q.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0,0,1),a*D))}const d=V(0,0,-JEU_.TL).applyQuaternion(q),y0=gyA[i];if(p.y+d.y<y0){d.y=y0-p.y;d.normalize().multiplyScalar(JEU_.TL);q=new THREE.Quaternion().setFromUnitVectors(V(0,0,-1).applyQuaternion(q),d.clone().normalize()).multiply(q)}
   JEU_.bone('t'+i).scale.set(1+.8*pf,1+.8*pf,1);tq.push(q);p=p.clone().add(d);tp.push(p)}
  // les muscles suivent cette courbure, le décor a le dernier mot (queue.js)
- if(JEU_.RAG&&JEU_.RAG.tenue)JEU_.RAG.pose(JEU_.bone); // dans les bras : la physique passe après la posture, avant la queue
+ if(JEU_.RAG&&JEU_.RAG.note)JEU_.RAG.note();if(JEU_.RAG&&JEU_.RAG.tenue)JEU_.RAG.pose(JEU_.bone); // dans les bras : la physique passe après la posture, avant la queue
  {const a=rel('t0','hips'),mw=n=>JEU_.cat.localToWorld(pos[n].clone()),bag=JEU_.RAG&&JEU_.RAG.on?1:0;if(!JEU_.QU&&window.QUEUE)JEU_.QU=creeQueue();
   if(JEU_.QU){for(let i=0;i<JEU_.TN;i++)(QD[i]??=V()).set(0,0,-1).applyQuaternion(tq[i]).applyQuaternion(JEU_.cat.quaternion);
    const caresse=JEU_.doing=='frotter'||S.rubn>0?1:0,ton=qs('ton',bag?.22:dort?.34:peur||S.air?1:JEU_.lerp(assis?.62:.8,1,Math.max(fouet,course,fin*.8,sal*.6)),bag?20:4),calin=(deb||assis)&&!bag&&!S.air?JEU_.lerp(.25,1,Math.max(conf*.8,sal,caresse))*(1-course)*(1-.8*fouet)*(dort?.2:1):0;
