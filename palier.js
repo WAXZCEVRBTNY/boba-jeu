@@ -138,8 +138,12 @@ const dalle=(A,o={})=>{const n0=dirL(0),n16=dirL(16);// contour : mur d'en face,
  A.p(mPlat,[[XO,o.z0??ZA],[XO,ZF],[n16.b[0]+.16,ZF],[n16.a[0]+.16,n16.a[1]+.3],...bord.map(([x,z],i)=>{const p=cL.at(lerp(cL.L,cL.T,i/26));return[p[0]-p[2]*.2,p[1]-p[3]*.2]}),[n0.a[0]+.2,n0.a[1]-.3],[n0.b[0]+.2,ZN],[XD,ZN],[XD,o.z0??ZA]],-EP+.03,null,1)};
 const da=atelier();dalle(da);da.fin(G,{y:[2*F,F,-F],ombre:false});
 const sol0=atelier();dalle(sol0);for(const m of sol0.fin(G)){m.castShadow=false}
-// rez-de-chaussée : dalles beiges au fond du puits
-{const t=tex(512,512,(c,w,H)=>{c.fillStyle='#c8b48c';c.fillRect(0,0,w,H);for(let i=0;i<5200;i++){const v=al();c.fillStyle=`rgba(${v>.5?'255,244,214':'96,74,44'},${.05+al()*.12})`;c.beginPath();c.ellipse(al()*w,al()*H,1+al()*5,1+al()*3,al()*3,0,7);c.fill()}c.strokeStyle='rgba(86,70,46,.55)';c.lineWidth=2.5;for(let i=0;i<=2;i++){c.beginPath();c.moveTo(i*256,0);c.lineTo(i*256,H);c.moveTo(0,i*256);c.lineTo(w,i*256);c.stroke()}});const a=atelier();a.p(std('#fff',{map:t,roughness:.5}),[[XO,ZA],[XO,ZF],[XW,ZF],[XW,ZN],[XD,ZN],[XD,ZA]],-2*F,(x,z)=>[x/4,z/4]);a.fin(G,{ombre:false})}
+// rez-de-chaussée : mosaïque de petits carreaux beige, ocre et gris (relevé des vidéos de l'escalier, notes/escalier-cour.md)
+const mosaique=(c,w,H)=>{c.fillStyle='#b9ab8e';c.fillRect(0,0,w,H);const n=40,q=w/n,C=['#e2d8c2','#e8dfcb','#d8cdb4','#c2985a','#b08a55','#9c9a94','#8d8a83','#ece5d4'],P=[.25,.21,.17,.09,.06,.09,.06,.07];
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){let r=al(),k=0;while(k<7&&r>P[k])r-=P[k++];c.fillStyle=C[k];c.fillRect(i*q+.9+al()*.6,j*q+.9+al()*.6,q-1.9,q-1.9);if(al()<.3){c.fillStyle=`rgba(${al()<.5?'255,250,235':'70,58,40'},.1)`;c.fillRect(i*q+1,j*q+1,q-2,q-2)}}},
+ frise=(c,w,H)=>{c.fillStyle='#e6dcc4';c.fillRect(0,0,w,H);c.fillStyle='#4a4136';c.fillRect(0,0,w,5);c.fillRect(0,H-5,w,5);for(let i=0;i<4;i++){const x=i*w/4+7;c.fillStyle='#4a4136';c.fillRect(x,13,w/4-14,H-26);c.fillStyle=al()<.5?'#c9973f':'#c18c3a';c.fillRect(x+4,17,w/4-22,H-34)}};
+const mMos=std('#fff',{map:tex(512,512,mosaique),roughness:.4}),mFri=std('#fff',{map:tex(256,64,frise),roughness:.4});
+{const a=atelier();a.p(mMos,[[XO,ZA],[XO,ZF],[XW,ZF],[XW,ZN],[XD,ZN],[XD,ZA]],-2*F,(x,z)=>[x/4,z/4]);a.fin(G,{ombre:false})}
 
 /* ---------- 9. Murs de la cage, sur toute la hauteur ---------- */
 const mu=atelier(),YB=-2*F,YH=2*F+HC,FE={z0:gz(1.885)-.3,z1:gz(2.74)+.3,y0:-.885*M-.3,y1:.775*M+.3};
@@ -149,7 +153,7 @@ pan('x',XW,ZN,FE.z0,YB,YH);pan('x',XW,FE.z1,ZF,YB,YH);{let y=YB;for(const e of[-
 // mur d'en face : la partie haute avance de 4 cm, sur une lèvre arrondie à 1,80 m
 {const p=[[0,0],[0,7.02],[.035,7.05],[.1,7.07],[.165,7.12],[.185,7.2],[.17,7.28],[.16,7.34],[.16,HC+.02]];for(const e of[-2*F,-F,0,F,2*F])mu.n(mMur,2,p.length,(i,j)=>[XO+p[j][0],e+p[j][1],i?ZF:ZA],(i,j)=>[i*5,p[j][1]/4])}
 // autres étages : le côté des portes, simplement fermé
-for(const e of[-2*F,-F,F,2*F]){pan('x',XD,ZA,ZN,e,e+HC);pan('z',ZA,XO,XD,e,e+HC);mu.b(mMur,XP0,XP1,e,e+HC,ZN-1.2,ZP)}
+for(const e of[-2*F,-F,F,2*F]){if(e!=-2*F){pan('x',XD,ZA,ZN,e,e+HC);pan('z',ZA,XO,XD,e,e+HC)}mu.b(mMur,XP0,XP1,e,e+HC,ZN-1.2,ZP)}
 
 for(const m of mu.fin(G))m.castShadow=false;
 
@@ -237,6 +241,50 @@ cour.toutes=async(ren,souffle)=>{const m0=cour.m;cour.T[m0]=cour.t;for(const m o
  const ir=new THREE.MeshStandardMaterial({map:ironT,transparent:true,alphaTest:.3,side:2,roughness:.6});
  for(const e of L){const v=new THREE.Mesh(new THREE.PlaneGeometry(z1-z0,y1-y0),glassM);v.rotation.y=-PI/2;v.position.set(x+.06,e+(y0+y1)/2,(z0+z1)/2);G.add(v);const i=new THREE.Mesh(new THREE.PlaneGeometry(z1-z0+.5,2.2),ir);i.rotation.y=-PI/2;i.position.set(x+.75,e+y0+1.15,(z0+z1)/2);G.add(i)}
  const c=new THREE.Mesh(new THREE.PlaneGeometry(21,30),new THREE.MeshBasicMaterial({map:cour.t,toneMapped:false}));c.rotation.y=-PI/2;c.position.set(x+5.4,1,19.2);G.add(c);cour.mur=c}
+
+/* ---------- 14 bis. Rez-de-chaussée : hall, couloir de la rue, porte vitrée de la cour, porte du local ----------
+   D'après les deux vidéos (notes/escalier-cour.md). La rue est vers -z, la cour vers +x : le couloir prolonge l'alcôve vers -z,
+   la porte vitrée est dans le mur est de l'alcôve, sous notre porte d'entrée. Reste à faire : les trois marches de pierre du bas. */
+{const E=-2*F,ZR=ZA-16,HR=9.2,a=atelier(),gd={z0:PO.z0+.1,z1:PO.z1-.1,h:8.3},zc=(gd.z0+gd.z1)/2,
+  mur=(f)=>a.n(mMur,2,2,f),mPierre=std('#cfc3ab',{roughness:.7}),mBoite=std('#3b3f45',{roughness:.45,metalness:.45}),mFente=std('#15171a',{roughness:.6}),mPapier=std('#f4f1e8',{roughness:.9}),mRouge=std('#b3261e',{roughness:.5}),mCadre=std('#1d1b1a',{roughness:.5}),mImage=std('#cdbf9f',{roughness:.9}),mJour=new THREE.MeshBasicMaterial({color:'#cfdcf0'}),mPlafR=new THREE.MeshStandardMaterial({color:'#f1eee6',emissive:'#f1eee6',emissiveIntensity:.42,roughness:.9,side:2});
+ // sols : le couloir, puis la frise le long des deux murs
+ a.p(mMos,[[XO,ZR],[XO,ZA],[XD,ZA],[XD,ZR]],E,(x,z)=>[x/4,z/4]);
+ a.p(mFri,[[XO+.28,ZR+.28],[XO+.28,ZF-.28],[XO+.83,ZF-.28],[XO+.83,ZR+.28]],E+.006,(x,z)=>[z/2,(x-XO-.28)/.55]);
+ a.p(mFri,[[XD-.83,ZR+.28],[XD-.83,ZN-1.5],[XD-.28,ZN-1.5],[XD-.28,ZR+.28]],E+.006,(x,z)=>[z/2,(XD-.28-x)/.55]);
+ // murs du couloir, fond, plafond, retombée entre le couloir et le hall
+ mur((i,j)=>[XO,j?E+HR:E,i?ZA:ZR]);mur((i,j)=>[XD,j?E+HR:E,i?ZA:ZR]);mur((i,j)=>[i?XD:XO,j?E+HR:E,ZR]);mur((i,j)=>[i?XD:XO,j?E+HC:E+HR,ZA]);
+ /* le plafond ne reçoit presque rien des lampes du jeu : il porte un peu de sa propre clarté */a.p(mPlafR,[[XO,ZR],[XO,ZA],[XD,ZA],[XD,ZR]],E+HR,null,true);
+ // mur est de l'alcôve, percé pour la porte vitrée
+ mur((i,j)=>[XD,j?E+HC:E,i?gd.z0:ZA]);mur((i,j)=>[XD,j?E+HC:E,i?ZN:gd.z1]);mur((i,j)=>[XD,j?E+HC:E+gd.h,i?gd.z1:gd.z0]);
+ for(const z of[gd.z0,gd.z1])mur((i,j)=>[XD+i*.9,j?E+gd.h:E,z]);mur((i,j)=>[XD+i*.9,E+gd.h,j?gd.z1:gd.z0]);a.b(mPierre,XD-.06,XD+.9,E-.05,E+.035,gd.z0,gd.z1,0);
+ // plinthes bleu-gris
+ const pl=(x0,x1,z0,z1)=>a.b(mBleu,Math.min(x0,x1),Math.max(x0,x1),E,E+HP,Math.min(z0,z1),Math.max(z0,z1),.02);
+ pl(XO,XO+.07,ZR,ZF);pl(XD-.07,XD,ZR,ZA-4.4);pl(XD-.07,XD,ZA-1.1,gd.z0-.02);pl(XD-.07,XD,gd.z1+.02,ZN-1.2);pl(XO,XO+.5,ZR,ZR+.07);pl(XD-.5,XD,ZR,ZR+.07);pl(XO,XW,ZF-.07,ZF);pl(XW-.07,XW,ZN,ZF);
+ // porte de la rue : deux battants bleus sous une imposte vitrée
+ {const L=XD-XO-1,f=(u,y,w)=>[XO+.5+u,E+y,ZR+w],P=porte(a,L,7.9,mBleu);poser(a,P,f);a.b(mNoir,XO+.5+L/2-.02,XO+.5+L/2+.02,E+.05,E+7.5,ZR+P.w-.005,ZR+P.w+.012,0);bouton(a,XO+.5+L/2+.3,E+3.9,ZR+P.w+.01,'z+',.8);
+  a.b(mBlanc,XO+.5,XD-.5,E+7.9,E+8.05,ZR,ZR+.1,.01);a.b(mBlanc,XO+.5,XD-.5,E+8.85,E+9,ZR,ZR+.1,.01);a.b(mJour,XO+.6,XD-.6,E+8.05,E+8.85,ZR+.01,ZR+.03,0);a.b(mBlanc,(XO+XD)/2-.03,(XO+XD)/2+.03,E+8.05,E+8.85,ZR+.02,ZR+.08,0)}
+ // boîtes aux lettres : un bloc gris anthracite, cinq colonnes de trois portes
+ {const z0=ZR+4.2,z1=ZR+9.4,y0=E+4.1,y1=E+7.7,nc=5,nl=3;a.b(mBoite,XO,XO+.42,y0,y1,z0,z1,.02);
+  for(let i=0;i<nc;i++)for(let j=0;j<nl;j++){const a0=z0+.06+i*(z1-z0-.12)/nc,a1=a0+(z1-z0-.12)/nc-.05,b0=y0+.06+j*(y1-y0-.12)/nl,b1=b0+(y1-y0-.12)/nl-.05;a.b(mBoite,XO+.42,XO+.45,b0,b1,a0,a1,.008);a.b(mFente,XO+.45,XO+.455,b1-.19,b1-.13,a0+.1,a1-.1,0);a.b(mPapier,XO+.45,XO+.455,b1-.4,b1-.29,a0+.14,a0+.62,0);a.g(mAcier,new THREE.CylinderGeometry(.035,.035,.02,10).rotateZ(PI/2),XO+.46,b0+.3,a1-.16)}}
+ // un cadre sur le mur d'en face, des panneaux moulurés
+ a.b(mCadre,XD-.06,XD,E+4.6,E+7,ZR+5.2,ZR+7,.01);a.b(mImage,XD-.068,XD-.058,E+4.78,E+6.82,ZR+5.38,ZR+6.82,0);
+ const moulure=(x,d,z0,z1,y0,y1)=>{const t=.06,e=.035;for(const[u0,u1,v0,v1]of[[z0,z1,y0,y0+t],[z0,z1,y1-t,y1],[z0,z0+t,y0,y1],[z1-t,z1,y0,y1]])a.b(mMur,Math.min(x,x+d*e),Math.max(x,x+d*e),E+v0,E+v1,u0,u1,.012)};
+ moulure(XO,1,ZR+.9,ZR+3.7,1.2,8.2);moulure(XO,1,ZR+10,ZA-.8,1.2,8.2);moulure(XD,-1,ZR+.9,ZR+4.6,1.2,8.2);moulure(XD,-1,ZR+7.6,ZA-4.9,1.2,8.2);
+ // porte du local : bleu-gris, cinq trous d'aération en quinconce, poignée de laiton
+ {const z0=ZA-4.2,L=2.9,f=(u,y,w)=>[XD-w,E+y,z0+u];f.d=1;const P=porte(a,L,8,mBleu);poser(a,P,f);for(const[u,y]of[[-.42,.42],[.42,.42],[0,0],[-.42,-.42],[.42,-.42]])a.g(mTrou,new THREE.CylinderGeometry(.065,.065,.02,12).rotateZ(PI/2),XD-P.w-.006,E+5.75+y,z0+L/2+u);bouton(a,XD-P.w-.01,E+3.7,z0+L-.85,'x-',.8)}
+ // porte vitrée de la cour : cadre blanc, panneau plein en bas, grand vitrage, ferme-porte, poignée, une affichette (sans texte lisible)
+ {const x0=XD+.3,x1=XD+.42,g0=gd.z0+.02,g1=gd.z1-.02;for(const z of[g0,g1-.22])a.b(mBlanc,x0,x1,E+.03,E+gd.h,z,z+.22,.015);a.b(mBlanc,x0,x1,E+gd.h-.28,E+gd.h,g0,g1,.015);a.b(mBlanc,x0,x1,E+.03,E+.3,g0,g1,.015);a.b(mBlanc,x0,x1,E+3,E+3.22,g0,g1,.015);
+  a.b(mBlanc,x0+.03,x1-.03,E+.3,E+3,g0+.22,g1-.22,0);for(const[u0,u1,v0,v1]of[[g0+.42,g1-.42,.55,.62],[g0+.42,g1-.42,2.68,2.75],[g0+.42,g0+.49,.55,2.75],[g1-.49,g1-.42,.55,2.75]])a.b(mBlanc,x0-.012,x0+.02,E+v0,E+v1,u0,u1,.008);
+  a.b(mAcier,x0-.16,x0,E+gd.h-.62,E+gd.h-.4,g0+.3,g0+1.25,.02);a.b(mAcier,x0-.1,x0-.07,E+gd.h-.5,E+gd.h-.46,g0+1.2,g1-.5,0);
+  a.b(mBlanc,x0-.03,x0,E+3.7,E+4.5,g1-.5,g1-.32,.01);a.b(mBlanc,x0-.16,x0-.03,E+4.1,E+4.2,g1-.84,g1-.36,.02);
+  a.b(mPapier,x0+.045,x0+.052,E+5.2,E+5.85,zc-.55,zc+.35,0);for(let i=0;i<4;i++)a.b(mFente,x0+.04,x0+.046,E+5.68-i*.1,E+5.7-i*.1,zc-.45,zc+(i==3?-.1:.25),0);
+  const v=new THREE.Mesh(new THREE.PlaneGeometry(g1-g0-.44,gd.h-3.5),glassM);v.rotation.y=-PI/2;v.position.set(x0+.06,E+3.22+(gd.h-3.5)/2,zc);G.add(v);
+  const c=new THREE.Mesh(new THREE.PlaneGeometry(4.4,9),cour.mur.material),u=c.geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,.34+u.getX(i)*.3,.04+u.getY(i)*.44);c.rotation.y=-PI/2;c.position.set(XD+1.5,E+4.4,zc);G.add(c)}
+ // petits détails du relevé : boîtier rouge d'alarme, grille ronde, plafonniers
+ a.b(mRouge,XO,XO+.1,E+7.3,E+7.75,12.6,13.1,.02);a.g(mBlanc,new THREE.CylinderGeometry(.36,.36,.03,24).rotateZ(PI/2),XO+.02,E+8.4,14);
+ for(const z of[ZR+3.5,ZR+11])a.g(mLampe,new THREE.SphereGeometry(.5,24,10,0,2*PI,PI/2,PI/2).scale(1,.42,1),(XO+XD)/2,E+HR-.03,z);
+ a.g(mLampe,new THREE.SphereGeometry(.62,30,12,0,2*PI,PI/2,PI/2).scale(1,.42,1),gx(.28),E+HC-.03,gz(2.1));
+ a.fin(G,{ombre:false})}
 
 /* ---------- 15. La porte de Boba : elle s'ouvre vers l'intérieur, gonds côté +z ---------- */
 const DR=new THREE.Group();DR.position.set(-26,0,PO.z1);G.parent.add(DR);
