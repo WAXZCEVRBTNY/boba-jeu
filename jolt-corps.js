@@ -33,7 +33,7 @@ OS.forEach(([k,p,bout,,,cen,fl,ec,to],i)=>{if(!p)return;const c=new Jolt.SwingTw
 /* ---------- 2. État ---------- */
 const fr={v:0,pt:0,m:0,q:''},rd={on:0,w:0,t:0,ph:0,mesure:{choc:0,tours:0,duree:0,coups:0},frot:fr,moteur:'jolt'};
 const P=OS.map(()=>V()),Q=OS.map(()=>Qn()),U=OS.map(()=>V()),OM=OS.map(()=>V()),DEC=OS.map(()=>V());
-let dedans=0,vieux=0,mou=.5,ph=0,tPh=0,air=0,leve=0,sonT=0,vit=0,haut=1,roulis=0,appui=0,MU=.6,tonus=-1,sol=0,masques=null,tenue=0,troncs=[];
+let dedans=0,vieux=0,mou=.5,ph=0,tPh=0,air=0,leve=0,sonT=0,vit=0,haut=1,roulis=0,appui=0,MU=.6,tonus=-1,sol=0,masques=null,tenue=0,troncs=[],pieds=0,pose4=0,ouv=0,td=0;
 const A=V(),C=V(),D=V(),E=V(),X=V(),Y=V(),Z=V(),QI=Qn(),QY=Qn(),qa=Qn();
 const O={};for(const k in R)if(ID[k]!=null||/^hp[LR]$/.test(k))O[k]={p:V(),q:Qn()};
 const lis=()=>{for(let i=0;i<n;i++){let u=B[i].GetPosition();P[i].set(u.GetX(),u.GetY(),u.GetZ());u=B[i].GetRotation();Q[i].set(u.GetX(),u.GetY(),u.GetZ(),u.GetW());u=B[i].GetLinearVelocity();U[i].set(u.GetX(),u.GetY(),u.GetZ());u=B[i].GetAngularVelocity();OM[i].set(u.GetX(),u.GetY(),u.GetZ())}};
@@ -45,7 +45,7 @@ function sort(){if(!dedans)return;dedans=0;PONT.avant=PONT.crochet=PONT.refuse=n
 
 /* ---------- 3. Départ : la pose de l'animation passe aux os rigides ---------- */
 function part(o={}){
- if(tenue)lache();
+ if(tenue)lache();pieds=0;
  if(W.moteur!='jolt'||vieux&&rd.on){vieux=1;secours.part(o);copie();return}vieux=0;
  if(rd.on&&rd.w>.6){if(o.v){lis();for(let i=0;i<n;i++){U[i].x+=o.v[0];U[i].y+=o.v[1];U[i].z+=o.v[2];ecritV(i)}}return}
  cat.updateMatrixWorld();cat.getWorldQuaternion(QY);
@@ -67,7 +67,7 @@ const EV=[];
 function touche(p1,p2,M,K,neuf,parP){const i1=parPtr.get(p1),i=i1??parPtr.get(p2);if(i==null)return;if(i1!=null&&parPtr.has(p2)){K.mCombinedFriction=.1;K.mCombinedRestitution=0;return}const s=i1!=null?-1:1,r=parP.get(s<0?p2:p1);let u=M.mWorldSpaceNormal;const nx=u.GetX()*s,ny=u.GetY()*s,nz=u.GetZ()*s,prof=M.mPenetrationDepth;u=M.GetWorldSpaceContactPointOn1(0);const x=u.GetX(),y=u.GetY(),z=u.GetZ();
  const b=r&&r.b,vb=b&&b.velocity,dx=U[i].x-(vb?vb.x:0),dy=U[i].y-(vb?vb.y:0),dz=U[i].z-(vb?vb.z:0),vn=dx*nx+dy*ny+dz*nz,vt=Math.sqrt(Math.max(0,dx*dx+dy*dy+dz*dz-vn*vn)),plat=ny>.7,patte=i>4;
  K.mCombinedFriction=plat?patte?MU*(ph==2?3:1.3):MU:.3;K.mCombinedRestitution=vn<-.6?patte?.1:.24:0;
- if(prof<-.015&&vn>-.6)return;if(!patte)appui=1;
+ if(prof<-.015&&vn>-.6)return;if(!patte)appui=1;if(plat&&pieds)pose4=1;
  if(!patte&&vt>.2){if(vt>fr.v){fr.v=vt;fr.q=plat?'sol':'mur'}if(!(fr.m>>i&1)){fr.m|=1<<i;fr.pt++}}
  if(neuf&&!patte&&vn<-1.6&&sonT<=0){sonT=.09;rd.mesure.coups++;EV.push(x,y,z,-vn,plat?y<sol+.12?'sol':'dessus':'mur',i)}
  // un objet bousculé par elle fait son bruit de choc
@@ -76,12 +76,14 @@ function touche(p1,p2,M,K,neuf,parP){const i1=parPtr.get(p1),i=i1??parPtr.get(p2
 /* ---------- 5. À chaque sous-pas : réflexe de retournement, puis elle se hisse ---------- */
 function muscle(h){lis();
  Y.copy(UP).applyQuaternion(Q[0]);D.copy(UP).applyQuaternion(Q[2]);haut=(Y.y+D.y)/2;Z.subVectors(P[2],P[0]).normalize();
- let dw=0;if(haut<.93){X.addVectors(Y,D);if(X.lengthSq()<1e-4)X.copy(Y);X.normalize();const up=E.copy(UP).addScaledVector(Z,-Z.y);if(up.lengthSq()>.02){up.normalize();const a=Math.atan2(C.crossVectors(X,up).dot(Z),X.dot(up)),f=ph==0?(air>.1?30:3):ph==1?105:140;if(Math.abs(a)>2.9&&!roulis)roulis=Math.random()<.5?1:-1;const e=Math.abs(a)>2.6&&roulis?roulis*3:a;let om=0;for(const i of TORSE)om+=OM[i].dot(Z)*MA[i]/MTO;dw=clamp(e,-2.4,2.4)*f*h-om*Math.min(1,(ph==0?.4:14)*h)}}else roulis=0;
+ let dw=0;if(haut<.93){X.addVectors(Y,D);if(X.lengthSq()<1e-4)X.copy(Y);X.normalize();const up=E.copy(UP).addScaledVector(Z,-Z.y);if(up.lengthSq()>.02){up.normalize();const a=Math.atan2(C.crossVectors(X,up).dot(Z),X.dot(up)),f=ph==0?(pieds?170:air>.1?30:3):ph==1?105:140;if(Math.abs(a)>2.9&&!roulis)roulis=Math.random()<.5?1:-1;const e=Math.abs(a)>2.6&&roulis?roulis*3:a;let om=0;for(const i of TORSE)om+=OM[i].dot(Z)*MA[i]/MTO;dw=clamp(e,-2.4,2.4)*f*h-om*Math.min(1,(ph==0&&!pieds?.4:pieds&&!ph?20:14)*h)}}else roulis=0;
  // autour de l'axe du dos seulement : elle se vrille, elle ne fait pas la roue
  let my=0;if(ph==2){my=sol+lerp(.34,.74,ss(leve,.05,.5))}
  for(let i=0;i<n;i++){let ch=0;if(dw){const u=B[i].GetCenterOfMassPosition();A.set(u.GetX(),u.GetY(),u.GetZ()).sub(P[1]);C.crossVectors(Z,A);U[i].addScaledVector(C,dw);OM[i].addScaledVector(Z,dw);ch=1}
   if(my&&i<3&&P[i].y<my){const a=((my-P[i].y)*260-U[i].y*24+G*.9)*MT/MTO*.85;if(a>0){U[i].y+=a*h;ch=1}}
   if(ph==2&&i<3){const k=Math.exp(-h*5);U[i].x*=k;U[i].z*=k;OM[i].multiplyScalar(k);ch=1}
+  // échappée : les pattes tendues freinent le tronc sur la fin de la chute, puis plient
+  if(pieds&&ph!=1&&i<5&&haut>.2&&P[i].y<1.25){const v=-Math.max(0,P[i].y-(i<3?.42:.6))*17;if(U[i].y<v){U[i].y=v;ch=1}}
   if(ch)ecritV(i)}}
 
 /* ---------- 6. Une image ---------- */
@@ -93,16 +95,18 @@ function tick(dt,t){if(!rd.on||!(dt>0))return;if(vieux){secours.tick(dt,t);copie
  for(let j=0;j<EV.length;j+=6)ctx.coup?.(EV[j],EV[j+1],EV[j+2],EV[j+3],EV[j+4],EV[j+5]);EV.length=0;
  const cx=(P[0].x+P[2].x)/2,cz=(P[0].z+P[2].z)/2;MU=ctx.glisse(cx,cz)?.2:.62;sol=ctx.sol?ctx.sol(cx,cz):0;
  // les gens : elle rebute contre leurs jambes, sans les traverser
- for(const c of ctx.gens())for(const i of[0,1,2,4]){D.subVectors(c.b,c.a);const u=clamp(C.subVectors(P[i],c.a).dot(D)/(D.lengthSq()||1),0,1);C.copy(c.a).addScaledVector(D,u);D.subVectors(P[i],C);const l=D.length(),r=c.r+OS[i][3]*.8;if(l<r&&l>1e-5){D.divideScalar(l);const vn=U[i].dot(D),but=Math.min(3,(r-l)*14);if(vn<but){U[i].x+=D.x*(but-vn);U[i].z+=D.z*(but-vn);ecritV(i)}if(vn<-1.8&&sonT<=0){sonT=.2;m.coups++;m.choc=Math.max(m.choc,-vn);ctx.coup?.(P[i].x,P[i].y,P[i].z,-vn,'jambe',i)}}}
+ for(const c of pieds&&rd.t<.4?ctx.tronc():ctx.gens())for(const i of[0,1,2,4]){D.subVectors(c.b,c.a);const u=clamp(C.subVectors(P[i],c.a).dot(D)/(D.lengthSq()||1),0,1);C.copy(c.a).addScaledVector(D,u);D.subVectors(P[i],C);const l=D.length(),r=c.r+OS[i][3]*.8;if(l<r&&l>1e-5){D.divideScalar(l);const vn=U[i].dot(D),but=Math.min(3,(r-l)*14);if(vn<but){U[i].x+=D.x*(but-vn);U[i].z+=D.z*(but-vn);ecritV(i)}if(vn<-1.8&&sonT<=0){sonT=.2;m.coups++;m.choc=Math.max(m.choc,-vn);ctx.coup?.(P[i].x,P[i].y,P[i].z,-vn,'jambe',i)}}}
  for(const[i,id]of[[2,'t'],[0,'h'],[4,'e']]){const q=ctx.porte?.(P[i].x,P[i].z,OS[i][3],id,dt);if(q){U[i].x+=q[0];U[i].z+=q[1];ecritV(i)}}
  const e=(U[0].length()+U[1].length()+U[2].length())/3;vit+=(e-vit)*(1-Math.exp(-dt*12));rd.vit=vit;rd.haut=haut;air=appui?0:air+dt;
  // phases : molle, puis elle se débat pour se remettre sur ses pattes, puis elle se relève
- if(ph==0&&(rd.t>mou&&(vit<2.2||rd.t>mou+.9))){ph=1;tPh=0}
+ if(ouv>0){ouv=Math.max(0,ouv-dt/.35);butees(ouv)}
+ if(pieds&&ph==0){if(pose4&&rd.t>.12){ph=haut>.3?2:1;tPh=0}else if(rd.t>1.5){ph=1;tPh=0}}
+ else if(ph==0&&(rd.t>mou&&(vit<2.2||rd.t>mou+.9))){ph=1;tPh=0}
  if(ph==1&&(haut>.72&&vit<1.7&&tPh>.12||tPh>1.15)){ph=2;tPh=0}
- if(ph==2){leve+=dt;rd.w=1-ss(leve,.34,.86);if(leve>=.86){sort();rd.on=0;rd.w=0;ctx.debout?.(m)}}rd.ph=ph;
- muscles(ph==0?lerp(1.7,2.6,ss(rd.t,0,mou)):ph==1?3.8:lerp(4.5,9,ss(leve,0,.5)),ph==0?.9:1);
+ if(ph==2){leve+=dt*(pieds?1.35:1);rd.w=1-ss(leve,.34,.86);if(leve>=.86){sort();rd.on=0;rd.w=0;ctx.debout?.(m)}}rd.ph=ph;
+ muscles(pieds&&ph!=1?9:ph==0?lerp(1.7,2.6,ss(rd.t,0,mou)):ph==1?3.8:lerp(4.5,9,ss(leve,0,.5)),ph==0?.9:1);
  // posture visée : les pattes un peu repliées quand elle est molle, elles pédalent quand elle est en l'air ou sur le dos
- const am=ph==2?0:ph==1?.06+.36*ss(-haut,-.7,-.1):air>.08?.3:.08,rep=ph==2?0:ph==1?.3:.38;for(const r of AR){const k=r.k,g=(k[2]=='L'?0:Math.PI)+(k[0]=='h'?1.7:0),s=Math.sin(t*15+g),c=Math.max(0,Math.cos(t*15+g));if(r.i<5){cible(r,r.i<3?ph==0?.08*(r.i==1?-1:1):0:r.i==3?ph==0?-.12:-.34:ph==0?.05:.16);continue}
+ const am=pieds&&!ph?.12:ph==2?0:ph==1?.06+.36*ss(-haut,-.7,-.1):air>.08?.3:.08,rep=pieds&&!ph?.1+.35*(1-ss(P[1].y,.5,1.1)):pieds&&ph==2?.45*(1-ss(leve,.05,.45)):ph==2?0:ph==1?.3:.38;for(const r of AR){const k=r.k,g=(k[2]=='L'?0:Math.PI)+(k[0]=='h'?1.7:0),s=Math.sin(t*15+g),c=Math.max(0,Math.cos(t*15+g));if(r.i<5){cible(r,r.i<3?ph==0?.08*(r.i==1?-1:1):0:r.i==3?ph==0?-.12:-.34:ph==0?.05:.16);continue}
   const y=k.slice(0,2);cible(r,y=='fu'?-am*s*.7:y=='fl'?-rep-am*c:y=='fp'?rep*.7+am*c*.6:y=='hu'?-rep*.5-am*s*.7:y=='hl'?rep+am*c:-rep*.6-am*c*.5)}
  appui=0;fr.v=0;fr.pt=0;fr.m=0;tick.frv=0;
  // la chatte suit son tronc
@@ -119,17 +123,20 @@ const VQ=OS.map(()=>Qn()),VP=V(),VH=Qn(),TP=OS.map(()=>V()),TQ=OS.map(()=>Qn()),
 function vise(k,p,q){const i=ID[k];if(i==null){if((k=='hpL'||k=='hpR')&&quat['hm'+k[2]])PIED[k[2]].copy(quat['hm'+k[2]]).invert().multiply(q);return}if(PA[i]<0){VP.copy(p);VH.copy(q)}else VQ[i].copy(quat[OS[i][1]]).invert().multiply(q).normalize()}
 const vers=()=>{cat.getWorldQuaternion(QY);for(let i=0;i<n;i++){const p=PA[i];if(p<0){TQ[i].copy(QY).multiply(VH);TP[i].copy(VP).applyMatrix4(cat.matrixWorld)}else{TQ[i].copy(TQ[p]).multiply(VQ[i]);TP[i].subVectors(R[OS[i][0]],R[OS[p][0]]).applyQuaternion(TQ[p]).add(TP[p])}}};
 // portée, les butées s'ouvrent : la posture de l'animation, déjà crédible, dépasse parfois celles d'une chute
-const butees=g=>{for(const{a,fl,ec,to}of AR){a.SetPlaneHalfConeAngle(g?3.1:fl);a.SetNormalHalfConeAngle(g?3.1:ec);a.SetTwistMinAngle(g?-3.1:-to);a.SetTwistMaxAngle(g?3.1:to)}};
+const butees=g=>{for(const{a,fl,ec,to}of AR){a.SetPlaneHalfConeAngle(lerp(fl,3.1,g));a.SetNormalHalfConeAngle(lerp(ec,3.1,g));a.SetTwistMinAngle(-lerp(to,3.1,g));a.SetTwistMaxAngle(lerp(to,3.1,g))}};
 function lache(){tenue=0;sort();butees(0);for(const r of AR)r.cible=9;tonus=-1;rd.w=0;rd.tenue=0}
 // ressort implicite (stable à tout pas) ; f : pulsation, en rad/s
 const tire=(i,f,h)=>{if(f<1)return;const k=f*f,c=2*f,d=1/(1+c*h+k*h*h);A.subVectors(TP[i],P[i]).add(OFF).multiplyScalar(k).addScaledVector(C.subVectors(TV,U[i]),c);U[i].addScaledVector(A,h*d);U[i].y+=G*h*Math.min(1,f/12);
  QI.copy(Q[i]).invert().premultiply(TQ[i]);if(QI.w<0)QI.set(-QI.x,-QI.y,-QI.z,-QI.w);const s=Math.hypot(QI.x,QI.y,QI.z),a=2*Math.atan2(s,QI.w);A.set(QI.x,QI.y,QI.z).multiplyScalar(s>1e-6?a/s*k:0).addScaledVector(OM[i],-c);OM[i].addScaledVector(A,h*d)};
 // REF : où en est la main, avancée à chaque sous-pas vers la cible de l'image ; le corps la suit sans prendre d'avance ni de retard
-function serre(h){lis();REF.addScaledVector(TV,h);OFF.subVectors(REF,TP[2]);const l=lib>0?1:0;tire(2,30,h);tire(1,Math.max(l*24,lerp(7,22,kb)),h);tire(0,Math.max(l*24,lerp(0,17,kb)),h);tire(3,Math.max(l*20,lerp(5,15,kb)),h);tire(4,Math.max(l*20,lerp(6,14,kb)),h); // la tête repose dans le creux du coude
+function serre(h){lis();REF.addScaledVector(TV,h);OFF.subVectors(REF,TP[2]);const l=lib>0?1:0;tire(2,lerp(30,17,S.deb||0),h);tire(1,Math.max(l*24,lerp(7,22,kb)),h);tire(0,Math.max(Math.max(l*24,lerp(0,17,kb)),20*(1-ss(TP[0].y,.5,1.1))),h);tire(3,Math.max(l*20,lerp(5,15,kb)),h);tire(4,Math.max(l*20,lerp(6,14,kb)),h); // la tête repose dans le creux du coude
  for(let i=0;i<n;i++){if(i>2)if(i>4)U[i].y+=G*h*lerp(.15,.45,kb);
   // rien ne traverse le buste de celui qui la porte
   if(l||kb>.6||i<5&&i)continue;for(const c of troncs){D.subVectors(c.b,c.a);B_(i,X);const u=clamp(C.subVectors(X,c.a).dot(D)/(D.lengthSq()||1),0,1);C.copy(c.a).addScaledVector(D,u);D.subVectors(X,C);const q=D.length(),r=c.r+OS[i][3]*.6;if(q<r&&q>1e-4){D.divideScalar(q);const vn=C.copy(U[i]).sub(TV).dot(D),b=Math.min(2,(r-q)*10*(1-kb));if(vn<b)U[i].addScaledVector(D,(b-vn)*.6)}}}
+ // près du sol, les pattes se posent et se plient au lieu de passer au travers
+ if(P[0].y<2.2)for(let i=0;i<n;i++){A.copy(BOUT[i]).applyQuaternion(Q[i]);const r=i>4?.045:OS[i][3]*.8,y=Math.min(P[i].y,P[i].y+A.y)-r;if(y<.03){const v=Math.min(5,(.03-y)*22);if(U[i].y<v)U[i].y=v}}
  for(let i=0;i<n;i++)ecritV(i)}
+const BOUT=OS.map(([k,,b])=>b.clone().sub(R[k]));
 const B_=(i,o)=>{const u=B[i].GetCenterOfMassPosition();return o.set(u.GetX(),u.GetY(),u.GetZ())};
 function tient(dt){if(rd.on||W.moteur!='jolt'){if(tenue)if(rd.on||W.moteur=='jolt')lache();else{tenue=0;dedans=0;rd.w=0;rd.tenue=0}return}if(!(dt>0))return;
  const veut=S.on=='bras'&&!S.air&&(S.pose=='soulevee'||S.pose=='bercee');if(!veut&&!tenue)return;
@@ -144,10 +151,14 @@ function tient(dt){if(rd.on||W.moteur!='jolt'){if(tenue)if(rd.on||W.moteur=='jol
  for(const p of P)if(!Number.isFinite(p.x+p.y+p.z)||p.distanceTo(TP[2])>4){rd.casse=(rd.casse||0)+1;lache();return}
  kb+=((S.pose=='bercee'?1:0)-kb)*(1-Math.exp(-dt*2.6));if(veut){lib=0;rd.w=Math.min(1,rd.w+dt/.3)}else{lib+=dt;rd.w=Math.max(0,rd.w-dt/.22);if(!rd.w){lache();return}}
  troncs=ctx.tronc?ctx.tronc():[];muscles(lib?7:lerp(2.3,4.6,kb),lib?1:.75);
- for(const r of AR){const q=VQ[r.i];q1.Set(q.x,q.y,q.z,q.w);r.a.SetTargetOrientationBS(q1)}
+ td+=dt;const de=S.deb||0;for(const r of AR){const q=VQ[r.i];if(de){const k=r.k,g=(k[2]=='L'?0:Math.PI)+(k[0]=='h'?1.7:0),a=r.i>4?.55*Math.sin(td*17+g+(k[1]=='l'?1.2:0)):r.i<3?.16*Math.sin(td*9+r.i):.2*Math.sin(td*7);QI.setFromAxisAngle(r.i>4?X1:UP,a*de).premultiply(q)}else QI.copy(q);q1.Set(QI.x,QI.y,QI.z,QI.w);r.a.SetTargetOrientationBS(q1)}
  // les os se lisent un pas après la main : on rattrape ce pas
  MI.copy(cat.matrixWorld).invert();IQ.copy(QY).invert();for(let i=0;i<n;i++){const o=O[OS[i][0]];o.p.copy(P[i]).add(SUIT).applyMatrix4(MI);o.q.copy(IQ).multiply(Q[i])}
  for(const s of['L','R']){const h=O['hm'+s],o=O['hp'+s];o.q.copy(h.q).multiply(PIED[s]);o.p.subVectors(R['hp'+s],R['hm'+s]).applyQuaternion(h.q).add(h.p)}}
+// elle glisse des bras : plus rien ne la tient, elle garde l'élan de son corps et retombe sur ses pattes
+function glisse(o){if(!tenue||rd.on||W.moteur!='jolt')return false;lis();tenue=0;rd.tenue=0;lib=0;vieux=0;for(const c of catB)c.b.collisionFilterMask=0;
+ for(let i=0;i<n;i++){DEC[i].copy(SUIT);U[i].x+=o.v[0];U[i].y+=o.v[1];U[i].z+=o.v[2];ecritV(i)}
+ for(const r of AR)r.cible=9;tonus=-1;ouv=1;pieds=1;pose4=0;Object.assign(rd,{on:1,w:1,t:0,ph:0});rd.mesure={choc:0,tours:0,duree:0,coups:0};mou=.1;ph=0;tPh=0;air=.2;leve=0;roulis=0;appui=0;vit=3;return true}
 // la physique remplace la posture, os par os, une fois celle-ci entièrement calculée
 const ORDRE=[...OS.map(o=>o[0]),'hpL','hpR'];
 function pose(bone){const w=rd.w,h0=pos.head.clone(),i0=quat.head.clone().invert(),or=['earL','earR'].map(k=>[k,pos[k].clone().sub(h0).applyQuaternion(i0),i0.clone().multiply(quat[k])]);
@@ -155,4 +166,4 @@ function pose(bone){const w=rd.w,h0=pos.head.clone(),i0=quat.head.clone().invert
  for(const[k,p,q]of or){const b=bone(k);pos[k]=p.applyQuaternion(quat.head).add(pos.head);quat[k]=quat.head.clone().multiply(q);b.position.copy(pos[k]);b.quaternion.copy(quat[k])}}
 // écart de chaque os à la posture voulue, en degrés (essais)
 const ecart=()=>{lis();const e={};for(let i=0;i<n;i++)e[OS[i][0]]=Math.round(Q[i].angleTo(TQ[i])*57.3);return e};
-return Object.assign(rd,{part,tick,tient,vise,pose,ecart,cibles:TP,os:k=>vieux?secours.os(k):O[k]||null,os3:P,lis,arrete(){if(tenue)lache();if(vieux)secours.arrete();else sort();rd.on=0;rd.w=0}})};
+return Object.assign(rd,{part,tick,tient,vise,pose,ecart,glisse,cibles:TP,os:k=>vieux?secours.os(k):O[k]||null,os3:P,lis,arrete(){if(tenue)lache();if(vieux)secours.arrete();else sort();rd.on=0;rd.w=0}})};
