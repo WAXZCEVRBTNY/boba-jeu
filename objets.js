@@ -46,7 +46,28 @@ const compose=(mesh,m,I,home,yaw,formes)=>{scene.add(mesh);const d=body(mesh,und
  for(let i=0;i<4;i++){const y=i%2?.78:.56;L.push(tige(sur(i,y),sur(i+1,y),.03,.03,12))}
  met('tabouret',compose(un(L,hetre),2.2,[.87,.37,.87],[-7.72,cg,-1.6],.32,F),{ry:.58,elan:1.9,droit:1,gros:1,hc:1.75,mur:[1,0],kd:'bois'})}
 
+/* ---------- 2 bis. Carton ouvert posé sur le tabouret, et ce qu'il contient ---------- */
+{const W=.95,D=.72,Hc=.5,e=.022,cx=-7.72,cz=-1.6,cy=1.8+Hc/2+.004,yaw=.52,L=[],F=[],K='#b8946a',K2='#a7845c',qz=a=>new THREE.Quaternion().setFromAxisAngle(V(0,0,1),a),qx=a=>new THREE.Quaternion().setFromAxisAngle(V(1,0,0),a);
+ const paroi=(w,h,p,x,y,z,k=K)=>{L.push(teint(place(new THREE.BoxGeometry(w,h,p),x,y,z),k));F.push([new CANNON.Box(new CANNON.Vec3(w/2,h/2,p/2)),V(x,y,z)])};
+ paroi(W,e,D,0,-Hc/2+e/2,0,K2);for(const s of[-1,1]){paroi(e,Hc,D,s*(W/2-e/2),0,0);paroi(W,Hc,e,0,0,s*(D/2-e/2))}
+ // les quatre rabats : deux retombent dehors, deux restent à moitié dressés ; une bande de ruban au fond
+ const fw=.34;for(const s of[-1,1]){const a=s>0?-.55:PI+.55;L.push(teint(place(new THREE.BoxGeometry(fw,e*.7,D-.03),s*W/2+Math.cos(a)*fw/2,Hc/2+Math.sin(a)*fw/2,0,qz(a)),K));
+  const b=s>0?-1.05:PI+1.05;L.push(teint(place(new THREE.BoxGeometry(W-.03,e*.7,fw*.75),0,Hc/2+Math.sin(1.05)*fw*.375,s*(D/2+Math.cos(1.05)*fw*.375),qx(b)),K2))}
+ L.push(teint(place(new THREE.BoxGeometry(W*.98,.004,.1),0,-Hc/2-.001,0),'#c9b27e'));
+ const bo=compose(un(L,mat),.35,[.03,.045,.035],[cx,cy,cz],yaw,F);met('carton',bo,{ry:.5,elan:.9,droit:1,hc:.5,mur:[1,0],kd:'papier'});
+ // dedans : deux pelotes de laine, une balle, un livre de poche, un rouleau de ruban, une boîte de punaises
+ const c_=Math.cos(yaw),s_=Math.sin(yaw),y0=cy-Hc/2+e,pose_=(g,k,forme,m,x,y,z,ry,kd)=>{const o=new THREE.Mesh(teint(g,k),mat);o.castShadow=o.receiveShadow=true;scene.add(o);const b=body(o,forme,m,[cx+x*c_+z*s_,y0+y,cz-x*s_+z*c_]);b.gone=0;b.q0=yaw;b.b.quaternion.setFromEuler(0,yaw,0);return met('carton',b,{ry,elan:0,kd,dedans:1})};
+ const pelote=r=>{const g=new THREE.SphereGeometry(r,26,18),q=g.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),f=1+.035*Math.sin(x*70/r*.1+y*46)+.03*Math.sin(z*58+y*31);q.setXYZ(i,x*f,y*f,z*f)}g.computeVertexNormals();return g};
+ pose_(pelote(.13),'#b5483a',new CANNON.Sphere(.13),.04,-.27,.135,-.13,.13,'papier');
+ pose_(pelote(.115),'#3f7d86',new CANNON.Sphere(.115),.035,.26,.12,.17,.115,'papier');
+ pose_(new THREE.SphereGeometry(.085,22,16),'#d9a13c',new CANNON.Sphere(.085),.03,-.05,.09,.2,.085,'plast');
+ pose_(new RoundedBoxGeometry(.44,.075,.3,2,.012),'#27465a',new CANNON.Box(new CANNON.Vec3(.22,.0375,.15)),.12,.14,.04,-.16,.25,'bois');
+ pose_(new THREE.TorusGeometry(.085,.035,10,26).rotateX(PI/2),'#c9b27e',new CANNON.Cylinder(.12,.12,.07,12),.05,-.22,.04,.19,.12,'plast');
+ pose_(new RoundedBoxGeometry(.16,.09,.12,2,.01),'#6b2a27',new CANNON.Box(new CANNON.Vec3(.08,.045,.06)),.04,.12,.13,-.16,.1,'plast')}
+
 /* ---------- 3. Corbeille à papier en osier, et ses boules de papier ---------- */
+/* retiré de l'appartement à la demande (30/12/2026) ; pour le revoir, passer corbeille:1 dans l'appel RENVERSE d'index.html */
+if(C.corbeille){
 const BX=-7.95,BZ=-4.35;
 {const h=1.22,r0=.37,r1=.49,cg=.52,L=[],F=[],n=26,osier=['#a87a45','#b98a52','#9a6c3a','#c0935c'];
  L.push(teint(place(new THREE.CylinderGeometry(r0,r0,.04,40),0,.02-cg,0),'#8a5f33'));
@@ -60,6 +81,7 @@ const BX=-7.95,BZ=-4.35;
  const papier=std('#f1ede2',{roughness:.95,envMapIntensity:.4,flatShading:true});
  [[.12,.17,.1],[-.14,.17,.06],[.02,.17,-.16],[-.05,.36,-.02],[.13,.37,-.06],[-.1,.54,.05]].forEach(([x,y,z],i)=>{const g=new THREE.IcosahedronGeometry(.105,3),p=g.attributes.position;for(let k=0;k<p.count;k++){const X=p.getX(k),Yy=p.getY(k),Z=p.getZ(k),f=1-.2*Math.abs(Math.sin(X*47+i*2)*Math.cos(Yy*53+i)+.6*Math.sin(Z*61-i*3))*.8;p.setXYZ(k,X*f,Yy*f,Z*f)}g.computeVertexNormals();
   const m=new THREE.Mesh(g,papier);m.castShadow=m.receiveShadow=true;scene.add(m);const d=body(m,new CANNON.Sphere(.098),.012,[BX+x,y,BZ+z]);d.gone=0;met('corbeille',d,{ry:.1,elan:0,kd:'papier',dedans:1})})}
+}
 
 /* ---------- 4. Livres empilés contre le mur : chacun est un corps ---------- */
 {let y=.004;[['#6b2a27',.78,.13,.56,.03],['#c9b98f',.7,.09,.52,-.12],['#27465a',.74,.12,.5,.16],['#3f5a3c',.62,.08,.44,-.05],['#a4552f',.56,.1,.4,.3]].forEach(([c,w,h,p,q],i)=>{const L=[],e=.013;
@@ -70,6 +92,8 @@ const BX=-7.95,BZ=-4.35;
   const m=un(L,mat);scene.add(m);const d=body(m,new CANNON.Box(new CANNON.Vec3(w/2,h/2,p/2)),.3,[-7.95+(H(i+7)-.5)*.05,y+h/2,1.15+(H(i+17)-.5)*.05]);y+=h+.003;d.q0=q+PI/2;d.b.quaternion.setFromEuler(0,d.q0,0);d.gone=0;met('livres',d,{ry:.36,elan:.85,kd:'bois',hc:.12,mur:[1,0]})})}
 
 /* ---------- 5. Six quilles et leur boule, dans la chambre ---------- */
+/* retiré de l'appartement à la demande (30/12/2026) ; pour le revoir, passer quilles:1 dans l'appel RENVERSE d'index.html */
+if(C.quilles){
 {const T=['#b5483a','#d9a13c','#3f7d86'].map(k=>std('#fff',{map:veine('#dcb67f','#8d5a2c',[[.60,.67,k],[.70,.725,k],[.10,.135,k]]),roughness:.38,envMapIntensity:.8})),h=.92,P=[[0,0],[.095,0],[.108,.012],[.125,.12],[.14,.28],[.132,.42],[.095,.56],[.066,.66],[.064,.7],[.082,.77],[.09,.83],[.076,.89],[.04,.915],[0,.92]].map(([r,y])=>[r,y-h/2]);
  const g=tour(new THREE.CatmullRomCurve3(P.slice(1,-1).map(p=>V(...p,0))).getPoints(34).map(p=>[p.x,p.y]).reduce((a,p)=>(a.push(p),a),[P[0]]).concat([P.at(-1)]),36);{const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setY(i,p.getY(i)/h+.5)}
  g.translate(0,h/2-.37,0);
@@ -77,6 +101,7 @@ const BX=-7.95,BZ=-4.35;
   // un socle plat pour tenir debout, des sphères pour rouler : bien moins cher que des cylindres entre eux
   const d=compose(m,.33,[.02,.0024,.02],[X+x,.37,Z+z],i*1.3,[[new CANNON.Cylinder(.1,.1,.08,8),V(0,.04-.37,0)],[new CANNON.Sphere(.125),V(0,.16-.37,0)],[new CANNON.Sphere(.138),V(0,.31-.37,0)],[new CANNON.Sphere(.1),V(0,.52-.37,0)],[new CANNON.Sphere(.088),V(0,.83-.37,0)]]);met('quilles',d,{am:[.12,.3],ry:.14,elan:1.0,droit:1,kd:'bois',hc:.3})});
  const s=new THREE.SphereGeometry(.2,36,24),m=new THREE.Mesh(s,T[0]);m.castShadow=m.receiveShadow=true;scene.add(m);const d=body(m,new CANNON.Sphere(.2),.4,[X-.62,.2,Z+.15]);d.gone=0;met('quilles',d,{am:[.22,.45],ry:.2,elan:1.1,kd:'bois',hc:0})}
+}
 
 /* ---------- 6. Ce que le jeu demande ---------- */
 const up=V(),q_=new THREE.Quaternion(),haut=d=>{const q=d.b.quaternion;return up.set(0,1,0).applyQuaternion(q_.set(q.x,q.y,q.z,q.w)).y};

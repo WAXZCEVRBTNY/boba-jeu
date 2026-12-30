@@ -242,6 +242,7 @@ cour.toutes=async(ren,souffle)=>{const m0=cour.m;cour.T[m0]=cour.t;for(const m o
  for(const e of L){const v=new THREE.Mesh(new THREE.PlaneGeometry(z1-z0,y1-y0),glassM);v.rotation.y=-PI/2;v.position.set(x+.06,e+(y0+y1)/2,(z0+z1)/2);G.add(v);const i=new THREE.Mesh(new THREE.PlaneGeometry(z1-z0+.5,2.2),ir);i.rotation.y=-PI/2;i.position.set(x+.75,e+y0+1.15,(z0+z1)/2);G.add(i)}
  const c=new THREE.Mesh(new THREE.PlaneGeometry(21,30),new THREE.MeshBasicMaterial({map:cour.t,toneMapped:false}));c.rotation.y=-PI/2;c.position.set(x+5.4,1,19.2);G.add(c);cour.mur=c}
 
+const PV_={o:0,v:0,but:0,max:.78,g:null};
 /* ---------- 14 bis. Rez-de-chaussée : hall, couloir de la rue, porte vitrée de la cour, porte du local ----------
    D'après les deux vidéos (notes/escalier-cour.md). La rue est vers -z, la cour vers +x : le couloir prolonge l'alcôve vers -z,
    la porte vitrée est dans le mur est de l'alcôve, sous notre porte d'entrée. Reste à faire : les trois marches de pierre du bas. */
@@ -273,13 +274,13 @@ cour.toutes=async(ren,souffle)=>{const m0=cour.m;cour.T[m0]=cour.t;for(const m o
  // porte du local : bleu-gris, cinq trous d'aération en quinconce, poignée de laiton
  {const z0=ZA-4.2,L=2.9,f=(u,y,w)=>[XD-w,E+y,z0+u];f.d=1;const P=porte(a,L,8,mBleu);poser(a,P,f);for(const[u,y]of[[-.42,.42],[.42,.42],[0,0],[-.42,-.42],[.42,-.42]])a.g(mTrou,new THREE.CylinderGeometry(.065,.065,.02,12).rotateZ(PI/2),XD-P.w-.006,E+5.75+y,z0+L/2+u);bouton(a,XD-P.w-.01,E+3.7,z0+L-.85,'x-',.8)}
  // porte vitrée de la cour : cadre blanc, panneau plein en bas, grand vitrage, ferme-porte, poignée, une affichette (sans texte lisible)
- {const x0=XD+.3,x1=XD+.42,g0=gd.z0+.02,g1=gd.z1-.02;for(const z of[g0,g1-.22])a.b(mBlanc,x0,x1,E+.03,E+gd.h,z,z+.22,.015);a.b(mBlanc,x0,x1,E+gd.h-.28,E+gd.h,g0,g1,.015);a.b(mBlanc,x0,x1,E+.03,E+.3,g0,g1,.015);a.b(mBlanc,x0,x1,E+3,E+3.22,g0,g1,.015);
+ {const x0=XD+.3,x1=XD+.42,g0=gd.z0+.02,g1=gd.z1-.02,a0=a;{const a=atelier();PV_.g=new THREE.Group();PV_.g.position.set(x0+.06,0,g0);G.add(PV_.g);for(const z of[g0,g1-.22])a.b(mBlanc,x0,x1,E+.03,E+gd.h,z,z+.22,.015);a.b(mBlanc,x0,x1,E+gd.h-.28,E+gd.h,g0,g1,.015);a.b(mBlanc,x0,x1,E+.03,E+.3,g0,g1,.015);a.b(mBlanc,x0,x1,E+3,E+3.22,g0,g1,.015);
   a.b(mBlanc,x0+.03,x1-.03,E+.3,E+3,g0+.22,g1-.22,0);for(const[u0,u1,v0,v1]of[[g0+.42,g1-.42,.55,.62],[g0+.42,g1-.42,2.68,2.75],[g0+.42,g0+.49,.55,2.75],[g1-.49,g1-.42,.55,2.75]])a.b(mBlanc,x0-.012,x0+.02,E+v0,E+v1,u0,u1,.008);
   a.b(mAcier,x0-.16,x0,E+gd.h-.62,E+gd.h-.4,g0+.3,g0+1.25,.02);a.b(mAcier,x0-.1,x0-.07,E+gd.h-.5,E+gd.h-.46,g0+1.2,g1-.5,0);
   a.b(mBlanc,x0-.03,x0,E+3.7,E+4.5,g1-.5,g1-.32,.01);a.b(mBlanc,x0-.16,x0-.03,E+4.1,E+4.2,g1-.84,g1-.36,.02);
   a.b(mPapier,x0+.045,x0+.052,E+5.2,E+5.85,zc-.55,zc+.35,0);for(let i=0;i<4;i++)a.b(mFente,x0+.04,x0+.046,E+5.68-i*.1,E+5.7-i*.1,zc-.45,zc+(i==3?-.1:.25),0);
-  const v=new THREE.Mesh(new THREE.PlaneGeometry(g1-g0-.44,gd.h-3.5),glassM);v.rotation.y=-PI/2;v.position.set(x0+.06,E+3.22+(gd.h-3.5)/2,zc);G.add(v);
-  const c=new THREE.Mesh(new THREE.PlaneGeometry(4.4,9),cour.mur.material),u=c.geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,.34+u.getX(i)*.3,.04+u.getY(i)*.44);c.rotation.y=-PI/2;c.position.set(XD+1.5,E+4.4,zc);G.add(c)}
+  const v=new THREE.Mesh(new THREE.PlaneGeometry(g1-g0-.44,gd.h-3.5),glassM);v.rotation.y=-PI/2;v.position.set(0,E+3.22+(gd.h-3.5)/2,zc-g0);PV_.g.add(v);for(const e of a.fin(PV_.g,{ombre:false}))e.geometry.translate(-x0-.06,0,-g0)}
+  const c=new THREE.Mesh(new THREE.PlaneGeometry(7.4,9),cour.mur.material),u=c.geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,.26+u.getX(i)*.46,.04+u.getY(i)*.44);c.rotation.y=-PI/2;c.position.set(XD+2.75,E+4.4,zc);G.add(c);for(const z of[gd.z0-2.4,gd.z1+2.4])a0.b(mPierre,XD+.9,XD+2.75,E,E+gd.h+.6,Math.min(z,z+.05),Math.max(z,z+.05),0)}
  // petits détails du relevé : boîtier rouge d'alarme, grille ronde, plafonniers
  a.b(mRouge,XO,XO+.1,E+7.3,E+7.75,12.6,13.1,.02);a.g(mBlanc,new THREE.CylinderGeometry(.36,.36,.03,24).rotateZ(PI/2),XO+.02,E+8.4,14);
  for(const z of[ZR+3.5,ZR+11])a.g(mLampe,new THREE.SphereGeometry(.5,24,10,0,2*PI,PI/2,PI/2).scale(1,.42,1),(XO+XD)/2,E+HR-.03,z);
@@ -370,10 +371,12 @@ const api={EB,solB,suitB,reglB,trajetB,cour,giron,G,DR,MI,P:P_,M,F,h,XO,XE,XW,XD
  // un objet est perdu s'il quitte la cage
  perdu:p=>!(p.x>XO-.3&&p.x<XW+.3&&p.z>ZA-.3&&p.z<ZF+.3&&p.y>-F-1&&p.y<HC+4),
  // la porte : cible, vitesse amortie, collision
+ /* porte vitrée du hall (vers la cour) : v = 1 l'ouvre, 0 la laisse au ferme-porte ; net : sans mouvement */
+ courP(v=1,net=0){PV_.but=v?PV_.max:0;if(net){PV_.o=PV_.but;PV_.v=0;if(PV_.g)PV_.g.rotation.y=PV_.o}},PV:PV_,
  ouvre(v=1,vite=1){P_.but=v?P_.max:0;P_.k=vite;if(v&&!MI.on)allume(1)},
  ouverte:()=>P_.o>.62,fermee:()=>P_.o<.02,
  // une porte lourde sur ses gonds : on la lance, elle file sur son élan, touche la butée et revient un peu ; p.air : poussée du courant d'air, p.vent : c'est lui qui la ferme
- tick(dt,t){{const p=P_,n=Math.max(1,Math.ceil(dt/.0085)),h=dt/n,k=p.k||1,m=p.max;if(p.but!=p.b0){p.b0=p.but;p.plein=0;if(p.but)p.vent=0}
+ tick(dt,t){if(dt>0&&PV_.g&&(PV_.but||PV_.o>0||PV_.v)){const q=PV_,n=Math.max(1,Math.ceil(dt/.01)),h=dt/n;for(let i=0;i<n;i++){const c=q.but?(q.but-q.o)*26-q.v*7.5:-1.5-q.v*(q.o<.2?7:2.6);q.v+=c*h;q.o+=q.v*h;if(q.o>q.max){q.o=q.max;q.v*=-.25}if(q.o<=0){q.o=0;q.v=0;break}}q.g.rotation.y=q.o}{const p=P_,n=Math.max(1,Math.ceil(dt/.0085)),h=dt/n,k=p.k||1,m=p.max;if(p.but!=p.b0){p.b0=p.but;p.plein=0;if(p.but)p.vent=0}
   for(let i=0;i<n;i++){if(!p.but&&!p.o&&p.v<=0){p.v=0;break}let c=p.air||0;
    if(p.but>0){if(p.plein)c+=Math.max(0,m*.8-p.o)*14;else if(p.o<m*.5)c+=8*k*(1-p.v/(2.1*Math.sqrt(k)));else if(p.v<.5&&p.o<m*.985)c+=(.5-p.v)*11}
    else c+=p.vent?-1.1-2.6*(1-p.o/m):p.o>m*.4?-6*k*(1+p.v/(1.7*Math.sqrt(k))):p.v>-.6?-(p.v+.6)*12:0;

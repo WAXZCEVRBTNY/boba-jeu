@@ -59,7 +59,7 @@ st.tick=o=>{const dt=Math.min(o.dt,.05),B=o.base;st.choc=0;
    if(st.enroule>.02&&i>=st.k0-1&&st.kn){ // le bout se referme autour de ce qu'il touche
     c_.copy(st.kn).negate();ax.crossVectors(d,c_);const l=ax.length(),a=Math.min((i-st.k0+2)*.34,1.5)*st.enroule;if(l>1e-3){const mx=Math.atan2(l,d.dot(c_));d.applyAxisAngle(ax.divideScalar(l),Math.min(a,mx))}}
    {const m=M[j];if(m.ref>.02)d.addScaledVector(m.rn,m.ref*.7).normalize()}
-   const K=(330-225*w)*ton*ton+9,z=.42+.1*(1-w),C=2*z*Math.sqrt(K),p=P[j],u=U[j],up=U[i],o_=P[i];
+   const K=(330-225*w)*ton*ton+9,z=.62+.12*(1-w),C=2*z*Math.sqrt(K),p=P[j],u=U[j],up=U[i],o_=P[i];
    // muscle, amorti par rapport à la vertèbre précédente, un peu d'air, et le poids que le tonus ne porte pas
    const tx=o_.x+d.x*TL-p.x,ty=o_.y+d.y*TL-p.y,tz=o_.z+d.z*TL-p.z;
    u.x+=(tx*K-(u.x-up.x)*C-u.x*1.1)*h;u.y+=(ty*K-(u.y-up.y)*C-u.y*1.1-G*(1-ton*.93)*.55)*h;u.z+=(tz*K-(u.z-up.z)*C-u.z*1.1)*h;
