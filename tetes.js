@@ -1,6 +1,9 @@
 // Identités et 53 expressions reportées depuis ICT-FaceKit (USC Institute for Creative Technologies, licence MIT, © 2020), recettes d'humeurs d'après face-3d (licence MIT).
 // Têtes des humains : peau, yeux, sourcils, cils, dents, barbe et cheveux, à partir de visages.js
 // TETES() déplie les données ; poseTete() monte une tête sur le squelette et rend visage(c), qui règle les expressions.
+// Réglage unique de la peau (tête et mains) : la lumière entre un peu sous la peau et en ressort plus rouge. wp_ = marge par couleur derrière la limite d'ombre ;
+// le smoothstep éteint cette marge en douceur, sinon les bords se piquent de rouge vif sous une lumière forte.
+window.PEAU_SSS=THREE=>THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 wp_=vec3(.14,.085,.06);float dn_=dot(geometryNormal,directLight.direction);vec3 irradiance=clamp((vec3(dn_)+wp_)/(1.+wp_),0.,1.)*smoothstep(-.13,.04,dn_)*directLight.color;');
 window.TETES=async()=>{const A=window.VISAGES;if(!A||typeof DecompressionStream=='undefined')return null;window.VISAGES=null;const R={};
  for(const k in A){const a=A[k],s=atob(a.b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
   const r=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),T={i:Int16Array,u:Uint16Array,b:Uint8Array},t=n=>{const q=a.ix[n];return q?new T[q[0]](r,q[1],q[2]):null};
@@ -30,7 +33,7 @@ window.poseTete=({THREE,F,DOUX,fin},d,{os,ID,J0,sk,G,pcs})=>{
  const ict_=(m,nor)=>{const o=m.onBeforeCompile,ck=m.customProgramCacheKey;m.onBeforeCompile=(s,r)=>{o&&o.call(m,s,r);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aIct'+(nor?',aIctN':'')+';').replace('#include <morphtarget_vertex>','#include <morphtarget_vertex>\ntransformed+=aIct;');if(nor)s.vertexShader=s.vertexShader.replace('#include <morphnormal_vertex>','#include <morphnormal_vertex>\nobjectNormal+=aIctN;')};m.customProgramCacheKey=()=>(ck?ck.call(m):'')+'ict'+nor};
  const tex=(i,c)=>{const x=new THREE.Texture(i);if(c)x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=8;x.needsUpdate=true;return x};
  // la lumière entre un peu sous la peau et en ressort plus rouge : le passage à l'ombre est doux et chaud
- const SSS=THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 wp_=vec3(.14,.085,.06);float dn_=dot(geometryNormal,directLight.direction);vec3 irradiance=clamp((vec3(dn_)+wp_)/(1.+wp_),0.,1.)*smoothstep(-.13,.04,dn_)*directLight.color;');
+ const SSS=window.PEAU_SSS(THREE);
  const pm=fin(new THREE.MeshStandardMaterial({map:tex(d.im[0],1),bumpMap:tex(d.im[1]),bumpScale:.8,roughness:F?.5:.53,envMapIntensity:.8}),2,.05,.28,{uv:[34,22]});
  pm.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>',SSS)};pm.customProgramCacheKey=()=>'peau4';ict_(pm,1);
  const pose=(g,m)=>{const a=new THREE.SkinnedMesh(g,m);a.frustumCulled=false;a.receiveShadow=true;a.bind(sk,new THREE.Matrix4());G.add(a);pcs.push(a);return a};
@@ -90,7 +93,7 @@ diffuseColor.rgb=mix(i,b,smoothstep(.375,.415,r));}`).replace('#include <opaque_
  return{geo:ge,cal:ca,yx,visage,lum,peau,pm,EX}};
 /* ---------- Mains : la gauche vient des données, la droite est son reflet. Quinze phalanges par main, pliées par pose(k,…). ---------- */
 window.poseMains=({THREE,F,DOUX,fin},d,{os,ID,J0,G,pcs,RM})=>{if(!d.hj)return null;const t=d.t,V=a=>new THREE.Vector3(...a),x=new THREE.Texture(d.im[2]);x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=8;x.needsUpdate=true;
- const SSS=THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 wp_=vec3(.14,.085,.06);float dn_=dot(geometryNormal,directLight.direction);vec3 irradiance=clamp((vec3(dn_)+wp_)/(1.+wp_),0.,1.)*smoothstep(-.13,.04,dn_)*directLight.color;');
+ const SSS=window.PEAU_SSS(THREE);
  const m=fin(new THREE.MeshStandardMaterial({map:x,bumpMap:x,bumpScale:.35,roughness:.52,envMapIntensity:.8}),2,.05,.28,{uv:[17,17]});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>',SSS)};m.customProgramCacheKey=()=>'peau4';
  const a=t('hp'),n=a.length/3,u=t('ht'),di=t('hi'),B=t('hb'),W=t('hw'),I=new Uint32Array(di.length);{let c=0;for(let i=0;i<di.length;i++)I[i]=c+=di[i]}
  const gr=new Uint32Array(n);{const M=new Map();for(let i=0;i<n;i++){const k=((a[i]+32768)*65536+a[n+i]+32768)*65536+a[2*n+i]+32768;let g=M.get(k);if(g==null)M.set(k,g=i);gr[i]=g}}
