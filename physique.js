@@ -8,6 +8,7 @@
      prepare(dyn,{…})  une fois les objets créés, avant de les laisser se poser
      tick(dt,now)      après W.step : bruits, et choc(objet,vitesse) pour ce que Boba entend
      bord(d,e)         distance qui reste à l'objet avant le bord de son support, dans la direction e
+     vue(corps,modèle) place le modèle 3D là où il faut dessiner le corps (position intermédiaire entre deux pas)
    Le solveur repart des impulsions du pas précédent (piles stables), s'accorde des tours de plus dans les cas durs,
    et un objet rapide s'arrête au contact d'un corps fixe au lieu de le traverser.
    Un objet endormi se réveille quand ce qui le portait s'en va (cassé, emporté, rangé).
@@ -115,7 +116,11 @@ const epais=b=>{let m=0;for(const s of b.shapes)m=Math.max(m,s.halfExtents?Math.
 W.addEventListener('preStep',()=>{const h=W.dt;for(const b of W.bodies){if(b.type!=DYN)continue;if(b.sleepState==DORT){if(b.na_&&lache(b)){b.na_=0;b.wakeUp()}continue}const v=b.velocity,l=v.length()*h;if(l<.03)continue;const e=b.ep_||epais(b);if(l<e)continue;
   const p=b.position,k=(l+e)/l*h;_de.copy(p);_vers.set(p.x+v.x*k,p.y+v.y*k,p.z+v.z*k);_ray.reset();W.raycastClosest(_de,_vers,OPT,_ray);if(!_ray.hasHit||_ray.body.type!=STA)continue;
   const d=Math.max(0,_ray.distance-e*.9);if(d>=l)continue;freins.push(b,v.x,v.y,v.z);v.scale(d/l,v)}});
-W.addEventListener('postStep',()=>{for(let i=0;i<freins.length;i+=4)freins[i].velocity.set(freins[i+1],freins[i+2],freins[i+3]);freins.length=0});
+W.addEventListener('postStep',()=>{for(let i=0;i<freins.length;i+=4)freins[i].velocity.set(freins[i+1],freins[i+2],freins[i+3]);freins.length=0;
+ for(const b of W.bodies)if(b.type==DYN&&b.sleepState!=DORT){const p=b.position;b.px_=p.x;b.py_=p.y;b.pz_=p.z;b.pw_=b.quaternion.w}});
+// où dessiner un objet : la physique avance par pas de 1/120 s, l'écran à son rythme ; entre deux pas on dessine la position intermédiaire, sinon le mouvement saccade.
+// Un objet endormi, ou que le jeu vient de déplacer lui-même (tenu dans la gueule, porté, rangé), se dessine là où il est.
+function vue(b,m){const p=b.position;if(b.sleepState!=DORT&&b.px_===p.x&&b.py_===p.y&&b.pz_===p.z&&b.pw_===b.quaternion.w){m.position.copy(b.interpolatedPosition);m.quaternion.copy(b.interpolatedQuaternion)}else{m.position.copy(p);m.quaternion.copy(b.quaternion)}}
 
 /* ---------- 3. Masse, centre de gravité, inertie : lus sur le modèle 3D ---------- */
 // creux : parois (kg par unité carrée, chaque face compte) ; plein : volume (kg par unité cube, 1 = 15,6 litres)
@@ -186,5 +191,5 @@ function tick(dt,t){now=t;if(!vu){vu=1;for(const b of W.bodies)if(!b.material)b.
 function bord(d,e){const p=d.b.position,l=Math.hypot(e[0],e[1])||1,x=e[0]/l,z=e[1]/l;let B=null;d.b.updateAABB();const y=d.b.aabb.lowerBound.y;for(const s of ctx.solids)if(p.x>s.x0&&p.x<s.x1&&p.z>s.z0&&p.z<s.z1&&Math.abs(s.y1-y)<.14&&(!B||s.y1>B.y1))B=s;if(!B)return null;
  return Math.min(Math.abs(x)>1e-4?((x>0?B.x1:B.x0)-p.x)/x:99,Math.abs(z)>1e-4?((z>0?B.z1:B.z0)-p.z)/z:99)}
 const mu=d=>{const c=W.getContactMaterial(d.b.material,PM.bois);return c?.mu??.35};
-return{Solveur,regle,prepare,pese,mesure,tronc,tick,bord,mu,chocs,frotte,frappe,G,voix};
+return{Solveur,regle,prepare,pese,mesure,tronc,tick,bord,vue,mu,chocs,frotte,frappe,G,voix};
 };
