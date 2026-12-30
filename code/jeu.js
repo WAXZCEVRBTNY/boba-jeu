@@ -54,6 +54,8 @@
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+/* soude en un seul maillage les enfants directs de p qui ont la matière m (ou que m, fonction, accepte) : un appel de dessin au lieu de plusieurs */
+function soude(p,m){const L=p.children.filter(o=>o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&!o.children.length&&!Array.isArray(o.material)&&(typeof m=='function'?m(o.material):o.material===m));if(L.length<2)return null;const G=L.map(o=>{o.updateMatrix();let g=o.geometry.clone();if(g.index)g=g.toNonIndexed();g.applyMatrix4(o.matrix);for(const k of Object.keys(g.attributes))if(k!='position'&&k!='normal'&&k!='uv')g.deleteAttribute(k);g.morphAttributes={};return g});if(!G.every(g=>g.attributes.uv))for(const g of G)g.deleteAttribute('uv');if(!G.every(g=>g.attributes.normal))return null;const g=mergeGeometries(G);if(!g)return null;const q=new THREE.Mesh(g,L[0].material),a=L[0];q.castShadow=a.castShadow;q.receiveShadow=a.receiveShadow;q.renderOrder=a.renderOrder;q.layers.mask=a.layers.mask;q.frustumCulled=a.frustumCulled;q.name=a.name;for(const o of L)p.remove(o);p.add(q);return q}
 import * as CANNON from 'cannon-es';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -864,7 +866,7 @@ function windowAt(k,b,z,d,panes,ang){const[x0,x1,y0,y1]=b,mid=(x0+x1)/2,Z=(a,c)=
   for(const q of[[a,a+.24,y0+.14,y1-.16],[c-.24,c,y0+.14,y1-.16],[a,c,y0+.14,y0+.42],[a,c,y1-.4,y1-.16]])f(...q,-.24,.02);for(let j=1;j<panes;j++){const y=lerp(y0+.4,y1-.4,j/panes);f(a+.2,c-.2,y-.045,y+.045,-.2,-.03)}
   const gl=new THREE.Mesh(new THREE.PlaneGeometry(c-a-.4,y1-y0-.7),glassM);gl.position.set((a+c)/2-h,(y0+y1)/2,-d*.14);gl.rotation.y=d>0?0:Math.PI;g.add(gl);
   if(i==(d<0?0:1)){const e=s>0?c-.12:a+.12;box(.09,.34,.07,.02,e-h,y0+2.85,d*.05,pvc,g);box(.08,.08,.42,.02,e-h,y0+2.95,d*.18,pvc,g)}
-  for(const y of[y0+.6,y0+(y1-y0)*.5,y1-.6])f(h-.03,h+.03,y-.12,y+.12,-.02,.05,pvc);G.push([g,-d*s*ang[i]*D])});
+  for(const y of[y0+.6,y0+(y1-y0)*.5,y1-.6])f(h-.03,h+.03,y-.12,y+.12,-.02,.05,pvc);soude(g,pvc);G.push([g,-d*s*ang[i]*D])});
  for(const[o,w2,t]of[[.2,.4,.07],[.38,.08,.12]]){const[a,c]=Z(0,t);bar(x0-o-w2/2,x0-o+w2/2,y0-.2,y1+.45,a,c);bar(x1+o-w2/2,x1+o+w2/2,y0-.2,y1+.45,a,c);bar(x0-.4,x1+.4,y1+o-w2/2,y1+o+w2/2,a,c)}
  // une vitre reste une vitre pour les objets : rien ne tombe dans la cour
  const B_=new CANNON.Body({mass:0,shape:new CANNON.Box(new CANNON.Vec3((x1-x0)/2,(y1-y0)/2,.12))});B_.position.set(mid,(y0+y1)/2,z-d*.16);W.addBody(B_);
@@ -1322,7 +1324,7 @@ const dyn=[];
 function body(mesh,shape,mass,home,o={}){const b=new CANNON.Body({mass,shape,position:new CANNON.Vec3(...home),linearDamping:.12,angularDamping:.25,allowSleep:true,sleepSpeedLimit:.12,sleepTimeLimit:.6,...o});W.addBody(b);const d={mesh,b,home,away:0};dyn.push(d);return d}
 const ball=add(sph_(.16,32,24),std('#fff',{map:tex(256,128,(c,w,h)=>{c.fillStyle='#c8482f';c.fillRect(0,0,w,h);c.fillStyle='#f1dfb8';for(let i=0;i<4;i++)c.fillRect(i*64,0,20,h);if(AFF&&AFF.pose)AFF.pose(c,w,h,'balle','#c8482f',251,126)}),roughness:.6}));
 const dBall=body(ball,new CANNON.Sphere(.16),.12,[-5.2,.3,2.2]);
-const rem=new THREE.Group();scene.add(rem);box(.62,.075,.17,.03,0,0,0,affM('telecommande','#17171a',{roughness:.45},155,42),rem);for(let i=0;i<4;i++)for(let j=0;j<2;j++)add(cyl_(.018,.018,.012,10),std('#77777c'),-.2+i*.1,.04,-.035+j*.07,rem);
+const rem=new THREE.Group();scene.add(rem);box(.62,.075,.17,.03,0,0,0,affM('telecommande','#17171a',{roughness:.45},155,42),rem);for(let i=0;i<4;i++)for(let j=0;j<2;j++)add(cyl_(.018,.018,.012,10),std('#77777c'),-.2+i*.1,.04,-.035+j*.07,rem);soude(rem,m=>m.color&&m.color.getHexString()=='77777c');
 const dRem=body(rem,new CANNON.Box(new CANNON.Vec3(.31,.04,.085)),.15,[TX-.5,TY+.05,TZ+.35]);dRem.b.quaternion.setFromEuler(0,-.35,0);
 {const g=sph_(.2,48,28),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),k=.9+.1*Math.abs(Math.cos(a*4)),y=p.getY(i);p.setXYZ(i,p.getX(i)*k,y*.78-(Math.hypot(p.getX(i),p.getZ(i))<.06?Math.sign(y)*.025:0),p.getZ(i)*k)}g.computeVertexNormals();
  const m=add(g,std('#d9682a',{roughness:.6}));add(cyl_(.018,.028,.1,8),std('#5d6b35'),0,.16,0,m);body(m,new CANNON.Sphere(.16),.2,[TX+1.35,.9,TZ+.3])}
@@ -1441,7 +1443,7 @@ function ribbon(){const p=roll.b.position;if(p.y>.35||S.hold==roll)return;const 
 // coup de langue ou de patte dans la gamelle : l'eau ondule vraiment (liquides.js)
 const splash=()=>{const p=S.pose=='press';LIQ.lape(p&&FT.fL?.m?FT.fL.m:gueule(),p?2.4:1);if(p)LIQ.mouille('fL')};
 // coussinets roses sous les pattes
-{const pad=std('#c98d86',{roughness:.55});for(const[s,k]of[[1,'L'],[-1,'R']])for(const[b,cx,cz]of[['fp',s*.122,.437],['hp',s*.14,-.54]]){const bb=bone(b+k),A=(x,y,z,a,c,e)=>{const m=new THREE.Mesh(sph_(1,16,12),pad);m.scale.set(a,c,e);m.position.set(x,y,z).sub(R[b+k]);bb.add(m)};A(cx,.012,cz,.026,.012,.022);for(let i=0;i<4;i++){const o=(i-1.5)/1.5;A(cx+o*.034,.012,cz+.045-Math.abs(o)*.014,.0105,.009,.013)}}}
+{const pad=std('#c98d86',{roughness:.55});for(const[s,k]of[[1,'L'],[-1,'R']])for(const[b,cx,cz]of[['fp',s*.122,.437],['hp',s*.14,-.54]]){const bb=bone(b+k),A=(x,y,z,a,c,e)=>{const m=new THREE.Mesh(sph_(1,16,12),pad);m.scale.set(a,c,e);m.position.set(x,y,z).sub(R[b+k]);bb.add(m)};A(cx,.012,cz,.026,.012,.022);for(let i=0;i<4;i++){const o=(i-1.5)/1.5;A(cx+o*.034,.012,cz+.045-Math.abs(o)*.014,.0105,.009,.013)}soude(bb,pad)}}
 // longs poils clairs à l'intérieur des oreilles, plus denses vers le bord avant
 if(0){const hm=new THREE.MeshStandardMaterial({color:'#8f8474',roughness:.95,transparent:true,opacity:.6,depthWrite:false});seed=57;for(const[s,k]of[[1,'L'],[-1,'R']]){const gs=[];for(let i=0;i<90;i++){const u=sr(),in_=i<58,x=s*(in_?.052+u*.045:.165+u*.03),y=(in_?1.33+u*.125:1.33+u*.05)+sr()*.02,z=in_?.888-u*.03:.86-u*.02,a=V(x,y,z),d=V(s*(in_?.5+sr()*.7:-.35-sr()*.3),.35+sr()*.7,.3+sr()*.25).normalize(),L=.045+sr()*.05;gs.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a,a.clone().addScaledVector(d,L*.6),a.clone().addScaledVector(d,L).add(V(0,-.012,-.014))),5,.00042+sr()*.0003,3))}const m=new THREE.Mesh(mergeGeometries(gs),hm);m.position.copy(R['ear'+k]).negate();bone('ear'+k).add(m)}}
 /* --- visiteuse : une mouche --- */
