@@ -1953,12 +1953,12 @@ const htourne=y=>()=>{Hu.v=0;const e=ad(y-Hu.yaw);Hu.want=y;return Math.abs(e)<.
 const hfin=f=>()=>{f();return true};
 // le chat est-il dans le passage ?
 const chatDevant=()=>{if(S.on||S.y>.4)return 0;const dx=S.x-Hu.x,dz=S.z-Hu.z,d=Math.hypot(dx,dz);return d<1.35&&(dx*Math.sin(Hu.yaw)+dz*Math.cos(Hu.yaw))/(d||1)>.55?d:0};
-const hva=(x,z,sp=2.9,yf=null)=>{let w=null,i=1,at=0,la=null;return dt=>{if(!w){w=hpath(x,z);if(!w)return true}Hu.pn='debout';Hu.k=5;if(i>=w.length){Hu.v+=(0-Hu.v)*Math.min(1,dt*7);if(la!=null){Hu.dir=la;Hu.want=yf}if(Hu.v<.12){Hu.v=0;return true}}const g=w[Math.min(i,w.length-1)],dx=g[0]-Hu.x,dz=g[1]-Hu.z,d=Math.hypot(dx,dz),last=i>=w.length-1;if(d<(last?.12:.42)){i++;return false}let a=Math.atan2(dx,dz),fr_=1;
+const hva=(x,z,sp=2.9,yf=null)=>{let w=null,i=1,at=0,la=null;return dt=>{if(!w){w=hpath(x,z);if(!w)return true;if(Hu.v<.15&&Hu.et=='debout'&&w.length>1&&Math.hypot(x-Hu.x,z-Hu.z)>.6){/* avant le premier pas, le poids passe sur une jambe ; c'est le pied le plus en arrière qui part */const P=Hu.pi,g=P&&P.L&&P.R?(P.L.x-P.R.x)*Math.sin(Hu.yaw)+(P.L.z-P.R.z)*Math.cos(Hu.yaw):rnd(-1,1),k=g<0?1:-1;Hu.ph=k>0?.585:.085;Hu.elanS=-k;Hu.elan=.26}}Hu.pn='debout';Hu.k=5;if(Hu.elan>0){Hu.elan-=dt;const q=w[1]||w[0];Hu.want=Math.atan2(q[0]-Hu.x,q[1]-Hu.z);Hu.v=Math.min(Hu.v,.2);return false}if(i>=w.length){Hu.v+=(0-Hu.v)*Math.min(1,dt*7);if(la!=null){Hu.dir=la;Hu.want=yf}if(Hu.v<.12){Hu.v=0;return true}}const g=w[Math.min(i,w.length-1)],dx=g[0]-Hu.x,dz=g[1]-Hu.z,d=Math.hypot(dx,dz),last=i>=w.length-1;if(d<(last?.12:.42)){i++;if(la!=null)Hu.dir=la;return false}let a=Math.atan2(dx,dz),fr_=1;
  // quelqu'un devant, debout : on s'écarte chacun de son côté et on ralentit, au lieu de se traverser
  {const o=aut();if(o&&o!==Hu&&o.et=='debout'&&Math.abs((o.y||0)-(Hu.y||0))<1){const ox=o.x-Hu.x,oz=o.z-Hu.z,od=Math.hypot(ox,oz)||1;if(od<4.2){const f=(ox*Math.sin(a)+oz*Math.cos(a))/od,l=(ox*Math.cos(a)-oz*Math.sin(a))/od;if(f>.15){const k=clamp((4.2-od)/1.9,0,1);a+=(l>0?-1:1)*k*.95*f;if(od<2.5&&f>.5)fr_=.45}}}}
  const e=ad(a-Hu.yaw);Hu.want=a;let v=fr_*sp*clamp(1.25-Math.abs(e)*1.1,.12,1)*(last?clamp(d/.9,.28,1):1)*(1-.5*biais());
  /* derniers pas : le corps se tourne déjà vers ce qu'il vient faire, les pieds finissent le trajet de biais ou à reculons (plus court si le demi-tour est grand) */
- if(yf!=null&&last){const df=ad(yf-a),R=lerp(1.9,1.1,Math.abs(df)/Math.PI);if(d<R){const k=1-d/R;la=a;Hu.dir=a;Hu.want=a+df*k*k*(3-2*k);v=fr_*sp*clamp(d/.9,.28,1)*lerp(1,.55,Math.abs(e)/Math.PI)*(1-.5*biais())}}if(chatDevant()&&at<2.4){v=0;at+=dt;if(at-dt<=0&&Math.random()<.5)hdit(pick(['Pardon Boba','Attention…','Hop','Tu gênes, toi']),1.3)}Hu.v+=(v-Hu.v)*Math.min(1,dt*5);return false}};
+ if(yf!=null&&last){const df=ad(yf-a),R=lerp(1.9,1.1,Math.abs(df)/Math.PI);if(d<R){const k=1-d/R;la=a;Hu.dir=a;Hu.want=a+df*k*k*(3-2*k);v=fr_*sp*clamp(d/.9,.28,1)*lerp(1,.55,Math.abs(e)/Math.PI)*(1-.5*biais())}}if(chatDevant()&&at<2.4){v=0;at+=dt;if(at-dt<=0&&Math.random()<.5)hdit(pick(['Pardon Boba','Attention…','Hop','Tu gênes, toi']),1.3)}Hu.v+=clamp((v-Hu.v)*Math.min(1,dt*5),-dt*14,dt*6.5);return false}};
 const distHC=()=>Math.hypot(S.x-Hu.x,S.z-Hu.z);
 const surLui=()=>S.on=='chair'&&Hu.et=='fauteuil'||S.on=='chaise'&&Hu.et=='bureau'||S.on=='bed'&&Hu.et=='lit'&&Math.abs(S.z-Hu.z)<.75||S.on=='sofa'&&(Hu.et=='couche'?S.x>-1.5:Hu.et=='assis'&&Math.abs(S.x-Hu.x)<1.1);
 // il se lève : si elle est sur lui, il attend qu'elle daigne partir
@@ -1990,21 +1990,21 @@ const hautGens=(x,z,ym)=>{let h=0,i=0,tr=9;for(const c of capsules()){const j=i+
  surSofa2=(x,z,ym)=>S.hy!=null?S.hy:Math.max(surPld(x,z,SY),hautGens(x,z,ym??SY+1.9));
 Object.defineProperty(perch.sofa,'y',{get:()=>surSofa2(S.x,S.z)});perch.sofa.h=x=>surSofa2(x,S.z);perch.sofa.h2=surSofa2;const A0=perch.sofa.area.slice();
 const solH=(x,z)=>Hu.y||Hu.bas?(PAL.dansCage(x,z)?PAL.solBas(x,z):Hu.bas?-PAL.F:0):0;
-const pasH=(A,dt,T,st)=>{const P=Hu.pi||(Hu.pi={}),c=Math.cos(Hu.yaw),s=Math.sin(Hu.yaw),W_=(x,z)=>[Hu.x+c*x+s*z,Hu.z-s*x+c*z],m=Hu.am,marche=Hu.v>.3,bruit=v=>snd((c,q)=>noise(c,q,.07,110,.8,v*clamp(1.3-cam.position.distanceTo(HUM.G.position)/14,0,1)));let lim=9,occ=0;for(const k in P)if(P[k].t)occ=1;
- for(const[k,sg]of[['L',1],['R',-1]]){let f=P[k];if(!f){const q=hc['f'+k],w=W_(q[0],q[2]);f=P[k]={x:w[0],z:w[1],y:q[1]-.33+Hu.y,ya:Hu.yaw+(hc['a'+k][1]||0)*D,sw:0,t:0,pi:hc['a'+k][0]||0}}
+const pasH=(A,dt,T,st)=>{const P=Hu.pi||(Hu.pi={}),c=Math.cos(Hu.yaw),s=Math.sin(Hu.yaw),W_=(x,z)=>[Hu.x+c*x+s*z,Hu.z-s*x+c*z],m=Hu.am,marche=Hu.v>.3,bruit=v=>snd((c,q)=>noise(c,q,.07,110,.8,v*clamp(1.3-cam.position.distanceTo(HUM.G.position)/14,0,1)));let lim=9,occ=0;for(const k in P)if(P[k].t)occ=1;if(marche&&!Hu.mar&&P.L&&P.R){const k=P.L.t?'L':P.R.t?'R':(P.L.x-P.R.x)*s+(P.L.z-P.R.z)*c<0?'L':'R',f=P[k],w=f.t?Math.min(.95,f.t):.001;Hu.ph=(.6+.4*w+(k=='L'?0:.5))%1;f.sw=f.t?1:0;f.p0=f.pi}Hu.mar=marche;
+ for(const[k,sg]of[['L',1],['R',-1]]){let f=P[k];if(f&&f.hy!=null){f.y=Hu.y+f.hy;f.pi+=f.pp||0;f.hy=f.pp=null}if(!f){const q=hc['f'+k],w=W_(q[0],q[2]);f=P[k]={x:w[0],z:w[1],y:q[1]-.33+Hu.y,ya:Hu.yaw+(hc['a'+k][1]||0)*D,sw:0,t:0,pi:hc['a'+k][0]||0}}
   const u=(Hu.ph+(sg>0?0:.5))%1;let pi=0,lv=0;
   if(marche){f.t=0;
    if(u<.6){if(f.sw){f.sw=0;f.y=solH(f.x,f.z);if(m>.4)bruit(.12)}
     // déroulé : talon, plante, puis les orteils poussent et la cheville monte
     pi=lerp(-14,20,lss(u,0,.6))*(u<.12?1-u/.12*.9:u>.36?1:.1);lv=Math.max(0,Math.sin(pi*D))*.5;f.y+=(solH(f.x,f.z)-f.y)*(1-Math.exp(-dt*14));
     // jamais plus loin que la jambe ne porte
-    const dx=f.x-Hu.x,dz=f.z-Hu.z,d=Math.hypot(dx,dz),M=st*.62+.36;if(d>M){f.x=Hu.x+dx/d*M;f.z=Hu.z+dz/d*M}}
-   else{if(!f.sw){f.sw=1;f.ox=f.x;f.oz=f.z;f.oy=f.y;f.oa=f.ya}const w=(u-.6)/.4,e=w*w*(3-2*w),L_=-.02+Hu.v*(1-w)*.4*T+st*.5,dd=Hu.dd||0,[tx,tz]=W_(sg*.25+Math.sin(dd)*L_,Math.cos(dd)*L_),y1=solH(tx,tz);f.x=lerp(f.ox,tx,e);f.z=lerp(f.oz,tz,e);f.y=lerp(f.oy,y1,y1>f.oy?lss(w,0,.55):lss(w,.4,1));f.ya=f.oa+ad(Hu.yaw+sg*.09-f.oa)*e;pi=lerp(38,-16,w);lv=Math.sin(w*Math.PI)*(.2+.2*m)+(Math.abs(y1-f.oy)>.1?.16*Math.sin(w*Math.PI):0)}}
+    const dx=f.x-Hu.x,dz=f.z-Hu.z,d=Math.hypot(dx,dz),M=Math.max(1.15,st*.62+.36);if(d>M){f.x=Hu.x+dx/d*M;f.z=Hu.z+dz/d*M}}
+   else{if(!f.sw){f.sw=1;f.p0=f.pi;f.ox=f.x;f.oz=f.z;f.oy=f.y;f.oa=f.ya}const w=(u-.6)/.4,e=w*w*(3-2*w),L_=-.02+Hu.v*(1-w)*.4*T+st*.5,dd=Hu.dd||0,[tx,tz]=W_(sg*.25+Math.sin(dd)*L_,Math.cos(dd)*L_),y1=solH(tx,tz);f.x=lerp(f.ox,tx,e);f.z=lerp(f.oz,tz,e);f.y=lerp(f.oy,y1,y1>f.oy?lss(w,0,.55):lss(w,.4,1));f.ya=f.oa+ad(Hu.yaw+sg*.09-f.oa)*e;pi=lerp(f.p0??38,lerp(38,-16,w),lss(w,0,.3));lv=Math.max(0,Math.sin(pi*D))*.5*(1-w)*(1-w)+Math.sin(Math.pow(w,.88)*Math.PI)**1.5*(.15+.19*m)+(Math.abs(y1-f.oy)>.1?.16*Math.sin(w*Math.PI):0)}}
   else{const[hx,hz]=W_(sg*(.29+.02*Math.sin(Hu.t*.07)),sg*.05*Math.sin((Hu.pose_??=rnd(0,6))+Hu.t*.013)-.02),d=Math.hypot(f.x-hx,f.z-hz),da=Math.abs(ad(Hu.yaw+sg*.14-f.ya));
-   if(f.sw&&!f.t){f.t=1e-4;f.ox=f.x;f.oz=f.z;f.oy=f.y;f.oa=f.ya;f.sw=0;occ=1;f.D=d}
-   if(!f.t&&!occ&&(d>.17||da>.5)&&!(Hu.tz&&Hu.tz.u<.82)){f.t=1e-4;f.ox=f.x;f.oz=f.z;f.oy=f.y;f.oa=f.ya;f.D=d;occ=1}
+   if(f.sw&&!f.t){const w0=clamp((u-.6)/.4,1e-4,.7),e0=w0*w0*(3-2*w0),r=(v,b)=>(v-b*e0)/(1-e0);f.t=w0;f.ox=r(f.x,hx);f.oz=r(f.z,hz);f.oy=r(f.y,solH(hx,hz));f.oa=f.ya;f.sw=0;occ=1;f.D=d}
+   if(!f.t&&!occ&&!(Hu.elan>0)&&(d>.17||da>.5)&&!(Hu.tz&&Hu.tz.u<(Hu.tz.k=='AD'?.5:.82))){f.t=1e-4;f.ox=f.x;f.oz=f.z;f.oy=f.y;f.oa=f.ya;f.D=d;occ=1}
    if(f.t){f.t+=dt/(.27+.2*Math.min(1,f.D+da*.3));const w=Math.min(1,f.t),e=w*w*(3-2*w);f.x=lerp(f.ox,hx,e);f.z=lerp(f.oz,hz,e);f.y=lerp(f.oy,solH(hx,hz),e);f.ya=f.oa+ad(Hu.yaw+sg*.14-f.oa)*e;pi=lerp(16,-5,w)*Math.sin(w*Math.PI);lv=Math.sin(w*Math.PI)*(.07+.12*Math.min(1,f.D));if(f.t>=1){f.t=0;if(f.D>.2)bruit(.05)}}}
-  f.pi+=(pi-f.pi)*(1-Math.exp(-dt*24));f.lv=(f.lv||0)+(lv-(f.lv||0))*(1-Math.exp(-dt*28));
+  if(!marche&&!f.t&&f.y-solH(f.x,f.z)>.05)pi=f.pi;f.pi+=(pi-f.pi)*(1-Math.exp(-dt*(f.t?14:24)));f.lv=(f.lv||0)+(lv-(f.lv||0))*(1-Math.exp(-dt*28));
   const dx=f.x-Hu.x,dz=f.z-Hu.z,lx=dx*c-dz*s,lz=dx*s+dz*c,y=f.y-Hu.y+f.lv;A['f'+k]=[lx,.33+y,lz];A['a'+k]=[f.pi,clamp(ad(f.ya-Hu.yaw)/D,-55,55),0];
   const h=Math.hypot(lx-sg*.36-(hc.p[0]||0),lz);lim=Math.min(lim,.5+y+Math.sqrt(Math.max(1,3.19**2-h*h)))}
  return lim};
@@ -2016,20 +2016,20 @@ const transi=A=>{const cl=clP(Hu.pn||'couche');Hu.clp??=cl;
 const bouge=(A,z,dt)=>{z.t+=dt;const u=z.u=Math.min(1,z.t/z.T),k=z.k,og=V(Hu.x,Hu.y,Hu.z),ys=Hu.want??Hu.yaw,os_=Hu.gl?V(Hu.gx,Hu.y,Hu.gz):og.clone(),ks=1-Math.exp(-dt*9),y1=z.y1=z.y1==null?ys:z.y1+ad(ys-z.y1)*ks,o1=z.o1?z.o1.lerp(os_,ks):(z.o1=os_),iv=qY(-Hu.yaw),lit=k.includes('C'),mon=k=='SD',ass=k[1]=='S'&&!lit,p0=V(...A.p),
   hx=lit?mj(u,.06,.92):mon?mj(u,.12,.86):mj(u,.05,.86),hy=lit?hx:mon?mj(u,.2,.97):mj(u,.09,.9),p1=p0.clone().applyQuaternion(qY(y1)).add(o1),w=V(lerp(z.p.x,p1.x,hx),lerp(z.p.y,p1.y,hy)+(lit?.12*Math.sin(Math.PI*hx):0),lerp(z.p.z,p1.z,hx));
  // l'assise cède sous le poids puis rend un peu
- {const a=z.t-z.T*.8;if(ass&&a>0)w.y-=.09*Math.exp(-a*6.5)*Math.sin(Math.min(Math.PI*2.5,a*13))}
+ {const a=z.t-z.T*.8;if(ass&&a>0)w.y-=.11*Math.min(1,a*7)*Math.exp(-a*6.5)*Math.sin(Math.min(Math.PI*2.5,a*13))}
  const pl=w.sub(og).applyQuaternion(iv),pen=lit?0:ass?36*mj(u,0,.42)*(1-mj(u,.55,1)):mon?42*mj(u,0,.36)*(1-mj(u,.42,.98))-(z.t>z.T*.8?5*Math.exp(-(z.t-z.T*.8)*4.5)*Math.sin((z.t-z.T*.8)*7.5)*Math.min(1,(z.t-z.T*.8)*5):0):k=='DA'?25*mj(u,0,.4)*(1-mj(u,.5,1)):k=='AD'?22*mj(u,0,.34)*(1-mj(u,.44,1)):9*Math.sin(Math.PI*u),ro=lit?(k=='CS'?mj(u,.1,.85):mj(u,.15,1)):mj(u,.12,1),e=new THREE.Euler().setFromQuaternion(z.q.clone().slerp(qY(y1).multiply(E3_(...A.r)),ro).premultiply(iv),'YXZ');
  A.r=[e.x/D+pen*.6,e.y/D,e.z/D];for(let i=0;i<3;i++){A.s[i]=lerp(z.s[i],A.s[i],ro);A.c[i]=lerp(z.c[i],A.c[i],ro)}A.s[0]+=pen*.25;A.c[0]+=pen*.15;A.n[0]-=pen*.28;A.h[0]-=pen*.22;
  const ap=ass?mj(u,.08,.42)*(1-mj(u,.72,1)):mon?mj(u,0,.22)*(1-mj(u,.4,.75)):0;
  /* Rien n'est symétrique chez un vrai corps : une main cherche l'assise (posée à plat près de la hanche le temps de s'asseoir, elle pousse au moment de se lever), l'autre s'appuie sur la cuisse. On jette un coup d'œil au siège avant de s'y poser. Seulement sur une assise large (canapé, bord du lit), les mains vides, et pas sur Boba. */
  const sm=qI?-1:1,siege=ass?p1:z.p,tmw=V(sm*1,-.36,.2).applyQuaternion(qY(y1)).add(siege),vide=!Hu.phone&&!Hu.tient&&!Hu.livre&&!Hu.linge&&!Hu.ep&&!Hu.bras&&!Hu.porte&&!Hu.dort&&POM.st.qui!==qI&&Math.hypot(S.x-tmw.x,S.z-tmw.z)>1.3,
-  am=(z.vd==null?(z.vv=0,z.vd=vide?1:0):(z.vv+=(((vide?1:0)-z.vd)*64-16*z.vv)*Math.min(dt,.03),z.vd=clamp(z.vd+z.vv*Math.min(dt,.03),0,1)))*(/^(assis|bord)$/.test(ass?Hu.pn:mon?z.de||'':'')?(ass?mj(u,.2,.5)*(1-mj(u,.7,1)):mj(u,0,.27)*(1-mj(u,.4,.78))):0),tm=tmw.sub(og).applyQuaternion(iv),oe=ass?mj(u,0,.13)*(1-mj(u,.26,.5)):0;
+  am=(z.vd==null?(z.vv=0,z.vd=vide?1:0):(z.vv+=(((vide?1:0)-z.vd)*64-16*z.vv)*Math.min(dt,.03),z.vd=clamp(z.vd+z.vv*Math.min(dt,.03),0,1)))*(/^(assis|bord)$/.test(ass?Hu.pn:mon?z.de||'':'')?(ass?mj(u,.34,.66)*(1-mj(u,.74,1)):mj(u,0,.27)*(1-mj(u,.26,.6))):0),tm=tmw.sub(og).applyQuaternion(iv),oe=ass?mj(u,0,.13)*(1-mj(u,.26,.5)):0;
  A.s[1]+=sm*5*am;A.c[1]+=sm*6*am;A.n[1]+=sm*12*oe;A.h[1]+=sm*26*oe;A.h[0]+=9*oe;
  for(const[q,sg]of[['L',1],['R',-1]]){if(Hu.porte&&Hu.pt!=null)continue;const ms=sg==sm?am:0,h=z[q].clone().lerp(V(...A['h'+q]).sub(p0),mj(u,.2,1)).lerp(V(sg*.44,.36,.92),ap*(1-ms)).add(pl);if(ms)h.lerp(tm,ms);A['h'+q]=h.toArray();if(ms>.3){A['d'+q]=[sg*.35,-.12,1];A['p'+q]=[0,-1,0]}else if(ap>.3){A['d'+q]=[-sg*.12,-.3,1];A['p'+q]=[0,-1,-.2]}
   if(lit){const v=k=='CS'?mj(u,0,.72):mj(u,.08,.9),f=z['f'+q].clone().lerp(V(...A['f'+q]).applyQuaternion(qY(y1)).add(o1),v);f.y+=.4*Math.sin(Math.PI*v);A['f'+q]=f.sub(og).applyQuaternion(iv).toArray()}}
  A.p=pl.toArray();if(u>=1)Hu.tz=null};
 // assis ou accroupi : chaque pied reste où il est posé, et ne change de place que d'un petit pas
 const plante=(A,dt)=>{const P=Hu.pi||(Hu.pi={}),c=Math.cos(Hu.yaw),s=Math.sin(Hu.yaw),W_=q=>[Hu.x+c*q[0]+s*q[2],Hu.z-s*q[0]+c*q[2]],z=Hu.tz,libre=!z||z.u>.86||z.k=='DA'&&z.u>.1||z.k=='AD'&&z.u>.3;let occ=0;for(const k in P)if(P[k].t)occ=1;
- for(const k of['L','R']){let f=P[k];const a=A['f'+k],b=A['a'+k],[hx,hz]=W_(a),ya=Hu.yaw+(b[1]||0)*D;if(!f){const q=hc['f'+k],w=W_(q);f=P[k]={x:w[0],z:w[1],y:Hu.y,ya:Hu.yaw+(hc['a'+k][1]||0)*D,sw:0,t:0,pi:0,lv:0}}f.sw=0;
+ for(const k of['L','R']){let f=P[k];const a=A['f'+k],b=A['a'+k],[hx,hz]=W_(a),ya=Hu.yaw+(b[1]||0)*D;if(!f){const q=hc['f'+k],w=W_(q);f=P[k]={x:w[0],z:w[1],y:Hu.y,ya:Hu.yaw+(hc['a'+k][1]||0)*D,sw:0,t:0,pi:0,lv:0}}f.sw=0;if(f.t&&f.hy==null){const w0=f.t=Math.min(f.t,.7),e0=w0*w0*(3-2*w0);f.ox=(f.x-hx*e0)/(1-e0);f.oz=(f.z-hz*e0)/(1-e0);f.oa=f.ya}
   const d=Math.hypot(f.x-hx,f.z-hz),da=Math.abs(ad(ya-f.ya)),loin=V(f.x-Hu.x-A.p[0]*c-A.p[2]*s,Hu.y+.33-Hu.y-A.p[1],f.z-Hu.z+A.p[0]*s-A.p[2]*c).length()>3.12;
   /* avant de se lever, le pied le plus avancé revient sous le siège : c'est lui qui poussera */
   if(z&&z.k=='SD'&&!z.pb&&z.u>.02&&z.u<.2&&!f.t&&!occ){const o=P[k=='L'?'R':'L'],av=q=>(q.x-Hu.x)*s+(q.z-Hu.z)*c;if(!o||av(f)>=av(o)){z.pb=1;f.t=1e-4;f.ox=f.x;f.oz=f.z;f.oy=f.y;f.oa=f.ya;f.D=.4;f.bx=f.x-s*.38;f.bz=f.z-c*.38;occ=1}}
