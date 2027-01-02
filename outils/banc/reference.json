@@ -20,17 +20,17 @@
   "jeu de la distance bassin-poitrail (%)": 2.1
  },
  "vieA": {
-  "vitesse médiane au pas (m/s)": 0.39,
-  "vitesse, 9 fois sur 10 sous (m/s)": 0.43,
-  "temps au pas (s)": 10.4,
-  "temps à plus de 5 cm dans un décor (%)": 0.1,
+  "vitesse médiane au pas (m/s)": 0.2,
+  "vitesse, 9 fois sur 10 sous (m/s)": 0.34,
+  "temps au pas (s)": 30.5,
+  "temps à plus de 5 cm dans un décor (%)": 0,
   "valeurs invalides": 0
  },
  "vieB": {
-  "vitesse médiane au pas (m/s)": 0.27,
-  "vitesse, 9 fois sur 10 sous (m/s)": 0.38,
-  "temps au pas (s)": 53.2,
-  "temps à plus de 5 cm dans un décor (%)": 0.1,
+  "vitesse médiane au pas (m/s)": 0.35,
+  "vitesse, 9 fois sur 10 sous (m/s)": 0.4,
+  "temps au pas (s)": 8.3,
+  "temps à plus de 5 cm dans un décor (%)": 0,
   "valeurs invalides": 0
  },
  "folie": {
