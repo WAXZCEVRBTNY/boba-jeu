@@ -22,7 +22,7 @@
  // n images ; f(i) après chacune, et s'arrête si elle rend true
  M.va=(n,f,dt=1/60)=>{for(let i=0;i<n;i++){T.tick(dt);T.cat.updateMatrixWorld(true);if(f&&f(i)===true)return i}return n};
  // Boba debout, au sol, immobile, sans ordre ni touche
- M.neuf=(x=-7,z=-4,yaw=0)=>{T.C.h.clear();T.C.q=null;T.plan=[];for(let i=0;i<600&&T.RAG.on;i++)T.tick(1/60);S.pitF=null;S.on=null;S.x=x;S.z=z;S.y=0;S.yaw=yaw;S.v=S.vx=S.vz=S.turn=S.want=S.tr=0;S.air=0;S.hy=null;S.duv=0;S.mur=0;S.rc=S.rv=null;S.rb=0;T.plan=[]};
+ M.neuf=(x=-7,z=-4,yaw=0)=>{T.C.h.clear();T.C.q=null;T.plan=[];for(let i=0;i<600&&T.RAG.on;i++)T.tick(1/60);S.pitF=null;S.on=null;S.x=x;S.z=z;S.y=0;S.yaw=yaw;S.v=S.vx=S.vz=S.turn=S.want=S.tr=0;S.air=0;S.hy=null;S.flow=null;S.duv=0;S.mur=0;S.rc=S.rv=null;S.rb=0;T.plan=[]};
  // écarte les objets mobiles d'un couloir ; rend la fonction qui les remet
  M.degage=(x0,x1,z0,z1)=>{const L=[...new Set([...T.dyn,...T.OBJ.tous])].filter(d=>{const p=d.b.position;return!d.gone&&p.x>x0&&p.x<x1&&p.z>z0&&p.z<z1&&p.y<2}).map(d=>[d,d.b.position.clone(),d.b.collisionFilterMask]);L.forEach(([d],i)=>{d.gone=1;d.b.collisionFilterMask=0;d.b.position.set(-40-i*3,-30,-40);d.b.velocity.setZero();d.b.angularVelocity.setZero();d.b.sleep()});
   return()=>L.forEach(([d,p,m])=>{d.gone=0;d.b.collisionFilterMask=m;d.b.position.copy(p);d.b.velocity.setZero();d.b.angularVelocity.setZero();d.b.wakeUp()})};
