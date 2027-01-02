@@ -1,0 +1,4 @@
+// Téléphone lent : images de 1/15 s, le joueur la lance à fond dans toutes les directions. Le tronc ne doit entrer dans aucun décor.
+a=>{const S=T.S,M=window.M;M.graine(12);let pire=0,ou='',hors=0,n=0,faux=0,chutes=0;const P=[[-7,-4],[1,-3.9],[-4.1,5.3],[-11.1,6],[-14.6,6.3],[-3.6,-18.6],[-20,6],[1,5.5]];
+ for(let k=a.de;k<a.a;k++){const[x,z]=P[k%8],y=(k*2.4)%(2*Math.PI)-Math.PI;M.neuf(x,z,y);M.cap(y);M.touches('av','run');let c=0;M.va(36,()=>{n++;if(T.RAG.on)c=1;if(!isFinite(S.x+S.z+S.y))faux++;for(const q of['hips','spine','chest','head']){const p=M.p(q),[m,w]=M.dans(p,0);if(m>pire){pire=m;ou=q+' '+M.nom(w)+' '+S.pose+(T.RAG.on?' à terre':'')+' depuis '+x+','+z}if(m>.4)hors++}},1/15);chutes+=c}
+ M.fin();return{'tronc dans un décor, au pire (cm)':M.ar(pire*25),'images à plus de 10 cm':hors,'valeurs invalides':faux,'courses finies par une chute (sur 20)':chutes,_detail:ou}}

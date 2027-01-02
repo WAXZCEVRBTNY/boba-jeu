@@ -7,6 +7,6 @@ Il faut Node 22 et Playwright avec Chromium (déjà là dans les sessions en lig
 - `node outils/banc/mesures.js` : tous les essais, environ une minute. Compare aux cibles et à `reference.json` (le jeu avant le chantier Mouvement).
 - `node outils/banc/mesures.js marche course --detail` : quelques essais seulement.
 - `node --test outils/banc/` : les lois de mouvement de `allure.js`, sans navigateur.
-- `PORT=9333 node outils/banc/navig.js` laisse une page ouverte ; `ess.js` y joue un essai, `photo.js` y prend une photo. Recharger la page après un changement du jeu : la relancer.
+- `PORT=9333 node outils/banc/navig.js` laisse une page ouverte ; `ess.js` y joue un essai, `photo.js` y prend une photo, `planche.js` y tire une suite d'images (`"nu":1` : elle seule sur un sol quadrillé tous les 25 cm, bien plus rapide). Recharger la page après un changement du jeu : la relancer.
 
 Un essai est un fichier de `essais/` qui contient une fonction exécutée dans la page et rend `{mesure: nombre}` ; ses cibles sont dans `mesures.js`. Une clé qui commence par `_` est un détail, affiché avec `--detail`. Les aides (`window.M`) sont dans `essais/lib.js`.

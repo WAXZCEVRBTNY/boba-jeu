@@ -1,0 +1,46 @@
+// Lois du mouvement de Boba : vitesses, allures, adhérence, virages. Fonctions pures, sans dépendance, essayées par « node --test outils/banc/ ».
+// Unités du jeu : 4 u = 1 m, pesanteur 39 u/s². Chargé avant boba-postures.js ; lu dans le jeu par window.ALLURE.
+(racine=>{'use strict';
+const cl=(v,a,b)=>v<a?a:v>b?b:v,lisse=(v,a,b)=>{const u=cl((v-a)/(b-a),0,1);return u*u*(3-2*u)};
+// courbe par points [x,y], droite entre deux points, constante au-delà
+const table=L=>x=>{let i=1;if(x<=L[0][0])return L[0][1];while(i<L.length&&x>L[i][0])i++;if(i==L.length)return L[i-1][1];const[a,b]=L[i-1],[c,d]=L[i];return b+(d-b)*(x-a)/(c-a)};
+
+/* ---------- Vitesses ----------
+   Les activités demandent une vitesse sur l'échelle d'origine du jeu (marche 1,15, course au-dessus de 2). Un vrai chat va plus vite :
+   marche 0,5 à 0,7 m/s, trot 1 à 1,7, course 3. vit() donne la vitesse réelle ; eq() fait le chemin inverse, pour les seuils de posture,
+   de son et de caméra réglés sur l'ancienne échelle. */
+const LENTES=new Set(['crawl','stalk','rampe','peek']);
+const VIT=table([[0,0],[.62,.7],[.8,1.06],[1.15,1.75],[1.55,2.3],[1.65,2.45],[2.05,3.5],[2.6,5],[3.4,8],[4.5,11.5],[5.4,12.5]]);
+const vit=(sp,pose)=>LENTES.has(pose)?sp:VIT(sp);
+const eq=table([[0,0],[.7,.62],[1.5,1.1],[2.2,1.5],[2.6,1.85],[3.4,2.05],[4.6,2.5],[7,2.8],[9,3.3],[12,4.5],[14,5.4]]);
+
+/* ---------- Allures ----------
+   T : durée d'un cycle ; du : part du cycle où une patte est posée. Le pied posé recule de v·T·du sous elle : au plus ce que ses pattes peuvent parcourir. */
+const allure=v=>lisse(v,3.4,4.6)+lisse(v,7,9);
+const TP=table([[0,1.22],[1,.92],[1.5,.78],[2,.7],[2.4,.64],[3,.56],[4.6,.45]]),DP=table([[0,.66],[2,.645],[2.6,.625],[3.4,.58],[4.6,.52]]);
+const TT=table([[2,.5],[3.4,.47],[4.6,.43],[6,.4],[9,.36]]),DT=table([[2,.53],[3.4,.5],[4.6,.455],[6,.41],[9,.33]]);
+const TG=table([[5,.39],[7,.37],[9,.345],[12,.32],[14,.305]]),DG=table([[5,.38],[7,.36],[9,.31],[12,.265],[14,.25]]);
+// ga : allure en cours (0 pas, 1 trot, 2 galop) ; sans elle, celle que la vitesse appelle
+const cadence=(v,ga)=>{const but=allure(v),g=ga??but,m=(p,t,l)=>g<1?p(v)+(t(v)-p(v))*g:t(v)+(l(v)-t(v))*(g-1);return{ga:but,T:m(TP,TT,TG),du:m(DP,DT,DG)}};
+
+/* ---------- Adhérence : accélération que le sol permet, en u/s² (pesanteur 39) ---------- */
+const ADH={sol:20,tapis:36};
+// v : vitesse, w : vitesse voulue, glisse : parquet ou carrelage
+const accel=(v,w,glisse)=>w>v?(w>3?(glisse?18:26):8):v>3?(glisse?15:24):9;
+// plus grande vitesse de rotation (rad/s) : en course, le virage est limité par le sol ; elle dérape un peu au-delà
+const virage=(v,glisse)=>{const libre=v<2.6?4.4:v<4.6?4.8:5.4;return Math.min(libre,1.3*(glisse?ADH.sol:ADH.tapis)/Math.max(v,1))};
+
+/* Vitesse permise le long d'un trajet : lente au sommet des virages, et freinage commencé assez tôt.
+   pts : [[x,z]…] ; lat : adhérence en virage ; frein : freinage ; fin : vitesse à l'arrivée. Rend f(s), s étant la distance depuis le départ. */
+const profil=(pts,vmax,{lat,frein,fin=0})=>{const n=pts.length,l=[0],v=Array(n).fill(vmax);
+ for(let i=1;i<n;i++)l.push(l[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+ for(let i=1;i<n-1;i++){const a=l[i]-l[i-1],b=l[i+1]-l[i];if(a<1e-6||b<1e-6)continue;
+  const d=Math.atan2(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1])-Math.atan2(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]),t=Math.abs(Math.atan2(Math.sin(d),Math.cos(d)));
+  const courbure=2*Math.tan(Math.min(t,3)/2)/Math.min(a,b,1.2);if(courbure>1e-4)v[i]=Math.min(vmax,Math.max(1.2,Math.sqrt(lat/courbure)))}
+ v[n-1]=Math.min(vmax,fin);for(let i=n-2;i>=0;i--)v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*frein*(l[i+1]-l[i])));
+ if(n<2)return()=>vmax;
+ return s=>{let i=1;while(i<n-1&&l[i]<s-1e-9)i++;return Math.min(vmax,Math.sqrt(v[i]**2+2*frein*Math.max(0,l[i]-s)))}};
+
+racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil};
+if(typeof module!='undefined')module.exports=racine.ALLURE;
+})(typeof window=='undefined'?globalThis:window);

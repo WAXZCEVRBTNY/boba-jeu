@@ -11,32 +11,33 @@
  },
  "course": {
   "chutes": 0,
-  "vitesse moyenne (m/s)": 0.99,
+  "vitesse moyenne (m/s)": 0.97,
   "vitesse de pointe (m/s)": 1.12,
-  "glissement moyen d’un pied posé (cm)": 0.8,
-  "pire glissement (cm)": 9.3,
-  "période (s)": 0.38,
-  "part du temps à l’appui": 0.38,
+  "glissement moyen d’un pied posé (cm)": 0.7,
+  "pire glissement (cm)": 4.3,
+  "période (s)": 0.37,
+  "part du temps à l’appui": 0.39,
   "jeu de la distance bassin-poitrail (%)": 2.1
  },
  "vieA": {
-  "vitesse médiane au sol (m/s)": 0.35,
-  "vitesse, 9 fois sur 10 sous (m/s)": 0.4,
-  "temps en mouvement au sol (s)": 8.5,
-  "temps à plus de 5 cm dans un décor (%)": 0,
+  "vitesse médiane au pas (m/s)": 0.39,
+  "vitesse, 9 fois sur 10 sous (m/s)": 0.43,
+  "temps au pas (s)": 10.4,
+  "temps à plus de 5 cm dans un décor (%)": 0.1,
   "valeurs invalides": 0
  },
  "vieB": {
-  "vitesse médiane au sol (m/s)": 0.38,
-  "vitesse, 9 fois sur 10 sous (m/s)": 0.44,
-  "temps en mouvement au sol (s)": 7.7,
-  "temps à plus de 5 cm dans un décor (%)": 0,
+  "vitesse médiane au pas (m/s)": 0.27,
+  "vitesse, 9 fois sur 10 sous (m/s)": 0.38,
+  "temps au pas (s)": 53.2,
+  "temps à plus de 5 cm dans un décor (%)": 0.1,
   "valeurs invalides": 0
  },
  "folie": {
-  "vitesse de pointe (m/s)": 1.26,
-  "vitesse médiane (m/s)": 0.93,
-  "temps de course (s)": 21.6
+  "vitesse de pointe (m/s)": 1.37,
+  "vitesse médiane (m/s)": 1.01,
+  "temps de course (s)": 55.6,
+  "chutes par minute": 5.3
  },
  "postures": {
   "loaf (%)": 99,
@@ -51,12 +52,12 @@
   "stand → sit, avant (cm)": 3.5,
   "sit → stand, arrière (cm)": 14.6,
   "sit → stand, avant (cm)": 9.3,
-  "walk → sit, arrière (cm)": 19.5,
-  "walk → sit, avant (cm)": 6.7,
+  "walk → sit, arrière (cm)": 12.4,
+  "walk → sit, avant (cm)": 6.2,
   "stand → loaf, arrière (cm)": 11.1,
   "stand → loaf, avant (cm)": 6.6,
-  "sit → loaf, arrière (cm)": 12.6,
-  "sit → loaf, avant (cm)": 7.4,
+  "sit → loaf, arrière (cm)": 17.1,
+  "sit → loaf, avant (cm)": 13.1,
   "loaf → stand, arrière (cm)": 8.2,
   "loaf → stand, avant (cm)": 6.1,
   "stand → curl, arrière (cm)": 11.7,
@@ -64,17 +65,17 @@
  },
  "sautsA": {
   "sauts mesurés": 10,
-  "sauts avec un os déformé de plus de 3 %": 10,
-  "pire os déformé (%)": 40.4,
+  "sauts avec un os déformé de plus de 3 %": 9,
+  "pire os déformé (%)": 34.2,
   "corps dans le meuble, au pire (cm)": 7.2,
-  "à-coup d’une patte après la réception (cm)": 5.4
+  "à-coup d’une patte après la réception (cm)": 4.5
  },
  "sautsB": {
   "sauts mesurés": 12,
   "sauts avec un os déformé de plus de 3 %": 12,
-  "pire os déformé (%)": 43.4,
-  "corps dans le meuble, au pire (cm)": 10.2,
-  "à-coup d’une patte après la réception (cm)": 7.3
+  "pire os déformé (%)": 38.4,
+  "corps dans le meuble, au pire (cm)": 10.4,
+  "à-coup d’une patte après la réception (cm)": 5.2
  },
  "libre": {
   "à l’arrêt, hauteur (cm)": 15.5,
@@ -91,22 +92,54 @@
   "bond sur la balle, pesanteur": 25
  },
  "mur": {
-  "vitesse animée contre un obstacle (cm/s)": 90,
+  "vitesse animée contre un obstacle (cm/s)": 91,
   "écart animé-réel le long d’un mur (%)": 21,
-  "corps dans l’obstacle, au pire (cm)": 3.5
+  "corps dans l’obstacle, au pire (cm)": 3.6
  },
  "coups": {
-  "boulette 38 g (m/s)": 0.89,
-  "balle 96 g (m/s)": 1.17,
-  "boîte 500 g (m/s)": 1.92,
-  "bouilloire 1,35 kg (m/s)": 1.9,
+  "boulette 38 g (m/s)": 0.74,
+  "balle 96 g (m/s)": 1.76,
+  "boîte 500 g (m/s)": 1.82,
+  "bouilloire 1,35 kg (m/s)": 2.09,
   "tabouret 2,2 kg (m/s)": 0,
   "plus lourd, moins vite": 0,
   "balle arrêtée touchée (%)": 100,
-  "balle qui passe touchée (%)": 50
+  "balle qui passe touchée (%)": 60
  },
  "cout": {
-  "image calme (ms)": 1.5,
-  "image en course (ms)": 1.73
+  "image calme (ms)": 2.42,
+  "image en course (ms)": 3.21
+ },
+ "trajets": {
+  "vitesse médiane (m/s)": 0.36,
+  "vitesse de pointe (m/s)": 0.41,
+  "arrivées manquées": 0,
+  "chutes": 0,
+  "temps à plus de 5 cm dans un décor (%)": 0
+ },
+ "camera": {
+  "joueur : distance maximale (m)": 1.14,
+  "joueur : Boba à l’image (%)": 100,
+  "commande rendue": 1,
+  "jeu : Boba à l’image (%)": 86
+ },
+ "lentA": {
+  "tronc dans un décor, au pire (cm)": 0,
+  "images à plus de 10 cm": 0,
+  "valeurs invalides": 0,
+  "courses finies par une chute (sur 20)": 0
+ },
+ "lentB": {
+  "tronc dans un décor, au pire (cm)": 2.3,
+  "images à plus de 10 cm": 0,
+  "valeurs invalides": 0,
+  "courses finies par une chute (sur 20)": 3
+ },
+ "etages": {
+  "descendre un étage (s)": 26,
+  "descendre, dénivelé (m)": -2.83,
+  "remonter un étage (s)": 20.3,
+  "remonter, dénivelé (m)": 2.82,
+  "bords quittés sans le vouloir (sur 4)": 0
  }
 }

@@ -228,7 +228,7 @@ function tick(dt,t){if(!(dt>0))return;now=t;const P=C.humains();
  // buée : elle vient vite, elle met du temps à partir
  {const v=BU.v||0;BU.v=v*Math.exp(-dt/260);BU.k+=(BU.v-BU.k)*(1-Math.exp(-dt*(BU.v>BU.k?.3:2)));BU.m.visible=BU.k>.02;if(BU.m.visible)BU.m.material.opacity=Math.min(.9,BU.k)}
  // herbe : elle frémit quand elle broute, et les brins raccourcissent
- const d=hyp(S.x-HC.x,S.z-HC.z);HC.s+=((HC.f>0?1:d<1.1?Math.min(.8,S.v*.7):0)-HC.s)*(1-Math.exp(-dt*6));if(HC.f>0){HC.f-=dt;if((HC.c=(HC.c||0)-dt)<0){HC.c=.5;const a=Math.atan2(S.x-HC.x,S.z-HC.z);for(let i=0;i<5;i++){const b=herbe.B[Math.random()*herbe.B.length|0];if(b[0]*Math.sin(a)+b[1]*Math.cos(a)>-.02)b[8]=Math.min(.62,b[8]+rnd(.1,.3))}}}
+ const d=hyp(S.x-HC.x,S.z-HC.z);HC.s+=((HC.f>0?1:d<1.1?Math.min(.8,S.ve*.7):0)-HC.s)*(1-Math.exp(-dt*6));if(HC.f>0){HC.f-=dt;if((HC.c=(HC.c||0)-dt)<0){HC.c=.5;const a=Math.atan2(S.x-HC.x,S.z-HC.z);for(let i=0;i<5;i++){const b=herbe.B[Math.random()*herbe.B.length|0];if(b[0]*Math.sin(a)+b[1]*Math.cos(a)>-.02)b[8]=Math.min(.62,b[8]+rnd(.1,.3))}}}
  if(HC.s>.02||HC.sale){herbe.pousse(t);HC.sale=HC.s>.02}}
 // après la caméra : une coupe, un objet hors champ, un humain penché dessus, et le changement passe inaperçu
 const cp=V(),cd=V(),c1=V(),fr=new THREE.Frustum(),fm=new THREE.Matrix4(),sf=new THREE.Sphere();let cz=0;const vu=(x,y,z,r)=>{sf.center.set(x,y,z);sf.radius=r;return fr.intersectsSphere(sf)&&C.visible(x,z,r)};

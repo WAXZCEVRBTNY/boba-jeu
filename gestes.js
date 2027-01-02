@@ -67,7 +67,7 @@ st.fin=(c,t,dt)=>{const p=S.pose,dort=c.lid>.9,re=st.re,bai=S.yawn>0?Math.sin(cl
  st.joie=suit('jo',peur||colere?0:lech||aise||mange||dort||S.mach||bai>.2?1:.35,4,dt);
  // doigts : écartés et tendus quand elle s'étire, pétrit, freine, griffe ou se lave ; recourbés pour saisir
  const g=st.dg,D=(i,e,f,q=9)=>{g[i*2]=suit('e'+i,e,q,dt);g[i*2+1]=suit('f'+i,f,q,dt)},kn=p=='knead'?t*4.4:0,tend=p=='bow'?ss(Math.sin(t*1.1-.4),-.6,.4)*(1+.06*Math.sin(t*36)):0,fre=S.skid>0?1:0,at=S.air?.5:0,pr=en(p,'wrestle','fish','tirer','reach','dab','bat')?1:0,mord=st.mord||0,x=st.et||0;
- for(let i=0;i<4;i++){const s=i%2?-1:1,av=i<2;let e=.04+.25*fre+at*.5+(S.v>2.4?.2:0),f=0;
+ for(let i=0;i<4;i++){const s=i%2?-1:1,av=i<2;let e=.04+.25*fre+at*.5+(S.ve>2.4?.2:0),f=0;
   if(av){if(p=='knead'){const k=Math.max(0,s*Math.sin(kn));e=.75*(1-k);f=.15+.75*k*.6-.2*(1-k)}e=Math.max(e,.95*tend,en(p,'scratch','grimpe','gratte')?.7:0,pr*.55,x*(et.s==s?1:.4));f+=pr*.35*(.5+.5*Math.sin(t*5+s))-.18*tend-.15*x;if(p=='groom'&&i==0&&t%7.5<4.6){e=.3+.6*Math.max(0,Math.sin(t*2.75))*(1-mord)+.65*mord;f=-.12-.1*mord}if(p=='mache'){e=.35;f=.4+.12*Math.sin(t*3)}}
   else{e=Math.max(e,x*.8,.55*tend);f+=-.15*x;if(p=='lechA'){e=.4+.4*Math.max(0,Math.sin(t*(1.1+.3*i)+i));f=.25*Math.sin(t*1.3+2*i)}}
   if(av&&S.pomp&&S.paw&&S.paw.s==s){e=Math.max(e,.9*S.paw.w);f=-.12*S.paw.w}if(dort)e+=.35*Math.max(0,reve);if(!av&&pri){e=Math.max(e,.75*st.eff);f+=.25*(1-st.eff)}D(i,e,f,fre||pr?16:9)}

@@ -8,10 +8,15 @@ const min=x=>[x,1/0],max=x=>[-1/0,x],egal=x=>[x,x];
 // Une mesure sans cible est affichée pour information.
 const ESSAIS={
  marche:['allure.js',{court:0},{'chutes':egal(0),'vitesse moyenne (m/s)':[.55,.7],'glissement moyen d’un pied posé (cm)':max(1.8)}],
- course:['allure.js',{court:1},{'chutes':egal(0),'vitesse de pointe (m/s)':[2.7,3.2],'glissement moyen d’un pied posé (cm)':max(.7),'jeu de la distance bassin-poitrail (%)':min(8)}],
+ course:['allure.js',{court:1},{'chutes':egal(0),'de 0 à 2,5 m/s (s)':max(.8),'vitesse de pointe (m/s)':[2.7,3.2],'glissement moyen d’un pied posé (cm)':max(.7),'jeu de la distance bassin-poitrail (%)':min(8)}],
+ trajets:['trajets.js',{sp:1.15},{'vitesse médiane (m/s)':[.5,.65],'arrivées manquées':egal(0),'chutes':egal(0)}],
+ camera:['camera.js',null,{'joueur : distance maximale (m)':max(1.5),'joueur : Boba à l’image (%)':min(98),'commande rendue':egal(1),'jeu : Boba à l’image (%)':min(70)}],
+ lentA:['lent.js',{de:0,a:20},'lent'],
+ lentB:['lent.js',{de:20,a:40},'lent'],
+ etages:['etages.js',null,{'descendre un étage (s)':max(60),'remonter un étage (s)':max(60),'descendre, dénivelé (m)':[-3.1,-2.6],'remonter, dénivelé (m)':[2.6,3.1],'bords quittés sans le vouloir (sur 4)':egal(0)}],
  vieA:['vie.js',{s:100,graine:7},'vie'],
  vieB:['vie.js',{s:100,graine:21},'vie'],
- folie:['folie.js',{r:2},{'vitesse de pointe (m/s)':min(2.3)}],
+ folie:['folie.js',{r:4},{'vitesse de pointe (m/s)':min(2.3),'chutes par minute':max(6)}],
  postures:['postures.js',{L:['loaf','tuck','chin','crouch','load','absorb']},Object.fromEntries(['loaf','tuck','chin','crouch','load','absorb'].map(p=>[p+' (%)',max(95)]))],
  assoit:['assoit.js',{L:[['stand','sit'],['sit','stand'],['walk','sit'],['stand','loaf'],['sit','loaf'],['loaf','stand'],['stand','curl']]},/arrière/,max(2)],
  sautsA:['sauts.js',{L:['sofa','bed','chair','tvm','desk']},'sauts'],
@@ -20,8 +25,8 @@ const ESSAIS={
  mur:['mur.js',null,{'vitesse animée contre un obstacle (cm/s)':max(5),'écart animé-réel le long d’un mur (%)':max(15)}],
  coups:['coups.js',null,{'plus lourd, moins vite':egal(1),'balle arrêtée touchée (%)':egal(100),'balle qui passe touchée (%)':[20,80]}],
  cout:['cout.js',null,{'image calme (ms)':{fois:1.18},'image en course (ms)':{fois:1.18}}]};
-const VIE={'vitesse médiane au sol (m/s)':[.5,.65],'valeurs invalides':egal(0)},SAUTS={'pire os déformé (%)':max(3),'corps dans le meuble, au pire (cm)':max(3),'à-coup d’une patte après la réception (cm)':max(2)};
-const cibles=([,,c,l],nom)=>c=='sauts'?SAUTS[nom]:c=='vie'?VIE[nom]:c instanceof RegExp?(c.test(nom)?l:null):c&&c[nom];
+const LENT={'tronc dans un décor, au pire (cm)':max(10),'valeurs invalides':egal(0),'courses finies par une chute (sur 20)':max(3)},VIE={'vitesse médiane au pas (m/s)':[.5,.65],'valeurs invalides':egal(0)},SAUTS={'pire os déformé (%)':max(3),'corps dans le meuble, au pire (cm)':max(3),'à-coup d’une patte après la réception (cm)':max(2)};
+const cibles=([,,c,l],nom)=>c=='sauts'?SAUTS[nom]:c=='vie'?VIE[nom]:c=='lent'?LENT[nom]:c instanceof RegExp?(c.test(nom)?l:null):c&&c[nom];
 const F=path.join(__dirname,'reference.json'),args=process.argv.slice(2),demande=args.filter(a=>a[0]!='-'),ref=fs.existsSync(F)?JSON.parse(fs.readFileSync(F)):{};
 (async()=>{const noms=demande.length?demande:Object.keys(ESSAIS),inconnus=noms.filter(n=>!ESSAIS[n]);if(inconnus.length)throw Error('essais inconnus : '+inconnus+' ; connus : '+Object.keys(ESSAIS));
  const s=await serveur(DEPOT),seuls=noms.filter(n=>n=='cout'),file=noms.filter(n=>n!='cout'),R={},err=[];
