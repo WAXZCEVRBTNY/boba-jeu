@@ -1,6 +1,6 @@
 // Le joueur marche, puis court, tout droit sur la plus longue ligne libre (4 m), plusieurs fois, sans partir du même pied : vitesse, glissement des pieds posés (une fois fini le patinage voulu du démarrage), jeu du dos, jarret et hanche.
 a=>{const S=T.S,M=window.M,X=T.THREE,q_=new X.Quaternion(),deb=a.court?20:60,gl=[],per=[],du=[],v=[],plein=[];const t25=[];let chute=0,saut=0,hanche=-90,hancheA=-90;
- for(let r=0;r<(a.fois||4);r++){M.graine(1);const remet=M.degage(-8.1,-5.9,-8.4,8.2);M.neuf(-7,-7.9,0);M.cap(0);T.plan=[M.tient('stand',5)];M.va(150);T.plan=[];M.touches('av',...(a.court?['run']:[]));
+ for(let r=0;r<(a.fois||6);r++){M.graine(1);const remet=M.degage(-8.1,-5.9,-8.4,8.2);M.neuf(-7,-7.9,0);M.cap(0);T.plan=[M.tient('stand',5)];M.va(150);T.plan=[];S.ph=r/(a.fois||6);M.touches('av',...(a.court?['run']:[]));
   const F={fL:[],fR:[],hL:[],hR:[]},os={L:[],R:[]},V=[];let px=S.x,pz=S.z,t=9;
   M.va(a.court?300:330,i=>{if(T.RAG.on)chute=1;if(S.z>6.4||chute)return true;const u=Math.hypot(S.x-px,S.z-pz)*60;px=S.x;pz=S.z;if(u>10&&t==9&&i>2)t=i/60;if(i<deb||S.pat>0)return;const ici=[u/4,M.corde(),-90];V.push(ici);
    for(const f in F){const q=T.FT[f],b=q.m;F[f].push([b.x,b.z,q.sw])}

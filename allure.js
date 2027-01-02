@@ -77,14 +77,15 @@ const echine=(ph,v,ga)=>{const k=cl((ga??allure(v))-1,0,1),f=.325+.675*Math.cos(
    L : chemin que fait le corps pendant ce temps. Elle part à la vitesse du sol, qui recule sous elle, se reprend en 3 cm, et se pose en reculant déjà à mi-vitesse. */
 const retour=(u,z0,z1,L)=>{const b=1-u;return z0+(z1-z0)*u*u*(3-2*u)-L*(u*b**5-.5*u*u*b)};
 
-// recul : au pas, au trot, au galop, le plus loin qu'une patte arrière puisse rester posée derrière sa place de repos ; au-delà elle se lève, même avant l'heure
-const recul=ga=>.58-.1*cl(ga,0,1)-.1*cl(ga-1,0,1);
+/* sous : plus elle va vite, plus ses pattes arrière se posent loin sous elle (en unités) ; sans cela elles finissaient leur poussée trop loin derrière.
+   recul : au pas, au trot, au galop, le plus loin qu'une patte arrière puisse rester posée derrière sa place de repos ; au-delà elle se lève, même avant l'heure.
+   traine : recul d'une patte en l'air, qui ne dépasse cette limite que de 1 cm. */
+const sous=v=>.18*lisse(v,4.6,9),recul=ga=>.58-.12*cl(ga,0,1)-.08*cl(ga-1,0,1),traine=(d,ga)=>{const m=recul(ga);return d<=m?d:m+.04*(1-Math.exp((m-d)/.04))};
 
 /* ---------- Jarret ----------
    canon : de combien (radians) le jarret passe par-dessus les doigts, par rapport à la patte au repos. Pendant la poussée il monte et avance, et c'est lui,
    pas la hanche, qui donne la fin du pas ; quand la patte repasse sous elle, il se replie derrière les doigts, et le genou n'a pas à se fermer tout à fait. d : recul de la patte sur sa place de repos ; sw : 0 posée, 1 au plus haut ; g : ampleur de l'allure ; rn : part de galop. */
-// SOUS : au galop, les pattes arrière se posent d'autant plus loin sous elle (en unités) ; sans cela elles finissaient leur poussée trop loin derrière
-const SOUS=.18,canon=(d,sw,g,rn)=>{const a=-.3+.18*rn,b=.8+.4*rn;return sw*(.55+(.35*(1-rn)*lisse(d,0,.4)-.55)*g)+g*(a+(b-a)*lisse(d,-.35+.15*rn,.6+.05*rn)-.1)};
+const canon=(d,sw,g,rn)=>{const a=-.3+.18*rn,b=.8+.4*rn;return sw*(.55+(.35*(1-rn)*lisse(d,0,.4)-.55)*g)+g*(a+(b-a)*lisse(d,-.35+.15*rn,.6+.05*rn)-.1)};
 
 /* ---------- Sauts ----------
    G : la pesanteur du monde, la même pour elle et pour les objets. vol : durée d'un arc de hauteur h, départ et arrivée au même niveau.
@@ -106,6 +107,12 @@ const deux=(R,W,M,a,b)=>{let x=W[0]-R[0],y=W[1]-R[1],z=W[2]-R[2],L=Math.hypot(x,
  if(n<1e-5){const s=Math.abs(z)<.9?1:0;p=-z*x*s+(1-s);q=-z*y*s;r=s-z*z*s;k=p*x+q*y+r*z;p-=k*x;q-=k*y;r-=k*z;n=Math.hypot(p,q,r)}
  const u=(l*l+a*a-b*b)/(2*l),h=Math.sqrt(Math.max(0,a*a-u*u))/n;return{m:[R[0]+x*u+p*h,R[1]+y*u+q*h,R[2]+z*u+r*h],w:l==L?[W[0],W[1],W[2]]:[R[0]+x*l,R[1]+y*l,R[2]+z*l]}};
 
-racine.ALLURE={table,lisse,vit,eq,allure,cadence,ecart,recale,accord,ADH,accel,virage,profil,FREIN,bute,omoplate,bout,plie,echine,retour,recul,SOUS,canon,G,vol,saut,recep,amorti,deux};
+/* ---------- Coup de patte ----------
+   coup : vitesse donnée à un objet de masse m (kg) par une patte qui arrive sur lui à vp : choc entre l'objet et 200 g de patte et d'avant-bras, rebond 0,4.
+   touche : plus petite distance entre le chemin a→b du bout de la patte et la boîte lo–hi d'un objet ; 0 si elle la traverse, même entre deux images. */
+const coup=(m,vp)=>1.4*.2*Math.max(0,vp)/(.2+m);
+const touche=(a,b,lo,hi)=>{const d=u=>Math.hypot(...[0,1,2].map(i=>{const p=a[i]+(b[i]-a[i])*u;return Math.max(lo[i]-p,0,p-hi[i])}));let l=0,r=1;for(let i=0;i<24;i++){const p=l+(r-l)/3,q=r-(r-l)/3;if(d(p)<=d(q))r=q;else l=p}return Math.min(d(0),d(1),d((l+r)/2))};
+
+racine.ALLURE={table,lisse,vit,eq,allure,cadence,ecart,recale,accord,ADH,accel,virage,profil,FREIN,bute,omoplate,bout,plie,echine,retour,sous,recul,traine,canon,G,vol,saut,recep,amorti,deux,coup,touche};
 if(typeof module!='undefined')module.exports=racine.ALLURE;
 })(typeof window=='undefined'?globalThis:window);
