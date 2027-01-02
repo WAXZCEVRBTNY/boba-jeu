@@ -65,6 +65,21 @@ const echine=(ph,v,ga)=>{const k=cl((ga??allure(v))-1,0,1),f=.325+.675*Math.cos(
    saut : flèche h et portée L d'un saut libre lancé à la vitesse v : 15 cm à l'arrêt, 45 cm en pleine course, et la portée que donne sa vitesse pendant le vol. */
 const G=39,vol=h=>2*Math.sqrt(2*h/G),saut=v=>{const h=.62+1.18*cl(v/12,0,1);return{h,L:Math.max(.75,v*vol(h))}};
 
-racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,omoplate,plie,echine,G,vol,saut};
+/* ---------- Réceptions ----------
+   recep : vi, vitesse d'arrivée ; bas, hauteur du bassin au plus bas, et duree du freinage, constant du toucher jusque-là.
+   amorti : chaque bout du tronc (c le poitrail, h le bassin) tombe tant que ses pattes ne portent pas, freine à décélération constante jusqu'à bas, puis remonte vers la posture (yc, yh).
+   e={bas,c:{y,v,f},h:{y,v,f}}, hauteurs au-dessus de la surface ; f : 0 tombe, 1 freine, 2 remonte. Rend vrai une fois la posture retrouvée.
+   deux : deux os de longueurs a et b entre la racine R et le bout W ; M dit de quel côté plie l'articulation. Rend l'articulation m et le bout w à longueurs exactes : hors de portée, c'est le bout qui cède. */
+const recep=vi=>{const v=Math.abs(vi),bas=.72-.26*cl((v-3)/12,0,1.3);return{bas,duree:2*(.8-bas)/Math.max(v,1)}};
+const amorti=(e,dt,yc,yh)=>{const n=Math.max(1,Math.ceil(dt/.004)),h=dt/n;let fini=true;for(const[k,y1,touche,d]of[['c',yc,.76,-.02],['h',yh,.84,0]]){const p=e[k],bas=e.bas+d;for(let i=0;i<n;i++){
+  if(!p.f){if(p.y>touche){p.y+=p.v*h-G*h*h/2;p.v-=G*h;continue}p.f=p.v<-.2&&p.y>bas?1:2;p.a=p.v*p.v/(2*Math.max(p.y-bas,.02));p.t=0}
+  if(p.f==1){p.y+=p.v*h+p.a*h*h/2;p.v+=p.a*h;if(p.v>=0||p.y<=bas){p.v=0;p.f=2}continue}
+  p.t+=h;const w=6+10*lisse(p.t,0,.3);p.v+=((y1-p.y)*w*w-2*w*p.v)*h;p.y+=p.v*h}
+ if(p.f<2||Math.abs(p.y-y1)>.008||Math.abs(p.v)>.06)fini=false}return fini};
+const deux=(R,W,M,a,b)=>{let x=W[0]-R[0],y=W[1]-R[1],z=W[2]-R[2],L=Math.hypot(x,y,z);if(L<1e-6){x=0;y=-1;z=0;L=1}x/=L;y/=L;z/=L;const l=cl(L,Math.abs(a-b)+.01,(a+b)*.9995);let p=M[0]-R[0],q=M[1]-R[1],r=M[2]-R[2],k=p*x+q*y+r*z,n;p-=k*x;q-=k*y;r-=k*z;n=Math.hypot(p,q,r);
+ if(n<1e-5){const s=Math.abs(z)<.9?1:0;p=-z*x*s+(1-s);q=-z*y*s;r=s-z*z*s;k=p*x+q*y+r*z;p-=k*x;q-=k*y;r-=k*z;n=Math.hypot(p,q,r)}
+ const u=(l*l+a*a-b*b)/(2*l),h=Math.sqrt(Math.max(0,a*a-u*u))/n;return{m:[R[0]+x*u+p*h,R[1]+y*u+q*h,R[2]+z*u+r*h],w:l==L?[W[0],W[1],W[2]]:[R[0]+x*l,R[1]+y*l,R[2]+z*l]}};
+
+racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,omoplate,bout,plie,echine,G,vol,saut,recep,amorti,deux};
 if(typeof module!='undefined')module.exports=racine.ALLURE;
 })(typeof window=='undefined'?globalThis:window);

@@ -67,3 +67,13 @@ test('plie : arrondir le dos rapproche les deux bouts et laisse le poitrail à s
 test('saut : même pesanteur que les objets, 15 cm à l’arrêt, 45 cm lancée, et la portée que donne la vitesse pendant le vol',()=>{assert.equal(A.G,39);
  const a=A.saut(0),p=A.saut(2.6),c=A.saut(12);entre(a.h,.6,.64);entre(a.L,.74,.76);assert.ok(p.h>.64&&p.h<1.1);entre(c.h,1.7,1.9);entre(c.L,12*2*Math.sqrt(2*c.h/39)-1e-9,12*2*Math.sqrt(2*c.h/39)+1e-9);entre(A.saut(20).h,1.7,1.9)});
 test('saut : durée de vol d’un arc de hauteur donnée',()=>{entre(A.vol(.62),.355,.36);entre(A.vol(1.8),.6,.61)});
+test('recep : 0,72 u au plus bas pour une arrivée à 3 u/s, 0,46 u à 15 u/s, freinage constant',()=>{const a=A.recep(-3),b=A.recep(15),c=A.recep(9),d=A.recep(25);entre(a.bas,.71,.73);entre(b.bas,.45,.47);assert.ok(c.bas<a.bas&&c.bas>b.bas);entre(d.bas,.38,.46);assert.ok(A.recep(1).bas>=a.bas);
+ for(const v of[3,9,15]){const q=A.recep(v);entre(q.duree,2*(.8-q.bas)/v-1e-9,2*(.8-q.bas)/v+1e-9)}});
+test('deux : coude ou genou replacé à longueurs exactes, hors de portée le bout cède',()=>{const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+ for(const[R,W,M]of[[[0,.74,.4],[0,.15,.4],[0,.45,.2]],[[0,.5,.4],[.05,.12,.6],[0,.3,.1]],[[0,1,0],[0,0,0],[0,.5,-.1]],[[0,.3,0],[0,.29,0],[0,.2,.1]],[[0,.6,0],[0,.1,0],[0,.35,0]]]){const q=A.deux(R,W,M,.32,.3);entre(d(R,q.m),.3199,.3201);entre(d(q.m,q.w),.2999,.3001)}
+ const q=A.deux([0,.5,0],[0,.1,.2],[0,.3,-.3],.32,.3);entre(d(q.w,[0,.1,.2]),0,1e-9);assert.ok(q.m[2]<0,'le coude reste du côté où il pliait');
+ const l=A.deux([0,1,0],[0,0,0],[0,.5,-.1],.32,.3);entre(l.w[1],.378,.384)});
+const recoit=(v,dt,yc=.78,yh=.8)=>{const e={bas:A.recep(v).bas,c:{y:.76,v:-v,f:0},h:{y:1.2,v:-v,f:0}},o={c:9,h:9,t:0,tc:0,th:0,av:0};for(let i=1;i<2/dt;i++){const f=A.amorti(e,dt,yc,yh);if(!e.h.f)o.av=i*dt;if(e.c.y<o.c){o.c=e.c.y;o.tc=i*dt}if(e.h.y<o.h){o.h=e.h.y;o.th=i*dt}if(f){o.t=i*dt;break}}return{...o,e}};
+test('amorti : le bassin s’arrête à la hauteur voulue, le poitrail un peu plus bas, puis tout remonte',()=>{for(const v of[3,6,9,13,15,19]){const r=recoit(v,1/60),b=A.recep(v).bas;entre(r.h,b-.012,b+.03);entre(r.c,b-.055,b);assert.ok(r.t>.15&&r.t<.9,'fini en '+r.t+' s');entre(r.e.c.y,.77,.79);entre(r.e.h.y,.79,.81)}});
+test('amorti : les pattes arrière touchent après celles de devant, et vite',()=>{const r=recoit(13,1/120);entre(r.av,.015,.05);assert.ok(r.tc<r.th&&r.th<.13)});
+test('amorti : même résultat à 20 et à 120 images par seconde',()=>{for(const v of[4,13]){const a=recoit(v,1/20),b=recoit(v,1/120);entre(a.h-b.h,-.03,.05);entre(a.c-b.c,-.03,.05);assert.ok(Number.isFinite(a.e.h.y+a.e.c.y))}});

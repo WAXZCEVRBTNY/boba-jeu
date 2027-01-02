@@ -66,31 +66,41 @@
  },
  "sautsA": {
   "sauts mesurés": 10,
-  "sauts avec un os déformé de plus de 3 %": 9,
-  "pire os déformé (%)": 34.2,
-  "corps dans le meuble, au pire (cm)": 7.2,
-  "à-coup d’une patte après la réception (cm)": 4.5
+  "sauts avec un os déformé de plus de 3 %": 10,
+  "pire os déformé (%)": 43.6,
+  "corps dans le meuble, au pire (cm)": 7.5,
+  "à-coup d’une patte posée (cm)": 4.3,
+  "glissement d’une patte posée, par image (cm)": 2.2,
+  "bassin au plus bas, écart à la profondeur voulue (cm)": -4.8,
+  "poitrail au plus bas (cm)": 4,
+  "descentes : pattes avant au toucher, tendues à (%)": 77,
+  "descentes : images où un coude passe sous sa patte": 2
  },
  "sautsB": {
   "sauts mesurés": 12,
   "sauts avec un os déformé de plus de 3 %": 12,
-  "pire os déformé (%)": 38.4,
-  "corps dans le meuble, au pire (cm)": 10.4,
-  "à-coup d’une patte après la réception (cm)": 5.2
+  "pire os déformé (%)": 37,
+  "corps dans le meuble, au pire (cm)": 8.5,
+  "à-coup d’une patte posée (cm)": 3.9,
+  "glissement d’une patte posée, par image (cm)": 4.8,
+  "bassin au plus bas, écart à la profondeur voulue (cm)": -6.7,
+  "poitrail au plus bas (cm)": 3.8,
+  "descentes : pattes avant au toucher, tendues à (%)": 75,
+  "descentes : images où un coude passe sous sa patte": 2
  },
  "libre": {
   "à l’arrêt, hauteur (cm)": 15.5,
-  "à l’arrêt, portée (cm)": 18,
-  "à l’arrêt, pesanteur": 31,
+  "à l’arrêt, portée (cm)": 19,
+  "à l’arrêt, pesanteur": 35,
   "au pas, hauteur (cm)": 15.5,
-  "au pas, portée (cm)": 35,
-  "au pas, pesanteur": 31,
+  "au pas, portée (cm)": 33,
+  "au pas, pesanteur": 35,
   "en course, hauteur (cm)": 15.5,
-  "en course, portée (cm)": 45,
-  "en course, pesanteur": 31,
+  "en course, portée (cm)": 46,
+  "en course, pesanteur": 35,
   "bond sur la balle, hauteur (cm)": 12.5,
-  "bond sur la balle, portée (cm)": 37,
-  "bond sur la balle, pesanteur": 25
+  "bond sur la balle, portée (cm)": 40,
+  "bond sur la balle, pesanteur": 22
  },
  "mur": {
   "vitesse animée contre un obstacle (cm/s)": 91,
@@ -147,5 +157,11 @@
   "débattement à gauche (cm)": 0.23,
   "débattement à droite (cm)": 0.21,
   "corrélation gauche-droite": -0.23
+ },
+ "chute": {
+  "chutes relevées (sur 10)": 10,
+  "temps pour se relever, au pire (s)": 1.6,
+  "valeurs invalides": 0,
+  "os déformé une fois debout (%)": 0
  }
 }
