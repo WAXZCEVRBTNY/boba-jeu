@@ -41,6 +41,11 @@ const profil=(pts,vmax,{lat,frein,fin=0})=>{const n=pts.length,l=[0],v=Array(n).
  if(n<2)return()=>vmax;
  return s=>{let i=1;while(i<n-1&&l[i]<s-1e-9)i++;return Math.min(vmax,Math.sqrt(v[i]**2+2*frein*Math.max(0,l[i]-s)))}};
 
+/* ---------- Obstacle devant ----------
+   FREIN : freinage des quatre pattes sur parquet, sur tapis. bute : vitesse permise à la distance d d'un obstacle ; cos : 1 de face, 0 le long du mur.
+   De face, de quoi s'arrêter juste devant ; de biais, elle arrive dessus à 0,5 m/s au plus et le longe. dt : durée d'une image, parcourue avant de pouvoir freiner encore. */
+const FREIN={sol:12,tapis:22},bute=(d,cos,glisse,dt=0)=>{if(cos<=.01)return 1e9;const c=2*lisse(Math.sqrt(Math.max(0,1-cos*cos)),.3,.6)/cos,a=glisse?FREIN.sol:FREIN.tapis;return Math.sqrt(a*a*dt*dt+c*c+2*a*Math.max(0,d))-a*dt};
+
 /* ---------- Omoplate ----------
    Chez le chat, l'omoplate tient au tronc par des muscles seulement : elle monte quand la patte porte, descend quand elle se lève,
    et l'épaule coulisse vers le pied de 3 cm et plus, le bord haut basculant à l'inverse.
@@ -80,6 +85,6 @@ const deux=(R,W,M,a,b)=>{let x=W[0]-R[0],y=W[1]-R[1],z=W[2]-R[2],L=Math.hypot(x,
  if(n<1e-5){const s=Math.abs(z)<.9?1:0;p=-z*x*s+(1-s);q=-z*y*s;r=s-z*z*s;k=p*x+q*y+r*z;p-=k*x;q-=k*y;r-=k*z;n=Math.hypot(p,q,r)}
  const u=(l*l+a*a-b*b)/(2*l),h=Math.sqrt(Math.max(0,a*a-u*u))/n;return{m:[R[0]+x*u+p*h,R[1]+y*u+q*h,R[2]+z*u+r*h],w:l==L?[W[0],W[1],W[2]]:[R[0]+x*l,R[1]+y*l,R[2]+z*l]}};
 
-racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,omoplate,bout,plie,echine,G,vol,saut,recep,amorti,deux};
+racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,FREIN,bute,omoplate,bout,plie,echine,G,vol,saut,recep,amorti,deux};
 if(typeof module!='undefined')module.exports=racine.ALLURE;
 })(typeof window=='undefined'?globalThis:window);

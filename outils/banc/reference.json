@@ -21,16 +21,16 @@
   "jeu de la distance bassin-poitrail (%)": 2
  },
  "vieA": {
-  "vitesse médiane au pas (m/s)": 0.2,
-  "vitesse, 9 fois sur 10 sous (m/s)": 0.34,
-  "temps au pas (s)": 30.5,
+  "vitesse médiane au pas (m/s)": 0.37,
+  "vitesse, 9 fois sur 10 sous (m/s)": 0.41,
+  "temps au pas (s)": 5.6,
   "temps à plus de 5 cm dans un décor (%)": 0,
   "valeurs invalides": 0
  },
  "vieB": {
-  "vitesse médiane au pas (m/s)": 0.35,
-  "vitesse, 9 fois sur 10 sous (m/s)": 0.4,
-  "temps au pas (s)": 8.3,
+  "vitesse médiane au pas (m/s)": 0.38,
+  "vitesse, 9 fois sur 10 sous (m/s)": 0.43,
+  "temps au pas (s)": 26.5,
   "temps à plus de 5 cm dans un décor (%)": 0,
   "valeurs invalides": 0
  },
@@ -67,26 +67,28 @@
  "sautsA": {
   "sauts mesurés": 10,
   "sauts avec un os déformé de plus de 3 %": 10,
-  "pire os déformé (%)": 43.6,
+  "pire os déformé (%)": 44,
   "corps dans le meuble, au pire (cm)": 7.5,
-  "à-coup d’une patte posée (cm)": 4.3,
-  "glissement d’une patte posée, par image (cm)": 2.2,
-  "bassin au plus bas, écart à la profondeur voulue (cm)": -4.8,
-  "poitrail au plus bas (cm)": 4,
-  "descentes : pattes avant au toucher, tendues à (%)": 77,
-  "descentes : images où un coude passe sous sa patte": 2
+  "à-coup d’une patte posée (cm)": 4.1,
+  "glissement d’une patte posée, par image (cm)": 2.1,
+  "bassin au plus bas, écart à la profondeur voulue (cm)": -5,
+  "poitrail au plus bas (cm)": 3.5,
+  "descentes : pattes avant au toucher, tendues à (%)": 72,
+  "descentes : images où un coude passe sous sa patte": 4,
+  "valeurs invalides": 0
  },
  "sautsB": {
   "sauts mesurés": 12,
   "sauts avec un os déformé de plus de 3 %": 12,
-  "pire os déformé (%)": 37,
-  "corps dans le meuble, au pire (cm)": 8.5,
-  "à-coup d’une patte posée (cm)": 3.9,
-  "glissement d’une patte posée, par image (cm)": 4.8,
-  "bassin au plus bas, écart à la profondeur voulue (cm)": -6.7,
-  "poitrail au plus bas (cm)": 3.8,
+  "pire os déformé (%)": 38,
+  "corps dans le meuble, au pire (cm)": 8.8,
+  "à-coup d’une patte posée (cm)": 3,
+  "glissement d’une patte posée, par image (cm)": 4.6,
+  "bassin au plus bas, écart à la profondeur voulue (cm)": -7,
+  "poitrail au plus bas (cm)": 3.2,
   "descentes : pattes avant au toucher, tendues à (%)": 75,
-  "descentes : images où un coude passe sous sa patte": 2
+  "descentes : images où un coude passe sous sa patte": 4,
+  "valeurs invalides": 0
  },
  "libre": {
   "à l’arrêt, hauteur (cm)": 15.5,
@@ -104,8 +106,15 @@
  },
  "mur": {
   "vitesse animée contre un obstacle (cm/s)": 91,
+  "à l’arrêt contre l’obstacle, debout (%)": 0,
   "écart animé-réel le long d’un mur (%)": 21,
-  "corps dans l’obstacle, au pire (cm)": 3.6
+  "corps dans l’obstacle, au pire (cm)": 1.9,
+  "nez arrêté à (cm), au plus près": 0,
+  "nez arrêté à (cm), au plus loin": 3.6,
+  "choc contre l’obstacle (m/s)": 1,
+  "chutes contre un obstacle": 0,
+  "sauts lancés vers un mur finis par une chute (sur 5)": 0,
+  "sauts lancés vers un mur : plus forte perte de vitesse en une image (m/s)": 1.77
  },
  "coups": {
   "boulette 38 g (m/s)": 0.74,
@@ -122,9 +131,10 @@
   "image en course (ms)": 3.21
  },
  "trajets": {
-  "vitesse médiane (m/s)": 0.36,
-  "vitesse de pointe (m/s)": 0.41,
+  "vitesse médiane (m/s)": 0.39,
+  "vitesse de pointe (m/s)": 0.47,
   "arrivées manquées": 0,
+  "trajets abandonnés pour autre chose": 0,
   "chutes": 0,
   "temps à plus de 5 cm dans un décor (%)": 0
  },

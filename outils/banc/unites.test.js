@@ -77,3 +77,11 @@ const recoit=(v,dt,yc=.78,yh=.8)=>{const e={bas:A.recep(v).bas,c:{y:.76,v:-v,f:0
 test('amorti : le bassin s’arrête à la hauteur voulue, le poitrail un peu plus bas, puis tout remonte',()=>{for(const v of[3,6,9,13,15,19]){const r=recoit(v,1/60),b=A.recep(v).bas;entre(r.h,b-.012,b+.03);entre(r.c,b-.055,b);assert.ok(r.t>.15&&r.t<.9,'fini en '+r.t+' s');entre(r.e.c.y,.77,.79);entre(r.e.h.y,.79,.81)}});
 test('amorti : les pattes arrière touchent après celles de devant, et vite',()=>{const r=recoit(13,1/120);entre(r.av,.015,.05);assert.ok(r.tc<r.th&&r.th<.13)});
 test('amorti : même résultat à 20 et à 120 images par seconde',()=>{for(const v of[4,13]){const a=recoit(v,1/20),b=recoit(v,1/120);entre(a.h-b.h,-.03,.05);entre(a.c-b.c,-.03,.05);assert.ok(Number.isFinite(a.e.h.y+a.e.c.y))}});
+
+test('bute : de face elle peut toujours s’arrêter, de biais elle longe sans cogner',()=>{
+ for(const c of[1,.97])assert.equal(A.bute(0,c,true),0,'au contact, de face');
+ entre(A.bute(0,Math.SQRT1_2,true),2,3.5);assert.ok(A.bute(0,.15,true)>12,'presque le long du mur : rien ne la freine');assert.ok(A.bute(0,-.2,true)>12,'elle s’en éloigne');
+ const l=suite(0,8,.1).map(d=>A.bute(d,1,false));assert.ok(l.every((v,i)=>!i||v>=l[i-1]),'plus c’est loin, plus elle peut aller vite');
+ for(const g of[true,false])assert.ok(A.bute(1,1,g)<A.bute(1,1,false)+1e-9,'le parquet freine moins');
+});
+test('bute : lancée à fond, elle s’arrête devant, à 60 comme à 15 images par seconde',()=>{for(const g of[true,false])for(const dt of[1/60,1/15]){let d=9,v=12,c=0;for(let t=0;t<4&&v>.02;t+=dt){const b=A.bute(d,1,g,dt),n=Math.max(Math.min(v,b),v-1.3*(g?A.FREIN.sol:A.FREIN.tapis)*dt);c=Math.max(c,(v-n)/dt);v=n;d-=v*dt}entre(d,-.01,.08);assert.ok(c<=1.31*(g?A.FREIN.sol:A.FREIN.tapis),'sans à-coup')}});
