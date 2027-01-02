@@ -49,20 +49,20 @@
   "absorb (%)": 98
  },
  "assoit": {
-  "stand → sit, arrière (cm)": 18.4,
+  "stand → sit, arrière (cm)": 15.4,
   "stand → sit, avant (cm)": 3.5,
-  "sit → stand, arrière (cm)": 14.6,
-  "sit → stand, avant (cm)": 9.3,
-  "walk → sit, arrière (cm)": 12.4,
-  "walk → sit, avant (cm)": 6.2,
-  "stand → loaf, arrière (cm)": 11.1,
-  "stand → loaf, avant (cm)": 6.6,
-  "sit → loaf, arrière (cm)": 17.1,
-  "sit → loaf, avant (cm)": 13.1,
-  "loaf → stand, arrière (cm)": 8.2,
-  "loaf → stand, avant (cm)": 6.1,
-  "stand → curl, arrière (cm)": 11.7,
-  "stand → curl, avant (cm)": 14.3
+  "sit → stand, arrière (cm)": 8.2,
+  "sit → stand, avant (cm)": 7,
+  "walk → sit, arrière (cm)": 17,
+  "walk → sit, avant (cm)": 3.4,
+  "stand → loaf, arrière (cm)": 8.1,
+  "stand → loaf, avant (cm)": 4.5,
+  "sit → loaf, arrière (cm)": 12.6,
+  "sit → loaf, avant (cm)": 4.8,
+  "loaf → stand, arrière (cm)": 3.2,
+  "loaf → stand, avant (cm)": 0.7,
+  "stand → curl, arrière (cm)": 9.9,
+  "stand → curl, avant (cm)": 13.7
  },
  "sautsA": {
   "sauts mesurés": 10,
@@ -163,5 +163,27 @@
   "temps pour se relever, au pire (s)": 1.6,
   "valeurs invalides": 0,
   "os déformé une fois debout (%)": 0
+ },
+ "peau": {
+  "sit, trous de côté (cm²)": 6.9,
+  "sit, trous toutes vues (cm²)": 11,
+  "stand → sit, trous de côté (cm²)": 6.6,
+  "stand → sit, trous toutes vues (cm²)": 13.3,
+  "sit → stand, trous de côté (cm²)": 8.3,
+  "sit → stand, trous toutes vues (cm²)": 10,
+  "stand → loaf, trous de côté (cm²)": 5,
+  "stand → loaf, trous toutes vues (cm²)": 5,
+  "sit → loaf, trous de côté (cm²)": 6.4,
+  "sit → loaf, trous toutes vues (cm²)": 8.9,
+  "loaf → stand, trous de côté (cm²)": 5.9,
+  "loaf → stand, trous toutes vues (cm²)": 5.9,
+  "stand → curl, trous de côté (cm²)": 15.4,
+  "stand → curl, trous toutes vues (cm²)": 15.4
+ },
+ "repart": {
+  "patte la plus loin de sa place (cm)": 12.5,
+  "images avec une patte bloquée en l’air": 0,
+  "pire glissement au départ, par image (cm)": 0.8,
+  "vitesse après 1 s, au pire (m/s)": 0.4
  }
 }
