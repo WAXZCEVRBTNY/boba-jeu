@@ -1,0 +1,7 @@
+// Le joueur maintient « avancer » contre un obstacle : vitesse animée une demi-seconde après le contact, puis le long d'un mur pris en biais.
+()=>{const S=T.S,M=window.M,o={},D=[];M.graine(4);let pire=0,pen=0;
+ for(const[nom,x,z,y]of[['mur ouest',-7.4,-5,-Math.PI/2],['canapé',1,-.6,0],['mur sud',-7,6.5,0],['meuble télé',1,-4.2,Math.PI]])for(const court of[0,1]){M.neuf(x,z,y);M.cap(y);M.touches('av',...(court?['run']:[]));let t=-1,va=0,px=S.x,pz=S.z,ps={},m=[0,''];
+  M.va(240,i=>{const r=((S.x-px)*Math.sin(y)+(S.z-pz)*Math.cos(y))*60;px=S.x;pz=S.z;if(t<0&&i>12&&r<.25)t=i;if(t>=0&&i>t+30){va=Math.max(va,S.v);ps[S.pose]=(ps[S.pose]||0)+1}const q=M.corps();if(q[0]>m[0])m=q});
+  pire=Math.max(pire,t<0?9:va);pen=Math.max(pen,m[0]);D.push(nom+(court?' en courant':' en marchant')+' : contact à '+M.ar(t/60,2)+' s, animée ensuite '+M.ar(va*25,0)+' cm/s, '+Object.keys(ps).join(' ')+', enfoncé '+M.ar(m[0]*25)+' cm '+m[1])}
+ let ec=0;for(const[x,z,y]of[[-7.6,-6,-Math.PI/4],[-7.6,2,-Math.PI*3/4]]){M.neuf(x,z,y);M.cap(y);M.touches('av');let px=S.x,pz=S.z;const r=[],a=[];M.va(200,i=>{const u=Math.hypot(S.x-px,S.z-pz)*60;px=S.x;pz=S.z;if(i>80&&i<170){r.push(u);a.push(S.v)}});const e=Math.abs(M.moy(a)/Math.max(.05,M.moy(r))-1);ec=Math.max(ec,e);D.push('en biais : réel '+M.ar(M.moy(r)*25,0)+', animé '+M.ar(M.moy(a)*25,0)+' cm/s')}
+ M.fin();return{'vitesse animée contre un obstacle (cm/s)':M.ar(pire*25,0),'écart animé-réel le long d’un mur (%)':M.ar(ec*100,0),'corps dans l’obstacle, au pire (cm)':M.ar(pen*25),_detail:D.join('\n')}}

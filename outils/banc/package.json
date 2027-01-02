@@ -1,0 +1,10 @@
+{
+  "name": "banc-boba",
+  "private": true,
+  "description": "Banc d'essai du jeu : charge la page en mode essai et mesure Boba",
+  "dependencies": {
+    "cannon-es": "0.20.0",
+    "jolt-physics": "1.1.2",
+    "three": "0.180.0"
+  }
+}

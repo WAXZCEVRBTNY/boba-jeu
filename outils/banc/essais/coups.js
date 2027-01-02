@@ -1,0 +1,9 @@
+// Le même coup de patte fort sur des objets de plus en plus lourds ; puis une balle qui passe devant elle.
+()=>{const S=T.S,M=window.M,o={};M.graine(6);const pose=(d,x,y,z)=>{d.b.position.set(x,y,z);d.b.quaternion.set(0,0,0,1);d.b.velocity.setZero();d.b.angularVelocity.setZero();d.b.wakeUp()},garde=d=>[d.b.position.clone(),d.b.quaternion.clone(),d.b.collisionFilterMask],rend=(d,g)=>{d.b.position.copy(g[0]);d.b.quaternion.copy(g[1]);d.b.velocity.setZero();d.b.angularVelocity.setZero();d.b.collisionFilterMask=g[2];d.b.wakeUp()};
+ const vs=[];for(const[i,nom]of[[43,'boulette 38 g'],[0,'balle 96 g'],[17,'boîte 500 g'],[13,'bouilloire 1,35 kg'],[46,'tabouret 2,2 kg']]){const d=T.dyn[i],g=garde(d),s=d.b.shapes[0],r=s.halfExtents?s.halfExtents.y:s.height?s.height/2:s.radius,l=[];
+  for(let k=0;k<5;k++){M.neuf(-7,-5,0);pose(d,-6.9,i==46?1.35:r+.02,-3.95);T.plan=[M.tient('stand')];M.va(40);T.plan=[T.swat(d,6)];let v=0;M.va(60,()=>{v=Math.max(v,Math.hypot(d.b.velocity.x,d.b.velocity.z)/4)});l.push(v)}rend(d,g);const v=M.cent(l,.5);o[nom+' (m/s)']=M.ar(v,2);vs.push(v)}
+ o['plus lourd, moins vite']=vs.every((v,i)=>!i||v<vs[i-1]-.02)?1:0;
+ // balle à l'arrêt, puis balle qui traverse à 2 m/s au moment du coup : vitesse changée d'au moins 15 % ou déviée = touchée
+ const d=T.dyn[0],g=garde(d);let fixe=0,pass=0;const N=10;for(let k=0;k<N;k++){M.neuf(-7,-5,0);pose(d,-6.9+.1*Math.sin(k),.19,-3.95);T.plan=[M.tient('stand')];M.va(20);T.plan=[T.swat(d,6)];let v=0;M.va(50,()=>{v=Math.max(v,Math.hypot(d.b.velocity.x,d.b.velocity.z))});if(v>1.2)fixe++}
+ for(let k=0;k<20;k++){M.neuf(-7,-5,0);pose(d,-5+.16*k,.19,-3.95);d.b.velocity.set(-8,0,0);d.b.angularVelocity.set(0,0,8/.17);T.plan=[T.swat(d,6)];let dv=0,z0=0;M.va(45,()=>{if(d.b.position.x>-8.2)dv=Math.max(dv,Math.abs(d.b.velocity.z))});if(dv>1.2)pass++}rend(d,g);M.fin();
+ o['balle arrêtée touchée (%)']=fixe/N*100;o['balle qui passe touchée (%)']=pass/20*100;return o}

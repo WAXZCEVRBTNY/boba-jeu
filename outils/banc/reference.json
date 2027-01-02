@@ -1,0 +1,112 @@
+{
+ "marche": {
+  "chutes": 0,
+  "vitesse moyenne (m/s)": 0.5,
+  "vitesse de pointe (m/s)": 0.51,
+  "glissement moyen d’un pied posé (cm)": 1.7,
+  "pire glissement (cm)": 3.8,
+  "période (s)": 0.64,
+  "part du temps à l’appui": 0.66,
+  "jeu de la distance bassin-poitrail (%)": 0.4
+ },
+ "course": {
+  "chutes": 0,
+  "vitesse moyenne (m/s)": 0.99,
+  "vitesse de pointe (m/s)": 1.12,
+  "glissement moyen d’un pied posé (cm)": 0.8,
+  "pire glissement (cm)": 9.3,
+  "période (s)": 0.38,
+  "part du temps à l’appui": 0.38,
+  "jeu de la distance bassin-poitrail (%)": 2.1
+ },
+ "vieA": {
+  "vitesse médiane au sol (m/s)": 0.35,
+  "vitesse, 9 fois sur 10 sous (m/s)": 0.4,
+  "temps en mouvement au sol (s)": 8.5,
+  "temps à plus de 5 cm dans un décor (%)": 0,
+  "valeurs invalides": 0
+ },
+ "vieB": {
+  "vitesse médiane au sol (m/s)": 0.38,
+  "vitesse, 9 fois sur 10 sous (m/s)": 0.44,
+  "temps en mouvement au sol (s)": 7.7,
+  "temps à plus de 5 cm dans un décor (%)": 0,
+  "valeurs invalides": 0
+ },
+ "folie": {
+  "vitesse de pointe (m/s)": 1.26,
+  "vitesse médiane (m/s)": 0.93,
+  "temps de course (s)": 21.6
+ },
+ "postures": {
+  "loaf (%)": 99,
+  "tuck (%)": 99,
+  "chin (%)": 100,
+  "crouch (%)": 100,
+  "load (%)": 100,
+  "absorb (%)": 98
+ },
+ "assoit": {
+  "stand → sit, arrière (cm)": 18.4,
+  "stand → sit, avant (cm)": 3.5,
+  "sit → stand, arrière (cm)": 14.6,
+  "sit → stand, avant (cm)": 9.3,
+  "walk → sit, arrière (cm)": 19.5,
+  "walk → sit, avant (cm)": 6.7,
+  "stand → loaf, arrière (cm)": 11.1,
+  "stand → loaf, avant (cm)": 6.6,
+  "sit → loaf, arrière (cm)": 12.6,
+  "sit → loaf, avant (cm)": 7.4,
+  "loaf → stand, arrière (cm)": 8.2,
+  "loaf → stand, avant (cm)": 6.1,
+  "stand → curl, arrière (cm)": 11.7,
+  "stand → curl, avant (cm)": 14.3
+ },
+ "sautsA": {
+  "sauts mesurés": 10,
+  "sauts avec un os déformé de plus de 3 %": 10,
+  "pire os déformé (%)": 40.4,
+  "corps dans le meuble, au pire (cm)": 7.2,
+  "à-coup d’une patte après la réception (cm)": 5.4
+ },
+ "sautsB": {
+  "sauts mesurés": 12,
+  "sauts avec un os déformé de plus de 3 %": 12,
+  "pire os déformé (%)": 43.4,
+  "corps dans le meuble, au pire (cm)": 10.2,
+  "à-coup d’une patte après la réception (cm)": 7.3
+ },
+ "libre": {
+  "à l’arrêt, hauteur (cm)": 15.5,
+  "à l’arrêt, portée (cm)": 18,
+  "à l’arrêt, pesanteur": 31,
+  "au pas, hauteur (cm)": 15.5,
+  "au pas, portée (cm)": 35,
+  "au pas, pesanteur": 31,
+  "en course, hauteur (cm)": 15.5,
+  "en course, portée (cm)": 45,
+  "en course, pesanteur": 31,
+  "bond sur la balle, hauteur (cm)": 12.5,
+  "bond sur la balle, portée (cm)": 37,
+  "bond sur la balle, pesanteur": 25
+ },
+ "mur": {
+  "vitesse animée contre un obstacle (cm/s)": 90,
+  "écart animé-réel le long d’un mur (%)": 21,
+  "corps dans l’obstacle, au pire (cm)": 3.5
+ },
+ "coups": {
+  "boulette 38 g (m/s)": 0.89,
+  "balle 96 g (m/s)": 1.17,
+  "boîte 500 g (m/s)": 1.92,
+  "bouilloire 1,35 kg (m/s)": 1.9,
+  "tabouret 2,2 kg (m/s)": 0,
+  "plus lourd, moins vite": 0,
+  "balle arrêtée touchée (%)": 100,
+  "balle qui passe touchée (%)": 50
+ },
+ "cout": {
+  "image calme (ms)": 1.5,
+  "image en course (ms)": 1.73
+ }
+}

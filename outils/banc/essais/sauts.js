@@ -1,0 +1,6 @@
+// Monter sur un meuble puis en redescendre : os de pattes déformés, corps dans le meuble, à-coups des pattes après la réception.
+a=>{const S=T.S,M=window.M,D=[];M.graine(11);let pos=0,pcor=0,pac=0,nb=0,mauvais=0,absents='';
+ const un=(nom,plan)=>{T.plan=plan;let vu=0,fin=0,e=[0,''],c=[0,''],ac=0;const y={};M.va(9*60,()=>{if(S.air)vu=1;if(!vu)return;const o=M.os();if(o[0]>e[0])e=[o[0],o[1]+' '+S.pose];if(S.air){const m=M.corps();if(m[0]>c[0])c=m;fin=0}else{fin++;if(fin>1&&fin<26&&S.v<.5)for(const p of M.pattes){const b=M.p(p).y;if(y[p]!=null)ac=Math.max(ac,Math.abs(b-y[p]))}}for(const p of M.pattes)y[p]=M.p(p).y;return fin>40});
+  if(!vu){absents+=nom+' ';return}nb++;if(e[0]>.03)mauvais++;pos=Math.max(pos,e[0]);pcor=Math.max(pcor,c[0]);pac=Math.max(pac,ac);D.push(nom+' : os '+M.ar(e[0]*100,0)+' % ('+e[1]+'), dans le meuble '+M.ar(c[0]*25)+' cm '+c[1].split(' ')[0]+', à-coup '+M.ar(ac*25)+' cm')};
+ for(const n of a.L){M.neuf();const q=T.perch[n],f=q.f();S.x=f.f[0];S.z=f.f[1];M.va(5);T.plan=[];un('monte '+n,[...T.toPerch(n)]);if(S.on)un('descend '+n,[...T.toFloor()])}M.fin();
+ return{'sauts mesurés':nb,'sauts avec un os déformé de plus de 3 %':mauvais,'pire os déformé (%)':M.ar(pos*100),'corps dans le meuble, au pire (cm)':M.ar(pcor*25),'à-coup d’une patte après la réception (cm)':M.ar(pac*25),_detail:D.join('\n'),_sans:absents}}

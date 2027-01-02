@@ -1,0 +1,39 @@
+// node outils/banc/mesures.js [essai…]   mesure Boba dans le jeu lancé et compare aux cibles ; sort en erreur s'il reste un RATE
+//   --reference   enregistre les valeurs dans reference.json (colonne « avant »)
+//   --detail      affiche aussi les lignes de détail
+//   DEPOT=chemin  mesure une autre copie du jeu ; PAGES=3 nombre de pages en parallèle
+const fs=require('fs'),path=require('path'),{serveur,page,joue,DEPOT}=require('./commun.js');
+const min=x=>[x,1/0],max=x=>[-1/0,x],egal=x=>[x,x];
+// essai : [fichier, argument, cibles]. {fois:1.18} : au plus 1,18 fois la valeur « avant », car le temps de calcul dépend de la machine.
+// Une mesure sans cible est affichée pour information.
+const ESSAIS={
+ marche:['allure.js',{court:0},{'chutes':egal(0),'vitesse moyenne (m/s)':[.55,.7],'glissement moyen d’un pied posé (cm)':max(1.8)}],
+ course:['allure.js',{court:1},{'chutes':egal(0),'vitesse de pointe (m/s)':[2.7,3.2],'glissement moyen d’un pied posé (cm)':max(.7),'jeu de la distance bassin-poitrail (%)':min(8)}],
+ vieA:['vie.js',{s:100,graine:7},'vie'],
+ vieB:['vie.js',{s:100,graine:21},'vie'],
+ folie:['folie.js',{r:2},{'vitesse de pointe (m/s)':min(2.3)}],
+ postures:['postures.js',{L:['loaf','tuck','chin','crouch','load','absorb']},Object.fromEntries(['loaf','tuck','chin','crouch','load','absorb'].map(p=>[p+' (%)',max(95)]))],
+ assoit:['assoit.js',{L:[['stand','sit'],['sit','stand'],['walk','sit'],['stand','loaf'],['sit','loaf'],['loaf','stand'],['stand','curl']]},/arrière/,max(2)],
+ sautsA:['sauts.js',{L:['sofa','bed','chair','tvm','desk']},'sauts'],
+ sautsB:['sauts.js',{L:['table','brun','chaise','counter','wc','vanity']},'sauts'],
+ libre:['libre.js',null,{'à l’arrêt, hauteur (cm)':[14,18],'au pas, hauteur (cm)':min(16),'en course, hauteur (cm)':min(30),'à l’arrêt, pesanteur':[38,40],'en course, pesanteur':[38,40],'bond sur la balle, pesanteur':[37,41]}],
+ mur:['mur.js',null,{'vitesse animée contre un obstacle (cm/s)':max(5),'écart animé-réel le long d’un mur (%)':max(15)}],
+ coups:['coups.js',null,{'plus lourd, moins vite':egal(1),'balle arrêtée touchée (%)':egal(100),'balle qui passe touchée (%)':[20,80]}],
+ cout:['cout.js',null,{'image calme (ms)':{fois:1.18},'image en course (ms)':{fois:1.18}}]};
+const VIE={'vitesse médiane au sol (m/s)':[.5,.65],'valeurs invalides':egal(0)},SAUTS={'pire os déformé (%)':max(3),'corps dans le meuble, au pire (cm)':max(3),'à-coup d’une patte après la réception (cm)':max(2)};
+const cibles=([,,c,l],nom)=>c=='sauts'?SAUTS[nom]:c=='vie'?VIE[nom]:c instanceof RegExp?(c.test(nom)?l:null):c&&c[nom];
+const F=path.join(__dirname,'reference.json'),args=process.argv.slice(2),demande=args.filter(a=>a[0]!='-'),ref=fs.existsSync(F)?JSON.parse(fs.readFileSync(F)):{};
+(async()=>{const noms=demande.length?demande:Object.keys(ESSAIS),inconnus=noms.filter(n=>!ESSAIS[n]);if(inconnus.length)throw Error('essais inconnus : '+inconnus+' ; connus : '+Object.keys(ESSAIS));
+ const s=await serveur(DEPOT),seuls=noms.filter(n=>n=='cout'),file=noms.filter(n=>n!='cout'),R={},err=[];
+ const une=async(g,n)=>{const t=Date.now();try{R[n]=await joue(g.p,ESSAIS[n][0],ESSAIS[n][1])}catch(e){R[n]={};err.push(n+' : '+String(e).slice(0,500))}process.stderr.write(n+' '+((Date.now()-t)/1000).toFixed(0)+' s  ')};
+ const pages=await Promise.all(Array.from({length:Math.max(1,Math.min(+(process.env.PAGES||3),file.length))},async()=>{const g=await page({port:s.port});for(let n;n=file.shift();)await une(g,n);return g}));
+ // le coût se mesure en dernier, seul, dans une page déjà chaude
+ if(seuls.length){await Promise.all(pages.slice(1).map(g=>g.b.close()));await une(pages[0],'cout')}
+ err.push(...pages.flatMap(g=>g.erreurs.map(e=>'erreur de page : '+e)));await Promise.all(pages.map(g=>g.b.close().catch(()=>0)));s.ferme();process.stderr.write('\n');
+ let rates=0;const L=[];for(const n of noms)for(const[k,v]of Object.entries(R[n]||{})){if(k[0]=='_')continue;let c=cibles(ESSAIS[n],k),j='';if(c?.fois)c=ref[n]?.[k]?max(+(c.fois*ref[n][k]).toFixed(2)):null;if(c){j=v>=c[0]&&v<=c[1]?'OK':'RATE';if(j!='OK')rates++}
+  L.push([n+' : '+k,ref[n]?.[k]??'',v,!c?'':c[0]==c[1]?'= '+c[0]:c[0]==-1/0?'≤ '+c[1]:c[1]==1/0?'≥ '+c[0]:c[0]+' à '+c[1],j])}
+ const w=[0,1,2,3].map(i=>Math.max(...L.map(l=>String(l[i]).length),['mesure','avant','valeur','cible'][i].length));
+ for(const l of[['mesure','avant','valeur','cible',''],...L])console.log(l.map((c,i)=>i==1||i==2?String(c).padStart(w[i]):i==4?c:String(c).padEnd(w[i])).join(' | '));
+ if(args.includes('--detail'))for(const n of noms)for(const[k,v]of Object.entries(R[n]||{}))if(k[0]=='_'&&v)console.log('\n'+n+' '+k+'\n'+v);
+ if(args.includes('--reference')){for(const n of noms)ref[n]=Object.fromEntries(Object.entries(R[n]).filter(e=>e[0][0]!='_'));fs.writeFileSync(F,JSON.stringify(ref,null,1)+'\n')}
+ for(const e of err)console.log('ERREUR',e);console.log(rates+err.length?rates+' RATE, '+err.length+' erreur(s)':'tout est dans les cibles');process.exit(rates+err.length?1:0)})().catch(e=>{console.log('ECHEC',e);process.exit(2)});
