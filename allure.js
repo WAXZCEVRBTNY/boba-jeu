@@ -1,4 +1,4 @@
-// Lois du mouvement de Boba : vitesses, allures, adhérence, virages. Fonctions pures, sans dépendance, essayées par « node --test outils/banc/ ».
+// Lois du mouvement de Boba : vitesses, allures, adhérence, virages. Fonctions pures, sans dépendance, essayées par « node --test outils/banc/unites.test.js ».
 // Unités du jeu : 4 u = 1 m, pesanteur 39 u/s². Chargé avant boba-postures.js ; lu dans le jeu par window.ALLURE.
 (racine=>{'use strict';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lisse=(v,a,b)=>{const u=cl((v-a)/(b-a),0,1);return u*u*(3-2*u)};
@@ -22,6 +22,13 @@ const TT=table([[2,.5],[3.4,.45],[4.6,.395],[6,.36],[9,.33]]),DT=table([[2,.53],
 const TG=table([[5,.37],[7,.345],[9,.325],[12,.3],[14,.285]]),DG=table([[5,.38],[7,.36],[9,.31],[12,.265],[14,.25]]);
 // ga : allure en cours (0 pas, 1 trot, 2 galop) ; sans elle, celle que la vitesse appelle
 const cadence=(v,ga)=>{const but=allure(v),g=ga??but,m=(p,t,l)=>g<1?p(v)+(t(v)-p(v))*g:t(v)+(l(v)-t(v))*(g-1);return{ga:but,T:m(TP,TT,TG),du:m(DP,DT,DG)}};
+
+/* Changement d'allure : chaque patte garde son propre décalage dans le cycle et le rapproche peu à peu de celui de la nouvelle allure. Un retard se prend en l'air
+   seulement, une fois la patte revenue sous elle (elle plane un peu plus longtemps) ; pris au sol, l'appui durait le double et la patte était traînée sur 17 cm. Une avance se prend n'importe quand.
+   o : décalage actuel ; but : celui de l'allure ; dp : part de cycle écoulée ; u : avancement du lever, 0 posée, 1 de nouveau au sol. */
+const ecart=(o,but)=>((but-o)%1+1.5)%1-.5,recale=(o,but,dp,u)=>((o+cl(ecart(o,but),-.75*dp*lisse(u,.2,.45)*(1-lisse(u,.85,1)),dp))%1+1)%1;
+// accord : 1 quand une patte est à sa place dans le cycle, 0 quand il lui manque un quart de cycle. Le dos ne se plie qu'à proportion : plié trop tôt, il ouvrait la hanche à 129°.
+const accord=e=>1-lisse(Math.abs(e),.04,.25);
 
 /* ---------- Adhérence : accélération que le sol permet, en u/s² (pesanteur 39) ---------- */
 const ADH={sol:20,tapis:36};
@@ -63,7 +70,21 @@ const plie=(hU,sU,dh,ds)=>{const a=bout(hU,sU),b=bout(hU+dh,sU+ds);return{dy:a[0
    Le poitrail, lui, descend de 2 cm quand les pattes avant portent. */
 const echine=(ph,v,ga)=>{const k=cl((ga??allure(v))-1,0,1),f=.325+.675*Math.cos(2*Math.PI*(ph-.89));if(!k)return{f:0,h:0,s:0,c:0,dy:0,dz:0};
  const w=k*(.72+.28*lisse(v,7,11)),h=w*(34*f+4),s=w*(1-9*f),p=plie(0,0,h,s); // la courbure se partage entre l'échine et le poitrail : sur une seule articulation, le dos faisait un angle
- return{f,h,s,c:-w*(26.7*f+1.3),dy:p.dy+k*(.055*Math.cos(2*Math.PI*(ph-.02))-.02),dz:p.dz}};
+ return{f,h,s,c:-w*(26.7*f+1.3),dy:p.dy+k*(.055*Math.cos(2*Math.PI*(ph-.9))-.02),dz:p.dz}};
+
+/* ---------- Retour d'une patte au galop ----------
+   Place de la patte d'avant en arrière, comptée depuis le corps, entre le moment où elle quitte le sol (z0) et celui où elle se pose (z1). u : 0 à 1 ;
+   L : chemin que fait le corps pendant ce temps. Elle part à la vitesse du sol, qui recule sous elle, se reprend en 3 cm, et se pose en reculant déjà à mi-vitesse. */
+const retour=(u,z0,z1,L)=>{const b=1-u;return z0+(z1-z0)*u*u*(3-2*u)-L*(u*b**5-.5*u*u*b)};
+
+// recul : au pas, au trot, au galop, le plus loin qu'une patte arrière puisse rester posée derrière sa place de repos ; au-delà elle se lève, même avant l'heure
+const recul=ga=>.58-.1*cl(ga,0,1)-.1*cl(ga-1,0,1);
+
+/* ---------- Jarret ----------
+   canon : de combien (radians) le jarret passe par-dessus les doigts, par rapport à la patte au repos. Pendant la poussée il monte et avance, et c'est lui,
+   pas la hanche, qui donne la fin du pas ; quand la patte repasse sous elle, il se replie derrière les doigts, et le genou n'a pas à se fermer tout à fait. d : recul de la patte sur sa place de repos ; sw : 0 posée, 1 au plus haut ; g : ampleur de l'allure ; rn : part de galop. */
+// SOUS : au galop, les pattes arrière se posent d'autant plus loin sous elle (en unités) ; sans cela elles finissaient leur poussée trop loin derrière
+const SOUS=.18,canon=(d,sw,g,rn)=>{const a=-.3+.18*rn,b=.8+.4*rn;return sw*(.55+(.35*(1-rn)*lisse(d,0,.4)-.55)*g)+g*(a+(b-a)*lisse(d,-.35+.15*rn,.6+.05*rn)-.1)};
 
 /* ---------- Sauts ----------
    G : la pesanteur du monde, la même pour elle et pour les objets. vol : durée d'un arc de hauteur h, départ et arrivée au même niveau.
@@ -85,6 +106,6 @@ const deux=(R,W,M,a,b)=>{let x=W[0]-R[0],y=W[1]-R[1],z=W[2]-R[2],L=Math.hypot(x,
  if(n<1e-5){const s=Math.abs(z)<.9?1:0;p=-z*x*s+(1-s);q=-z*y*s;r=s-z*z*s;k=p*x+q*y+r*z;p-=k*x;q-=k*y;r-=k*z;n=Math.hypot(p,q,r)}
  const u=(l*l+a*a-b*b)/(2*l),h=Math.sqrt(Math.max(0,a*a-u*u))/n;return{m:[R[0]+x*u+p*h,R[1]+y*u+q*h,R[2]+z*u+r*h],w:l==L?[W[0],W[1],W[2]]:[R[0]+x*l,R[1]+y*l,R[2]+z*l]}};
 
-racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,FREIN,bute,omoplate,bout,plie,echine,G,vol,saut,recep,amorti,deux};
+racine.ALLURE={table,lisse,vit,eq,allure,cadence,ecart,recale,accord,ADH,accel,virage,profil,FREIN,bute,omoplate,bout,plie,echine,retour,recul,SOUS,canon,G,vol,saut,recep,amorti,deux};
 if(typeof module!='undefined')module.exports=racine.ALLURE;
 })(typeof window=='undefined'?globalThis:window);

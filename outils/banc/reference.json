@@ -1,24 +1,29 @@
 {
  "marche": {
   "chutes": 0,
-  "vitesse moyenne (m/s)": 0.5,
+  "vitesse moyenne (m/s)": 0.51,
   "vitesse de pointe (m/s)": 0.51,
-  "glissement moyen d’un pied posé (cm)": 0.8,
+  "glissement moyen d’un pied posé (cm)": 0.9,
   "pire glissement (cm)": 1.8,
-  "période (s)": 0.64,
+  "à-coup du jarret (° par image)": 34,
+  "plus grande ouverture de la hanche (°)": 75,
+  "période (s)": 0.63,
   "part du temps à l’appui": 0.66,
   "jeu de la distance bassin-poitrail (%)": 0.4
  },
  "course": {
   "chutes": 0,
   "de 0 à 2,5 m/s (s)": 9,
+  "ouverture de la hanche en accélérant ou en freinant (°)": 81,
   "vitesse moyenne (m/s)": 0.98,
   "vitesse de pointe (m/s)": 1.12,
-  "glissement moyen d’un pied posé (cm)": 0.4,
-  "pire glissement (cm)": 8,
+  "glissement moyen d’un pied posé (cm)": 0.3,
+  "pire glissement (cm)": 8.1,
+  "à-coup du jarret (° par image)": 34,
+  "plus grande ouverture de la hanche (°)": 73,
   "période (s)": 0.38,
   "part du temps à l’appui": 0.39,
-  "jeu de la distance bassin-poitrail (%)": 2
+  "jeu de la distance bassin-poitrail (%)": 2.1
  },
  "vieA": {
   "vitesse médiane au pas (m/s)": 0.37,
@@ -181,14 +186,16 @@
   "stand → sit, trous toutes vues (cm²)": 13.3,
   "sit → stand, trous de côté (cm²)": 8.3,
   "sit → stand, trous toutes vues (cm²)": 10,
-  "stand → loaf, trous de côté (cm²)": 5,
-  "stand → loaf, trous toutes vues (cm²)": 5,
+  "stand → loaf, trous de côté (cm²)": 5.1,
+  "stand → loaf, trous toutes vues (cm²)": 5.1,
   "sit → loaf, trous de côté (cm²)": 6.4,
   "sit → loaf, trous toutes vues (cm²)": 8.9,
-  "loaf → stand, trous de côté (cm²)": 5.9,
-  "loaf → stand, trous toutes vues (cm²)": 5.9,
-  "stand → curl, trous de côté (cm²)": 15.4,
-  "stand → curl, trous toutes vues (cm²)": 15.4
+  "loaf → stand, trous de côté (cm²)": 5.8,
+  "loaf → stand, trous toutes vues (cm²)": 5.8,
+  "stand → curl, trous de côté (cm²)": 16.2,
+  "stand → curl, trous toutes vues (cm²)": 16.2,
+  "course → 46, trous de côté (cm²)": 5.2,
+  "course → 46, trous toutes vues (cm²)": 6.7
  },
  "repart": {
   "patte la plus loin de sa place (cm)": 12.5,

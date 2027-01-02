@@ -1,9 +1,13 @@
-// Le joueur marche, puis court, tout droit sur la plus longue ligne libre (4 m) : vitesse, glissement des pieds posés, jeu du dos.
-a=>{const S=T.S,M=window.M;M.graine(1);const remet=M.degage(-8.1,-5.9,-8.4,8.2);M.neuf(-7,-7.9,0);M.cap(0);M.touches('av',...(a.court?['run']:[]));
- const F={fL:[],fR:[],hL:[],hR:[]},corde=[],v=[];let px=S.x,pz=S.z;
- let chute=0,t25=9;M.va(a.court?300:330,i=>{if(T.RAG.on)chute=1;if(S.z>6.4||chute)return true;const u=Math.hypot(S.x-px,S.z-pz)*60;px=S.x;pz=S.z;if(u>10&&t25==9&&i>2)t25=i/60;if(i<(a.court?20:60))return;v.push(u/4);corde.push(M.corde());
-  for(const f in F){const q=T.FT[f],b=q.m;F[f].push([b.x,b.z,q.sw])}});
- // un appui : suite d'images où le bout de la patte (FT.m, après la cinématique) est au sol
- const gl=[],per=[],du=[];for(const f in F){const L=F[f];let d=-1,p=-1,c=0;for(let i=0;i<L.length;i++){const pose=L[i][2]==0;if(pose)c++;if(pose&&d<0){d=i;if(p>=0)per.push((i-p)/60);p=i}if(!pose&&d>=0){if(i-d>=3&&d){let m=0;for(let j=d;j<i;j++)m=Math.max(m,Math.hypot(L[j][0]-L[d][0],L[j][1]-L[d][1])*25);gl.push(m)}d=-1}}du.push(c/L.length)}
- const plein=v.map((u,i)=>[u,corde[i]]).filter(q=>q[0]>.85*Math.max(...v)).map(q=>q[1]);remet();M.fin();
- return{'chutes':chute,...(a.court?{'de 0 à 2,5 m/s (s)':M.ar(t25,2)}:{}),'vitesse moyenne (m/s)':M.ar(M.moy(v),2),'vitesse de pointe (m/s)':M.ar(Math.max(...v),2),'glissement moyen d’un pied posé (cm)':M.ar(M.moy(gl)),'pire glissement (cm)':M.ar(Math.max(0,...gl)),'période (s)':M.ar(M.moy(per),2),'part du temps à l’appui':M.ar(M.moy(du),2),'jeu de la distance bassin-poitrail (%)':M.ar((Math.max(...plein)-Math.min(...plein))*100)}}
+// Le joueur marche, puis court, tout droit sur la plus longue ligne libre (4 m), plusieurs fois, sans partir du même pied : vitesse, glissement des pieds posés, jeu du dos, jarret et hanche.
+a=>{const S=T.S,M=window.M,X=T.THREE,q_=new X.Quaternion(),deb=a.court?20:60,gl=[],per=[],du=[],v=[],plein=[];const t25=[];let chute=0,saut=0,hanche=-90,hancheA=-90;
+ for(let r=0;r<(a.fois||4);r++){M.graine(1);const remet=M.degage(-8.1,-5.9,-8.4,8.2);M.neuf(-7,-7.9,0);M.cap(0);T.plan=[M.tient('stand',5)];M.va(150);T.plan=[];M.touches('av',...(a.court?['run']:[]));
+  const F={fL:[],fR:[],hL:[],hR:[]},os={L:[],R:[]},V=[];let px=S.x,pz=S.z,t=9;
+  M.va(a.court?300:330,i=>{if(T.RAG.on)chute=1;if(S.z>6.4||chute)return true;const u=Math.hypot(S.x-px,S.z-pz)*60;px=S.x;pz=S.z;if(u>10&&t==9&&i>2)t=i/60;if(i<deb)return;const ici=[u/4,M.corde(),-90];V.push(ici);
+   for(const f in F){const q=T.FT[f],b=q.m;F[f].push([b.x,b.z,q.sw])}
+   // patte arrière : changement brusque de vitesse du canon (jarret → doigts), et ouverture de la hanche par rapport à la position debout
+   for(const k in os){const h=T.bone('hm'+k).position,d=T.cat.worldToLocal(T.FT['h'+k].m.clone()),p=Math.atan2(h.z-d.z,h.y-d.y)*57.3,o=os[k];o.push(p);const n=o.length;if(n>2)saut=Math.max(saut,Math.abs(o[n-1]-2*o[n-2]+o[n-3]));q_.copy(T.bone('hips').quaternion).invert().multiply(T.bone('hu'+k).quaternion);ici[2]=Math.max(ici[2],2*Math.atan2(q_.x,q_.w)*57.3)}});
+  t25.push(t);remet();M.fin();
+  // un appui : suite d'images où le bout de la patte (FT.m, après la cinématique) est au sol
+  for(const f in F){const L=F[f];let d=-1,p=-1,c=0;for(let i=0;i<L.length;i++){const pose=L[i][2]==0;if(pose)c++;if(pose&&d<0){d=i;if(p>=0)per.push((i-p)/60);p=i}if(!pose&&d>=0){if(i-d>=3&&d){let m=0;for(let j=d;j<i;j++)m=Math.max(m,Math.hypot(L[j][0]-L[d][0],L[j][1]-L[d][1])*25);gl.push(m)}d=-1}}du.push(c/L.length)}
+  const vm=Math.max(...V.map(q=>q[0]));for(const q of V){v.push(q[0]);if(q[0]>.95*vm){plein.push(q[1]);hanche=Math.max(hanche,q[2])}else hancheA=Math.max(hancheA,q[2])}}
+ return{'chutes':chute,...(a.court?{'de 0 à 2,5 m/s (s)':M.ar(M.moy(t25),2),'ouverture de la hanche en accélérant ou en freinant (°)':M.ar(hancheA,0)}:{}),'vitesse moyenne (m/s)':M.ar(M.moy(v),2),'vitesse de pointe (m/s)':M.ar(Math.max(...v),2),'glissement moyen d’un pied posé (cm)':M.ar(M.moy(gl)),'pire glissement (cm)':M.ar(Math.max(0,...gl)),'à-coup du jarret (° par image)':M.ar(saut,0),'plus grande ouverture de la hanche (°)':M.ar(hanche,0),'période (s)':M.ar(M.moy(per),2),'part du temps à l’appui':M.ar(M.moy(du),2),'jeu de la distance bassin-poitrail (%)':M.ar((Math.max(...plein)-Math.min(...plein))*100)}}

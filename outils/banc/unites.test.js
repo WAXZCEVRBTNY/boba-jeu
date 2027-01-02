@@ -85,3 +85,22 @@ test('bute : de face elle peut toujours s’arrêter, de biais elle longe sans c
  for(const g of[true,false])assert.ok(A.bute(1,1,g)<A.bute(1,1,false)+1e-9,'le parquet freine moins');
 });
 test('bute : lancée à fond, elle s’arrête devant, à 60 comme à 15 images par seconde',()=>{for(const g of[true,false])for(const dt of[1/60,1/15]){let d=9,v=12,c=0;for(let t=0;t<4&&v>.02;t+=dt){const b=A.bute(d,1,g,dt),n=Math.max(Math.min(v,b),v-1.3*(g?A.FREIN.sol:A.FREIN.tapis)*dt);c=Math.max(c,(v-n)/dt);v=n;d-=v*dt}entre(d,-.01,.08);assert.ok(c<=1.31*(g?A.FREIN.sol:A.FREIN.tapis),'sans à-coup')}});
+test('retour : au galop, une patte part à la vitesse du sol et ne traîne pas plus de 3 cm derrière son départ',()=>{const L=2.6,z0=-.55,z1=.55,d=1e-4,f=u=>A.retour(u,z0,z1,L);
+ assert.ok(Math.abs(f(0)-z0)<1e-9&&Math.abs(f(1)-z1)<1e-9);assert.ok(Math.abs((f(d)-f(0))/d+L)<.01,'vitesse de départ');assert.ok((f(1)-f(1-d))/d<0,'elle se pose en reculant');
+ let bas=9,haut=-9;for(let u=0;u<=1;u+=.01){bas=Math.min(bas,f(u));haut=Math.max(haut,f(u))}assert.ok(bas>z0-.12,'traîne de '+(z0-bas).toFixed(2));assert.ok(haut<z1+.12,'dépasse de '+(haut-z1).toFixed(2))});
+test('canon : le jarret passe par-dessus les doigts pendant la poussée, sans saut quand la patte quitte le sol ou s’y pose',()=>{const D=57.3;
+ for(const rn of[0,1]){for(const d of[-.5,-.2,0,.3,.55])assert.ok(Math.abs(A.canon(d,0,1,rn)-A.canon(d,1e-4,1,rn))<.001,'saut au décollage');
+  let p=A.canon(-.55,0,1,rn);for(let d=-.55;d<=.6;d+=.02){const q=A.canon(d,0,1,rn);assert.ok(q>=p-1e-9,'il ne revient pas en arrière pendant l’appui');p=q}}
+ assert.ok(A.canon(.45,0,1,0)*D>=35,'au pas, '+(A.canon(.45,0,1,0)*D).toFixed(0)+'°');assert.ok(A.canon(.5,0,1,1)*D>=50,'au galop, '+(A.canon(.5,0,1,1)*D).toFixed(0)+'°');
+ for(const rn of[0,1]){assert.ok(A.canon(0,1,1,rn)*D<0,'patte en l’air sous elle : jarret replié derrière les doigts');assert.ok(A.canon(.5,1,1,rn)*D>=A.canon(.5,0,1,rn)*D,'encore derrière, le talon finit de monter')}
+ assert.ok(Math.abs(A.canon(0,1,0,0)*D-31.5)<1,'petit pas sur place');assert.equal(A.canon(.5,0,0,0),0)});
+test('recale : en changeant d’allure, une patte prend son retard en l’air, jamais au sol, et ne revient jamais en arrière dans son cycle',()=>{
+ const ecart=(a,b)=>((b-a)%1+1.5)%1-.5;
+ assert.equal(A.recale(.5,.13,.05,0),.5,'posée, elle finit son appui');entre(A.recale(.13,.5,.05,0),.13+1e-9,.1801,'posée, elle peut partir plus tôt');
+ for(const o of[0,.15])assert.equal(ecart(.5,A.recale(.5,.13,.05,o)),0,'à peine levée, elle revient d’abord sous le corps');
+ for(const l of[.45,.6,.8])for(const[o,b]of[[.5,.13],[0,.64],[1,.64],[.75,.5]]){const d=ecart(o,A.recale(o,b,.05,l));assert.ok(d<0&&d>-.05,'retard de '+d.toFixed(3))}
+ // du trot au galop, 0,37 cycle de retard à prendre : aucun appui plus long que prévu, et tout est rattrapé en un pas et demi
+ for(let dep=0;dep<1;dep+=.07){let o=.5,ph=dep,sol=0,pire=0,n=0;const dp=.055,du=.27;for(;n<60&&Math.abs(ecart(o,.13))>.01;n++){const p=(ph+o)%1,l=p<du?0:(p-du)/(1-du);sol=l?0:sol+dp;pire=Math.max(pire,sol);o=A.recale(o,.13,dp,l);ph=(ph+dp)%1}assert.ok(pire<=du+dp+1e-9,'appui de '+pire.toFixed(2)+' cycle');assert.ok(n*dp<1.5,'rattrapé en '+(n*dp).toFixed(2)+' cycle')}});
+test('accord : le dos ne se plie au galop qu’une fois les pattes à leur place dans le cycle',()=>{assert.equal(A.accord(0),1);assert.equal(A.accord(.03),1);assert.equal(A.accord(-.37),0);assert.equal(A.accord(.37),0);const l=suite(0,.5,.01).map(A.accord);assert.ok(l.every((v,i)=>!i||v<=l[i-1]),'décroissant');assert.ok(Math.abs(A.ecart(.5,.13)+.37)<1e-9&&Math.abs(A.ecart(1,.64)+.36)<1e-9&&Math.abs(A.ecart(.9,.1)-.2)<1e-9)});
+test('recul : à vitesse constante, une patte arrière se lève avant le bout de sa course ; la limite ne sert qu’aux changements de vitesse',()=>{for(let v=.5;v<=12.5;v+=.25){const q=A.cadence(v),rn=Math.max(0,q.ga-1),d=v*q.T*q.du*.5-A.SOUS*rn;assert.ok(d<A.recul(q.ga)-.005,'à '+v+' u/s : '+d.toFixed(3)+' pour '+A.recul(q.ga).toFixed(3))}
+ entre(A.recul(0),.5,.6);entre(A.recul(2),.3,.4);assert.ok(A.recul(1)<A.recul(0)&&A.recul(2)<A.recul(1))});

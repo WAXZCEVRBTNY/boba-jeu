@@ -7,8 +7,8 @@ const min=x=>[x,1/0],max=x=>[-1/0,x],egal=x=>[x,x];
 // essai : [fichier, argument, cibles]. {fois:1.18} : au plus 1,18 fois la valeur « avant », car le temps de calcul dépend de la machine.
 // Une mesure sans cible est affichée pour information.
 const ESSAIS={
- marche:['allure.js',{court:0},{'chutes':egal(0),'vitesse moyenne (m/s)':[.55,.7],'glissement moyen d’un pied posé (cm)':max(.4),'pire glissement (cm)':max(1)}],
- course:['allure.js',{court:1},{'chutes':egal(0),'de 0 à 2,5 m/s (s)':max(.8),'vitesse de pointe (m/s)':[2.7,3.2],'glissement moyen d’un pied posé (cm)':max(.7),'pire glissement (cm)':max(3),'jeu de la distance bassin-poitrail (%)':min(8)}],
+ marche:['allure.js',{court:0},{'chutes':egal(0),'vitesse moyenne (m/s)':[.55,.7],'glissement moyen d’un pied posé (cm)':max(.4),'pire glissement (cm)':max(1),'à-coup du jarret (° par image)':max(12),'plus grande ouverture de la hanche (°)':max(65)}],
+ course:['allure.js',{court:1},{'chutes':egal(0),'de 0 à 2,5 m/s (s)':max(.8),'vitesse de pointe (m/s)':[2.7,3.2],'glissement moyen d’un pied posé (cm)':max(.7),'pire glissement (cm)':max(3),'à-coup du jarret (° par image)':max(32),'plus grande ouverture de la hanche (°)':max(70),'ouverture de la hanche en accélérant ou en freinant (°)':max(90),'jeu de la distance bassin-poitrail (%)':min(8)}],
  omoplates:['omoplates.js',null,{'débattement à gauche (cm)':min(1),'débattement à droite (cm)':min(1),'corrélation gauche-droite':max(-.5)}],
  trajets:['trajets.js',{sp:1.15},{'vitesse médiane (m/s)':[.5,.65],'arrivées manquées':egal(0),'chutes':egal(0)}],
  camera:['camera.js',null,{'joueur : distance maximale (m)':max(1.5),'joueur : Boba à l’image (%)':min(98),'commande rendue':egal(1),'jeu : Boba à l’image (%)':min(70)}],
@@ -20,7 +20,7 @@ const ESSAIS={
  folie:['folie.js',{r:4},{'vitesse de pointe (m/s)':min(2.3),'chutes par minute':max(6)}],
  postures:['postures.js',{L:['loaf','tuck','chin','crouch','load','absorb']},Object.fromEntries(['loaf','tuck','chin','crouch','load','absorb'].map(p=>[p+' (%)',max(95)]))],
  assoit:['assoit.js',{L:[['stand','sit'],['sit','stand'],['walk','sit'],['stand','loaf'],['sit','loaf'],['loaf','stand'],['stand','curl']]},/arrière|avant/,max(2)],
- peau:['peau.js',{L:[['sit'],['stand','sit',70],['sit','stand',70],['stand','loaf',80],['sit','loaf',80],['loaf','stand',80],['stand','curl',80]]},/de côté/,max(17)],
+ peau:['peau.js',{L:[['sit'],['stand','sit',70],['sit','stand',70],['stand','loaf',80],['sit','loaf',80],['loaf','stand',80],['stand','curl',80],['course',46,24]]},/de côté/,max(17)],
  repart:['repart.js',null,{'patte la plus loin de sa place (cm)':max(18.75),'images avec une patte bloquée en l’air':egal(0),'pire glissement au départ, par image (cm)':max(1.5),'vitesse après 1 s, au pire (m/s)':min(.5)}],
  sautsA:['sauts.js',{L:['sofa','bed','chair','tvm','desk']},'sauts'],
  sautsB:['sauts.js',{L:['table','brun','chaise','counter','wc','vanity']},'sauts'],
