@@ -3,4 +3,6 @@
  suit('à l’arrêt',()=>{M.touches();T.C.q='saut'});
  suit('au pas',()=>{M.touches('av');M.va(70);T.C.q='saut'});
  suit('en course',()=>{M.touches('av','run');M.va(45);T.C.q='saut'});
- const d=T.dyn[0],g=d.b.position.clone();suit('bond sur la balle',()=>{d.b.position.set(-7,.17,-5.1);d.b.velocity.setZero();d.b.wakeUp();T.plan=[T.pounce(d)]});d.b.position.copy(g);d.b.wakeUp();remet();M.fin();return o}
+ const d=T.dyn[0],g=d.b.position.clone(),bond=()=>{d.b.position.set(-7,.17,-5.1);d.b.velocity.setZero();d.b.wakeUp();T.plan=[T.pounce(d)]};suit('bond sur la balle',bond);
+ // elle se reçoit selon ce bond-là, pas selon le saut d'avant (S.rb : profondeur de la dernière réception)
+ const bas=rb=>{M.neuf(-7,-7.5,0);M.cap(0);S.rb=rb;bond();let m=9,vu=0;M.va(160,()=>{if(S.pose=='absorb'&&!S.air){vu=1;m=Math.min(m,M.p('hips').y-S.y)}else if(vu)return true});return vu?m*25:NaN},p=bas(.46),q=bas(.72);o['_bond']='bassin au plus bas '+M.ar(p)+' et '+M.ar(q)+' cm';o['bond sur la balle : profondeur due au saut d’avant (cm)']=M.ar(Math.abs(p-q),1);d.b.position.copy(g);d.b.wakeUp();remet();M.fin();return o}

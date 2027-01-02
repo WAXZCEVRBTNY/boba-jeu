@@ -29,15 +29,19 @@ const ESSAIS={
  petits:['petits.js',{},{'petits trajets':min(147),'jamais arrivée':egal(0),'rotation en trop, au pire (tours)':max(.5),'écart à l’arrivée, au pire (cm)':max(14),'durée moyenne (s)':max(1.4)}],
  ripe:['ripe.js',{L:['wc','vanity'],r:4},{'dégringolades':min(12),'plus grand déplacement d’une patte en une image (cm)':max(5),'glissement d’une patte posée, par image (cm)':max(2)}],
  chute:['chute.js',null,{'chutes relevées (sur 10)':egal(10),'temps pour se relever, au pire (s)':max(6),'valeurs invalides':egal(0),'os déformé une fois debout (%)':max(3)}],
- libre:['libre.js',null,{'à l’arrêt, hauteur (cm)':[14,18],'au pas, hauteur (cm)':min(16),'au pas, portée (cm)':min(24),'en course, hauteur (cm)':min(30),'à l’arrêt, pesanteur':[38,40],'en course, pesanteur':[38,40],'bond sur la balle, pesanteur':[37,41]}],
+ libre:['libre.js',null,{'à l’arrêt, hauteur (cm)':[14,18],'au pas, hauteur (cm)':min(16),'au pas, portée (cm)':min(24),'en course, hauteur (cm)':min(30),'à l’arrêt, pesanteur':[38,40],'en course, pesanteur':[38,40],'bond sur la balle, pesanteur':[37,41],'bond sur la balle : profondeur due au saut d’avant (cm)':max(.5)}],
  plafonds:['plafonds.js',{n:10},{'sauts libres essayés':min(30),'tête dans un plateau, au pire (cm)':max(2)}],
  mur:['mur.js',null,{'vitesse animée contre un obstacle (cm/s)':max(5),'à l’arrêt contre l’obstacle, debout (%)':min(95),'écart animé-réel le long d’un mur (%)':max(15),'corps dans l’obstacle, au pire (cm)':max(3),'choc contre l’obstacle (m/s)':max(.4),'chutes contre un obstacle':egal(0),'sauts lancés vers un mur finis par une chute (sur 5)':egal(0),'sauts lancés vers un mur : plus forte perte de vitesse en une image (m/s)':max(1.2)}],
  coups:['coups.js',null,{'plus lourd, moins vite':egal(1),'balle arrêtée touchée (%)':egal(100),'balle qui passe touchée (%)':[20,80]}],
+ bloque:['bloque.js',null,{'trajets':min(60),'jamais finis':egal(0),'sur place, au pire (s)':max(.7),'arrêt le plus loin du but (cm)':max(20)}],
  percute:['percute.js',null,{'en marchant, balle 96 g (m/s)':min(.8),'en marchant, bouilloire 1,35 kg (m/s)':max(1.4),'en marchant, tabouret 2,2 kg (m/s)':max(.3),'en courant, bouilloire 1,35 kg (m/s)':max(2.7),'en courant, casserole 3,2 kg (m/s)':max(.9),'en courant, cocotte 3,6 kg (m/s)':max(.9)}],
- activites:['activites.js',{s:20},{'activités':min(141),'erreurs':egal(0),'valeurs invalides':egal(0),'os déformé, au pire (%)':max(3)}],
+ activitesA:['activites.js',{de:0,a:47,s:20},'activites'],
+ activitesB:['activites.js',{de:47,a:94,s:20},'activites'],
+ activitesC:['activites.js',{de:94,a:141,s:20},'activites'],
  cout:['cout.js',null,{'image calme (ms)':{fois:1.18},'image en course (ms)':{fois:1.18}}]};
+const ACTIVITES={'activités':egal(47),'erreurs':egal(0),'valeurs invalides':egal(0),'os déformé, au pire (%)':max(3)};
 const LENT={'tronc dans un décor, au pire (cm)':max(10),'valeurs invalides':egal(0),'courses finies par une chute (sur 20)':max(3)},VIE={'vitesse, 9 fois sur 10 sous (m/s)':[.5,.9],'valeurs invalides':egal(0)},SAUTS={'meubles où elle ne monte pas':egal(0),'pire os déformé (%)':max(3),'corps dans le meuble, au pire (cm)':max(5),'à-coup d’une patte posée (cm)':max(3),'glissement d’une patte posée, par image (cm)':max(1.5),'bassin au plus bas, écart à la profondeur voulue (cm)':[-3,3],'poitrail au plus bas (cm)':min(5.5),'descentes : pattes avant au toucher, tendues à (%)':min(78),'descentes : images où un coude passe sous sa patte':max(4),'valeurs invalides':egal(0)};
-const cibles=([,,c,l],nom)=>c=='sauts'?SAUTS[nom]:c=='vie'?VIE[nom]:c=='lent'?LENT[nom]:c instanceof RegExp?(c.test(nom)?l:null):c&&c[nom];
+const cibles=([,,c,l],nom)=>c=='sauts'?SAUTS[nom]:c=='vie'?VIE[nom]:c=='lent'?LENT[nom]:c=='activites'?ACTIVITES[nom]:c instanceof RegExp?(c.test(nom)?l:null):c&&c[nom];
 const F=path.join(__dirname,'reference.json'),args=process.argv.slice(2),demande=args.filter(a=>a[0]!='-'),ref=fs.existsSync(F)?JSON.parse(fs.readFileSync(F)):{};
 (async()=>{const noms=demande.length?demande:Object.keys(ESSAIS),inconnus=noms.filter(n=>!ESSAIS[n]);if(inconnus.length)throw Error('essais inconnus : '+inconnus+' ; connus : '+Object.keys(ESSAIS));
  const s=await serveur(DEPOT),seuls=noms.filter(n=>n=='cout'),file=noms.filter(n=>n!='cout'),R={},err=[];

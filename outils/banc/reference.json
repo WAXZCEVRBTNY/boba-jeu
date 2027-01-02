@@ -3,9 +3,9 @@
   "chutes": 0,
   "vitesse moyenne (m/s)": 0.51,
   "vitesse de pointe (m/s)": 0.51,
-  "glissement moyen d’un pied posé (cm)": 0.9,
+  "glissement moyen d’un pied posé (cm)": 0.8,
   "pire glissement (cm)": 1.8,
-  "à-coup du jarret (° par image)": 34,
+  "à-coup du jarret (° par image)": 32,
   "plus grande ouverture de la hanche (°)": 75,
   "période (s)": 0.63,
   "part du temps à l’appui": 0.66,
@@ -14,14 +14,14 @@
  "course": {
   "chutes": 0,
   "de 0 à 2,5 m/s (s)": 9,
-  "ouverture de la hanche en accélérant ou en freinant (°)": 81,
-  "vitesse moyenne (m/s)": 0.98,
+  "ouverture de la hanche en accélérant ou en freinant (°)": 96,
+  "vitesse moyenne (m/s)": 0.99,
   "vitesse de pointe (m/s)": 1.12,
   "glissement moyen d’un pied posé (cm)": 0.3,
-  "pire glissement (cm)": 8.1,
-  "à-coup du jarret (° par image)": 34,
-  "plus grande ouverture de la hanche (°)": 73,
-  "période (s)": 0.38,
+  "pire glissement (cm)": 7.6,
+  "à-coup du jarret (° par image)": 28,
+  "plus grande ouverture de la hanche (°)": 76,
+  "période (s)": 0.37,
   "part du temps à l’appui": 0.39,
   "jeu de la distance bassin-poitrail (%)": 2.1
  },
@@ -122,14 +122,14 @@
   "sauts lancés vers un mur : plus forte perte de vitesse en une image (m/s)": 1.77
  },
  "coups": {
-  "boulette 38 g (m/s)": 0.74,
-  "balle 96 g (m/s)": 1.76,
-  "boîte 500 g (m/s)": 1.82,
-  "bouilloire 1,35 kg (m/s)": 2.09,
+  "boulette 38 g (m/s)": 0.6,
+  "balle 96 g (m/s)": 1.57,
+  "boîte 500 g (m/s)": 2.04,
+  "bouilloire 1,35 kg (m/s)": 1.89,
   "tabouret 2,2 kg (m/s)": 0,
   "plus lourd, moins vite": 0,
   "balle arrêtée touchée (%)": 100,
-  "balle qui passe touchée (%)": 60
+  "balle qui passe touchée (%)": 90
  },
  "cout": {
   "image calme (ms)": 2.42,
@@ -182,25 +182,94 @@
  "peau": {
   "sit, trous de côté (cm²)": 6.9,
   "sit, trous toutes vues (cm²)": 11,
-  "stand → sit, trous de côté (cm²)": 6.6,
-  "stand → sit, trous toutes vues (cm²)": 13.3,
+  "stand → sit, trous de côté (cm²)": 6.8,
+  "stand → sit, trous toutes vues (cm²)": 12.6,
   "sit → stand, trous de côté (cm²)": 8.3,
   "sit → stand, trous toutes vues (cm²)": 10,
   "stand → loaf, trous de côté (cm²)": 5.1,
   "stand → loaf, trous toutes vues (cm²)": 5.1,
-  "sit → loaf, trous de côté (cm²)": 6.4,
-  "sit → loaf, trous toutes vues (cm²)": 8.9,
-  "loaf → stand, trous de côté (cm²)": 5.8,
-  "loaf → stand, trous toutes vues (cm²)": 5.8,
-  "stand → curl, trous de côté (cm²)": 16.2,
-  "stand → curl, trous toutes vues (cm²)": 16.2,
-  "course → 46, trous de côté (cm²)": 5.2,
-  "course → 46, trous toutes vues (cm²)": 6.7
+  "sit → loaf, trous de côté (cm²)": 6.5,
+  "sit → loaf, trous toutes vues (cm²)": 11.1,
+  "loaf → stand, trous de côté (cm²)": 5.7,
+  "loaf → stand, trous toutes vues (cm²)": 5.7,
+  "stand → curl, trous de côté (cm²)": 15.9,
+  "stand → curl, trous toutes vues (cm²)": 15.9,
+  "course → 46, trous de côté (cm²)": 5.4,
+  "course → 46, trous toutes vues (cm²)": 7.1
  },
  "repart": {
-  "patte la plus loin de sa place (cm)": 12.5,
+  "patte la plus loin de sa place (cm)": 11.9,
+  "patte avant la plus loin derrière sa place (cm)": 14.3,
   "images avec une patte bloquée en l’air": 0,
   "pire glissement au départ, par image (cm)": 0.8,
-  "vitesse après 1 s, au pire (m/s)": 0.4
+  "vitesse après 1 s, au pire (m/s)": 0.5
+ },
+ "departA": {
+  "départs": 48,
+  "plus grand déplacement d’une patte en une image (cm)": 11.5,
+  "pas le plus court (images)": 3,
+  "glissement d’une patte posée, au pire (cm)": 0.4,
+  "première patte levée, au plus tard (images)": 3
+ },
+ "departB": {
+  "départs": 12,
+  "plus grand déplacement d’une patte en une image (cm)": 4,
+  "pas le plus court (images)": 4,
+  "glissement d’une patte posée, au pire (cm)": 0.3,
+  "première patte levée, au plus tard (images)": 1
+ },
+ "ripe": {
+  "dégringolades": 16,
+  "plus grand déplacement d’une patte en une image (cm)": 6,
+  "glissement d’une patte posée, par image (cm)": 3.6
+ },
+ "petits": {
+  "petits trajets": 147,
+  "jamais arrivée": 0,
+  "rotation en trop, au pire (tours)": 0.71,
+  "écart à l’arrivée, au pire (cm)": 9.6,
+  "durée moyenne (s)": 1.45,
+  "durée la plus longue (s)": 3.55
+ },
+ "percute": {
+  "en marchant, balle 96 g (m/s)": 2.35,
+  "en courant, balle 96 g (m/s)": 3.34,
+  "en marchant, boîte 500 g (m/s)": 1.45,
+  "en courant, boîte 500 g (m/s)": 3.44,
+  "en marchant, bouilloire 1,35 kg (m/s)": 2.1,
+  "en courant, bouilloire 1,35 kg (m/s)": 2.64,
+  "en marchant, tabouret 2,2 kg (m/s)": 0.94,
+  "en courant, tabouret 2,2 kg (m/s)": 0.44,
+  "en marchant, casserole 3,2 kg (m/s)": 0,
+  "en courant, casserole 3,2 kg (m/s)": 0.32,
+  "en marchant, cocotte 3,6 kg (m/s)": 0,
+  "en courant, cocotte 3,6 kg (m/s)": 0.61
+ },
+ "activitesA": {
+  "activités": 47,
+  "erreurs": 0,
+  "valeurs invalides": 0,
+  "chutes": 2,
+  "os déformé, au pire (%)": 35.2,
+  "corps dans un décor, au pire (cm)": 8.8,
+  "activités avec déplacement": 45
+ },
+ "activitesB": {
+  "activités": 47,
+  "erreurs": 0,
+  "valeurs invalides": 0,
+  "chutes": 0,
+  "os déformé, au pire (%)": 33.6,
+  "corps dans un décor, au pire (cm)": 8.4,
+  "activités avec déplacement": 46
+ },
+ "activitesC": {
+  "activités": 47,
+  "erreurs": 0,
+  "valeurs invalides": 0,
+  "chutes": 0,
+  "os déformé, au pire (%)": 38.2,
+  "corps dans un décor, au pire (cm)": 6.8,
+  "activités avec déplacement": 47
  }
 }
