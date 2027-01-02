@@ -2971,11 +2971,25 @@ const TPS=(()=>{const gl=ren.getContext(),x=gl.getExtension('EXT_disjoint_timer_
 const prix=n=>LV[n][0]**2*(.6+.4*LV[n][2]/34),peutMonter=n=>n<LV.length&&(n<=MAXI?GPU.forte||LV[n][0]<=devicePixelRatio+.2:GPU.forte&&(!TPS.ms||TPS.ms*prix(n)/prix(lv)<12.5));
 if(GPU.forte){lv=MAXI;hold=5}
 // compteur d'images par seconde : touche I, ou #ips à la fin de l'adresse
+/* ---------- Plafond du navigateur ----------
+   Safari limite à 33 images/s une page intégrée tant qu'on ne l'a pas touchée, et toute page en économie d'énergie. v : durée imposée (0 : aucune), seul : cadence mesurée sans rien dessiner, t : travail du jeu par image. */
+const PLAF={v:0,seul:0,t:0,n:0,s:0,k:0,av:0,leve:0,touche:0,
+ async mesure(){const T=[];await Promise.race([new Promise(r=>setTimeout(r,2000)),new Promise(ok=>{const f=t=>{T.push(t);T.length>21?ok():requestAnimationFrame(f)};requestAnimationFrame(f)})]);if(T.length<10)return;
+  const L=T.slice(4).map((t,i,a)=>i?(t-a[i-1])/1000:0).slice(1).sort((a,b)=>a-b);this.seul=L[L.length>>1];if(L[L.length>>2]>.028)this.v=this.seul},
+ // des images plus rapprochées que le plafond : il est levé
+ voit(raw){if(raw>.25)return;this.s+=raw;this.k++;if(!this.v)return;this.n=raw<.024?this.n+1:Math.max(0,this.n-.2);if(this.n>12){this.v=this.n=0;this.leve=1;document.getElementById('tou')?.remove();avg=1/60;tQ_=0;frames=20;this.neuf()}},
+ neuf(){this.s=this.k=0},
+ // bridé et pas encore touché : on invite à toucher l'écran, le message part au premier toucher
+ invite(){if(!this.v||this.touche||navigator.userActivation?.hasBeenActive)return;const d=document.createElement('div');d.id='tou';d.textContent='Toucher l’écran : image plus fluide';document.body.append(d);setTimeout(()=>d.style.opacity=1,900);addEventListener('pointerdown',()=>{d.style.opacity=0;setTimeout(()=>d.remove(),700)},{once:true,capture:true})},
+ // plafond arrivé en cours de jeu : la finesse vient de baisser et la durée n'a pas bougé
+ inutile(){const m=this.s/Math.max(1,this.k),a=this.av;this.av=m;if(a&&tQ_<5&&m>.0305&&m<.0355&&Math.abs(m/a-1)<.04){this.v=m;this.av=0;return true}return false},
+ dit(){const f=x=>x.toFixed(1).replace('.',',');return(this.t?' · travail '+f(this.t)+' ms':'')+(this.seul?' · écran seul '+Math.round(1/this.seul)+'/s':'')+(this.v?' · PLAFOND DU NAVIGATEUR':this.leve?' · plafond levé':'')+(this.touche?' · touché':' · pas touché')}};
+addEventListener('pointerdown',()=>PLAF.touche=1,{capture:true});
 let ipsOn=0,ipsN=0,ipsT=0,ipsP=0,ipsV=0;const ipsD=document.createElement('div');ipsD.id='ips';ipsD.hidden=true;document.body.append(ipsD);try{ipsOn=+(localStorage.getItem('boba-ips')||0)}catch{}if(/ips/.test(location.hash))ipsOn=1;ipsD.hidden=!ipsOn;
-function ips(raw){ipsN++;ipsT+=raw;ipsP=Math.max(ipsP,raw);if(ipsT<.5)return;ipsV=ipsN/ipsT;if(ipsOn)ipsD.textContent=`${Math.round(ipsV)} images/s · ${lv>MAXI?'ultra '+(lv-MAXI)+'/'+(LV.length-1-MAXI):'qualité '+(lv+1)+'/'+(MAXI+1)} · ${rtA.width}×${rtA.height}${TPS.ms?' · calcul '+TPS.ms.toFixed(1).replace('.',',')+' ms':''}${GPU.nom?' · '+GPU.nom:''}${RAPIDE.actif?' · '+RAPIDE.etat():''}`;ipsN=ipsT=ipsP=0}
+function ips(raw){ipsN++;ipsT+=raw;ipsP=Math.max(ipsP,raw);if(ipsT<.5)return;ipsV=ipsN/ipsT;if(ipsOn)ipsD.textContent=`${Math.round(ipsV)} images/s · ${lv>MAXI?'ultra '+(lv-MAXI)+'/'+(LV.length-1-MAXI):'qualité '+(lv+1)+'/'+(MAXI+1)} · ${rtA.width}×${rtA.height}${TPS.ms?' · calcul '+TPS.ms.toFixed(1).replace('.',',')+' ms':''}${GPU.nom?' · '+GPU.nom:''}${RAPIDE.actif?' · '+RAPIDE.etat():''}${PLAF.dit()}`;ipsN=ipsT=ipsP=0}
 let BORDS4=0;
 function setLv(n){lv=clamp(n,0,LV.length-1);OM.P.x=[6,6,7,8,8,10,12,14,16][lv];OM.P.w=[7,8,9,10,12,16,20,26,32][lv];const[a,b,c,d]=LV[lv],kd=Math.max(1,Math.min(1.25,Math.sqrt(devicePixelRatio)));ratio=a*kd;sortieMin=(d||0)*kd;{const u=lv>MAXI,k=u?4096:3072;if(sun.shadow.mapSize.x!=k){sun.shadow.mapSize.set(k,k);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.radius=3.2*k/3072;const h=u?3072:2048;LS.shadow.mapSize.set(h,h);LS.shadow.map?.dispose();LS.shadow.map=null;LS.shadow.radius=4.5*h/2048;sun.shadow.needsUpdate=LS.shadow.needsUpdate=true}{const a=mAO.uniforms,b=mR.uniforms;a.NO.value=u?28:12;a.NC.value=u?18:9;b.NR.value=u?64:34;mRB.uniforms.NB.value=u?24:14;b.CR.value=u?1.083:1.17;b.AR.value=u?.01:.02}}{const p=[0,0,8,12,16,24,24,24,24][lv];if(p!=PAS_){PAS_=p;for(const m of RELM){m.defines.PAS=p;m.needsUpdate=true}}}{const q=lv<2||ratio>=1.15&&!BORDS4?2:4;if(rtA.samples!=q){rtA.samples=q;rtA.dispose()}}fxl=b;setQ(c);size()}
-function adapt(raw,plus){frames++;ips(raw);if(raw>.25||frames<50||plus)return;avg+=(raw-avg)*.04;tQ_+=raw;if(tQ_<1.6)return;if(avg>(lv>MAXI?.0186:.0225)&&lv>0){if(bump){hold=Math.min(240,hold*2.5);bump=0}setLv(lv-(avg>.04?2:1));avg=1/60;tQ_=0;frames=20}else if(avg<.0182&&tQ_>hold&&peutMonter(lv+1)){bump=1;setLv(lv+1);avg=1/60;tQ_=0;frames=20}else if(tQ_>hold*2)bump=0}
+function adapt(raw,plus){frames++;ips(raw);PLAF.voit(raw);if(raw>.25||frames<50||plus)return;avg+=(raw-avg)*.04;tQ_+=raw;if(tQ_<1.6)return;if(PLAF.v&&avg<PLAF.v*1.2)return;if(avg>(lv>MAXI?.0186:.0225)&&lv>0){if(!PLAF.v&&PLAF.inutile()){setLv(lv+1);PLAF.neuf();avg=1/60;tQ_=0;frames=20;return}PLAF.neuf();if(bump){hold=Math.min(240,hold*2.5);bump=0}setLv(lv-(avg>.04?2:1));avg=1/60;tQ_=0;frames=20}else if(avg<.0182&&tQ_>hold&&peutMonter(lv+1)){bump=1;setLv(lv+1);PLAF.av=0;PLAF.neuf();avg=1/60;tQ_=0;frames=20}else if(tQ_>hold*2)bump=0}
 setLv(lv);setMood(moodNow());
 // changement d'heure : la lumière calculée est mélangée d'avance, un peu à chaque image, puis tout bascule ; les reflets suivent (refSuite). Onglet caché : tout de suite.
 let heureV='';const versHeure=m=>{if(m==mood){heureV='';return}if(m==heureV)return;if(document.hidden||REF.tout){const t=REF.tout;REF.tout=1;heureV='';setMood(m);REF.tout=t;return}heureV=m;VOL?.prepare(doseVol(m,L[m]),'source3',m)},
@@ -2985,7 +2999,7 @@ setInterval(()=>versHeure(moodNow()),30000);
 let last=0,frames=0,PAS_JEU=.0205;
 function tick(dt){const n=Math.max(1,Math.ceil(dt/PAS_JEU));for(let i=0;i<n;i++){now+=dt/n;step(dt/n,now)}uni.uTime.value=now;camera(dt,now);VIE.apres()}
 function loop(ms){requestAnimationFrame(loop);if(manual||ms-last<12)return;RAPIDE.tour(ms)}
-RAPIDE.corps=ms=>{const raw=(ms-last)/1000;last=ms;const rc=Math.min(.05,raw);S.ds=(S.ds||rc)+(rc-(S.ds||rc))*.18;S.de=clamp((S.de||0)+rc-S.ds,-.03,.03);const c_=S.de*.1;S.de-=c_;const dt=clamp(S.ds+c_,.001,.05);frameDt=dt;furLOD();tick(dt);TXV.tick(dt);TPS.deb();RAPIDE.image();render();TPS.fin();RAPIDE.parti();
+RAPIDE.corps=ms=>{const t0_=performance.now(),raw=(ms-last)/1000;last=ms;const rc=Math.min(.05,raw);S.ds=(S.ds||rc)+(rc-(S.ds||rc))*.18;S.de=clamp((S.de||0)+rc-S.ds,-.03,.03);const c_=S.de*.1;S.de-=c_;const dt=clamp(S.ds+c_,.001,.05);frameDt=dt;furLOD();tick(dt);TXV.tick(dt);TPS.deb();RAPIDE.image();render();TPS.fin();RAPIDE.parti();{const d=Math.min(60,performance.now()-t0_);PLAF.t+=(d-PLAF.t)*(PLAF.t?.06:1)}
  idle+=dt;if(idle>3)document.body.style.cursor=cv.style.cursor='none';
  adapt(raw,REF.fait);REF.fait=heurePas()||refSuite();
 };
@@ -3049,5 +3063,5 @@ if(location.hash=='#test'){manual=true;setInterval=()=>0;window.T={W,PONT,PHY,ge
 debutVie();VIE.debut();{let vu=0;try{vu=localStorage.getItem('boba-cour');localStorage.setItem('boba-cour','1')}catch{}if(!vu&&!manual)arrivee()}camera(1,0);
 RAPIDE.jeu({ren,scene,cam,rtA,sun,LS,render,get first(){return first},set first(v){first=v},get tn(){return tn},set tn(v){tn=v},get shN(){return shN},set shN(v){shN=v}});
 if(!manual)try{await chauffe()}catch(e){console.warn('préparation',e)}
-if(!manual)await RAPIDE.avantJeu();
+if(!manual)await RAPIDE.avantJeu();if(!manual&&(matchMedia('(pointer:coarse)').matches||/rapide/.test(location.search)))await PLAF.mesure();PLAF.invite();
 REF.tout=manual?1:0;requestAnimationFrame(t=>{last=t;loop(t);$('wait').style.opacity=0});if(!manual)RAPIDE.pendantJeu();
