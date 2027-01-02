@@ -34,7 +34,7 @@ const ESSAIS={
  mur:['mur.js',null,{'vitesse animée contre un obstacle (cm/s)':max(5),'à l’arrêt contre l’obstacle, debout (%)':min(95),'écart animé-réel le long d’un mur (%)':max(15),'corps dans l’obstacle, au pire (cm)':max(3),'choc contre l’obstacle (m/s)':max(.4),'chutes contre un obstacle':egal(0),'sauts lancés vers un mur finis par une chute (sur 5)':egal(0),'sauts lancés vers un mur : plus forte perte de vitesse en une image (m/s)':max(1.2)}],
  coups:['coups.js',null,{'plus lourd, moins vite':egal(1),'balle arrêtée touchée (%)':egal(100),'balle qui passe touchée (%)':[20,80]}],
  bloque:['bloque.js',null,{'trajets':min(60),'jamais finis':egal(0),'sur place, au pire (s)':max(.7),'arrêt le plus loin du but (cm)':max(20)}],
- percute:['percute.js',null,{'en marchant, balle 96 g (m/s)':min(.8),'en marchant, bouilloire 1,35 kg (m/s)':max(1.4),'en marchant, tabouret 2,2 kg (m/s)':max(.3),'en courant, bouilloire 1,35 kg (m/s)':max(2.7),'en courant, casserole 3,2 kg (m/s)':max(.9),'en courant, cocotte 3,6 kg (m/s)':max(.9)}],
+ percute:['percute.js',null,{'en marchant, balle 96 g (m/s)':min(.8),'en marchant, bouilloire 1,35 kg (m/s)':max(1.4),'en marchant, tabouret 2,2 kg (m/s)':max(.3),'en courant, bouilloire 1,35 kg, médiane (m/s)':max(2),'en courant, bouilloire 1,35 kg, au pire (m/s)':max(3.3),'en courant, casserole 3,2 kg, au pire (m/s)':max(.9),'en courant, cocotte 3,6 kg, au pire (m/s)':max(.9)}],
  activitesA:['activites.js',{de:0,a:47,s:20},'activites'],
  activitesB:['activites.js',{de:47,a:94,s:20},'activites'],
  activitesC:['activites.js',{de:94,a:141,s:20},'activites'],

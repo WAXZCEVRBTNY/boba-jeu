@@ -101,6 +101,7 @@ Complète la fiche `2027-01-02-mouvement-design.md`. Chaque ligne : ce qui a ét
 
 - Un trajet bloqué par la tête à moins de 25 cm du but compte comme arrivé, sans chercher un autre chemin — l'ancien jeu renonçait au même endroit après 3 s — coût si faux : elle s'arrête 10 à 18 cm avant un but collé au mur, comme avant.
 - L'essai des postures part d'une réception neutre — la valeur dépendait du saut joué avant par la page — coût si faux : aucun.
+- Essai des objets percutés en courant : neuf chocs au lieu de trois, et deux cibles pour la bouilloire (médiane ≤ 2 m/s, pire ≤ 3,3 m/s, soit sa propre vitesse) au lieu d'un maximum de 2,7 — le même code donnait de 1,65 à 3,03 selon le hasard ; ancien jeu : 2,6 et 3,6 — coût si faux : un choc un peu fort passerait inaperçu.
 
 ## Défauts mineurs laissés tels quels
 
