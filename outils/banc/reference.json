@@ -3,21 +3,22 @@
   "chutes": 0,
   "vitesse moyenne (m/s)": 0.5,
   "vitesse de pointe (m/s)": 0.51,
-  "glissement moyen d’un pied posé (cm)": 1.7,
-  "pire glissement (cm)": 3.8,
+  "glissement moyen d’un pied posé (cm)": 0.8,
+  "pire glissement (cm)": 1.8,
   "période (s)": 0.64,
   "part du temps à l’appui": 0.66,
   "jeu de la distance bassin-poitrail (%)": 0.4
  },
  "course": {
   "chutes": 0,
-  "vitesse moyenne (m/s)": 0.97,
+  "de 0 à 2,5 m/s (s)": 9,
+  "vitesse moyenne (m/s)": 0.98,
   "vitesse de pointe (m/s)": 1.12,
-  "glissement moyen d’un pied posé (cm)": 0.7,
-  "pire glissement (cm)": 4.3,
-  "période (s)": 0.37,
+  "glissement moyen d’un pied posé (cm)": 0.4,
+  "pire glissement (cm)": 8,
+  "période (s)": 0.38,
   "part du temps à l’appui": 0.39,
-  "jeu de la distance bassin-poitrail (%)": 2.1
+  "jeu de la distance bassin-poitrail (%)": 2
  },
  "vieA": {
   "vitesse médiane au pas (m/s)": 0.2,
@@ -141,5 +142,10 @@
   "remonter un étage (s)": 20.3,
   "remonter, dénivelé (m)": 2.82,
   "bords quittés sans le vouloir (sur 4)": 0
+ },
+ "omoplates": {
+  "débattement à gauche (cm)": 0.23,
+  "débattement à droite (cm)": 0.21,
+  "corrélation gauche-droite": -0.23
  }
 }

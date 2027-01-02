@@ -56,3 +56,11 @@ test('virage : rotation permise, d’autant plus lente qu’elle va vite',()=>{
 const entre=(x,a,b)=>assert.ok(x>=a&&x<=b,x+' hors de '+a+' à '+b);
 test('omoplate : elle monte sur le poitrail quand la patte porte',()=>{const p=A.omoplate(1,0,0),l=A.omoplate(0,0,0);entre(p.y-l.y,.03,.07);entre(p.haut-l.haut,.2,.3);assert.ok(A.omoplate(1,0,1).haut>p.haut+.02,'tapie, elle dépasse davantage')});
 test('omoplate : l’épaule coulisse vers le pied, le bord haut bascule à l’inverse',()=>{const a=A.omoplate(1,.45,0),r=A.omoplate(1,-.45,0);entre(a.z,.11,.15);entre(r.z,-.15,-.11);entre(A.omoplate(1,2,0).z,.11,.151);assert.ok(a.recul<-.04&&r.recul>.04);entre(Math.abs(A.omoplate(1,0,0).z),0,1e-9)});
+// géométrie du squelette : bassin→échine .431 u à 4°, échine→poitrail .401 u à -4,3°
+const poitrail=(h,s)=>[.431*Math.sin((h+4)*Math.PI/180)+.401*Math.sin((s-4.3)*Math.PI/180),.431*Math.cos((h+4)*Math.PI/180)+.401*Math.cos((s-4.3)*Math.PI/180)];
+test('échine : au galop le dos se plie à la pose des pattes arrière et se creuse à la pose des pattes avant',()=>{const L=[...Array(200)].map((_,i)=>({ph:i/200,...A.echine(i/200,12)})),haut=L.reduce((a,b)=>b.h-b.s>a.h-a.s?b:a),bas=L.reduce((a,b)=>b.h-b.s<a.h-a.s?b:a);
+ entre(haut.h-haut.s,42,50);entre(bas.h-bas.s,-16,-8);entre(haut.ph,.84,.94);entre(bas.ph,.33,.45);assert.ok(haut.c<-20&&bas.c>4,'le poitrail bascule à l’inverse du bassin')});
+test('échine : au pas et au trot, rien',()=>{for(const v of[0,2.6,4.6,7])for(const ph of[0,.3,.6,.9]){const e=A.echine(ph,v);for(const k of['h','s','c','dy','dz'])entre(Math.abs(e[k]),0,1e-9)}});
+test('échine : sans à-coup d’une image à l’autre',()=>{for(let i=0;i<200;i++){const a=A.echine(i/200,12),b=A.echine((i+1)/200,12),c=A.echine((i+2)/200,12);entre(Math.abs(a.h-2*b.h+c.h),0,.06)}});
+test('échine : le poitrail descend quand les pattes avant portent, de 3 cm au plus',()=>{const y=ph=>{const e=A.echine(ph,12);return e.dy+poitrail(e.h,e.s)[0]-poitrail(0,0)[0]};entre(y(.55),-.12,-.04);entre(y(.02),0,.06)});
+test('plie : arrondir le dos rapproche les deux bouts et laisse le poitrail à sa hauteur',()=>{const a=poitrail(9,0),b=poitrail(22,-8.7),d=A.plie(9,0,13,-8.7);entre(Math.abs(a[0]-(b[0]+d.dy)),0,1e-9);entre(Math.abs((a[1]-b[1])/2-d.dz),0,1e-9);assert.ok(d.dz>.01);const z=A.plie(9,0,0,0);entre(Math.abs(z.dy)+Math.abs(z.dz),0,1e-12)});

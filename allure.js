@@ -48,6 +48,18 @@ const profil=(pts,vmax,{lat,frein,fin=0})=>{const n=pts.length,l=[0],v=Array(n).
    y, z : articulation de l'épaule ; haut, recul : bord haut de l'omoplate. En unités, dans le repère du poitrail. */
 const omoplate=(charge,dz,tapie=0)=>{const c=cl(charge,0,1),z=.15*Math.tanh(dz*.4/.15);return{y:-.03+.045*c,z,haut:-.01+(.27+.03*tapie)*c,recul:-.4*z}};
 
-racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,omoplate};
+/* ---------- Échine ----------
+   Deux segments : bassin→échine (.431 u, 4° au-dessus de l'horizontale au repos) et échine→poitrail (.401 u, 4,3° en dessous).
+   plie : quand leurs angles hU et sU (degrés) changent de dh et ds, déplacement du bassin qui garde le poitrail à sa hauteur et rapproche les deux bouts d'autant. */
+const RA=Math.PI/180,bout=(h,s)=>[.431*Math.sin((h+4)*RA)+.401*Math.sin((s-4.3)*RA),.431*Math.cos((h+4)*RA)+.401*Math.cos((s-4.3)*RA)];
+const plie=(hU,sU,dh,ds)=>{const a=bout(hU,sU),b=bout(hU+dh,sU+ds);return{dy:a[0]-b[0],dz:(a[1]-b[1])/2}};
+/* Au galop, le dos se plie pendant que les pattes arrière passent sous elle et se creuse quand les pattes avant vont chercher loin devant.
+   ph : phase du cycle ; f : flexion, 1 pliée, -0,35 creusée ; h, s, c : degrés ajoutés au bassin, à l'échine et au poitrail ; dy, dz : déplacement du bassin.
+   Le poitrail, lui, descend de 2 cm quand les pattes avant portent. */
+const echine=(ph,v,ga)=>{const k=cl((ga??allure(v))-1,0,1),f=.325+.675*Math.cos(2*Math.PI*(ph-.89));if(!k)return{f:0,h:0,s:0,c:0,dy:0,dz:0};
+ const w=k*(.72+.28*lisse(v,7,11)),h=w*(34*f+4),s=w*(1-9*f),p=plie(0,0,h,s); // la courbure se partage entre l'échine et le poitrail : sur une seule articulation, le dos faisait un angle
+ return{f,h,s,c:-w*(26.7*f+1.3),dy:p.dy+k*(.055*Math.cos(2*Math.PI*(ph-.02))-.02),dz:p.dz}};
+
+racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,omoplate,plie,echine};
 if(typeof module!='undefined')module.exports=racine.ALLURE;
 })(typeof window=='undefined'?globalThis:window);
