@@ -79,8 +79,8 @@ const retour=(u,z0,z1,L)=>{const b=1-u;return z0+(z1-z0)*u*u*(3-2*u)-L*(u*b**5-.
 
 /* sous : plus elle va vite, plus ses pattes arrière se posent loin sous elle (en unités) ; sans cela elles finissaient leur poussée trop loin derrière.
    recul : au pas, au trot, au galop, le plus loin qu'une patte arrière puisse rester posée derrière sa place de repos ; au-delà elle se lève, même avant l'heure.
-   traine : recul d'une patte en l'air, qui ne dépasse cette limite que de 1 cm. */
-const sous=v=>.18*lisse(v,4.6,9),recul=ga=>.58-.12*cl(ga,0,1)-.08*cl(ga-1,0,1),traine=(d,ga)=>{const m=recul(ga);return d<=m?d:m+.04*(1-Math.exp((m-d)/.04))};
+   traine : recul d'une patte en l'air, qui ne dépasse cette limite que de 1 cm ; partie de plus loin (d0), elle y revient pendant la première moitié de son pas (u). */
+const sous=v=>.18*lisse(v,4.6,9),recul=ga=>.58-.12*cl(ga,0,1)-.08*cl(ga-1,0,1),traine=(d,ga,d0=0,u=1)=>{const r=recul(ga),m=r+Math.max(0,d0-r)*(1-lisse(u,0,.5));return d<=m?d:m+.04*(1-Math.exp((m-d)/.04))};
 
 /* ---------- Jarret ----------
    canon : de combien (radians) le jarret passe par-dessus les doigts, par rapport à la patte au repos. Pendant la poussée il monte et avance, et c'est lui,
