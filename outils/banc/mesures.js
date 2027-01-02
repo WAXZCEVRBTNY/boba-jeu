@@ -21,7 +21,7 @@ const ESSAIS={
  postures:['postures.js',{L:['loaf','tuck','chin','crouch','load','absorb']},Object.fromEntries(['loaf','tuck','chin','crouch','load','absorb'].map(p=>[p+' (%)',max(95)]))],
  assoit:['assoit.js',{L:[['stand','sit'],['sit','stand'],['walk','sit'],['stand','loaf'],['sit','loaf'],['loaf','stand'],['stand','curl']]},/arrière|avant/,max(2)],
  peau:['peau.js',{L:[['sit'],['stand','sit',70],['sit','stand',70],['stand','loaf',80],['sit','loaf',80],['loaf','stand',80],['stand','curl',80],['course',46,24]]},/de côté/,max(17)],
- repart:['repart.js',null,{'patte la plus loin de sa place (cm)':max(18.75),'images avec une patte bloquée en l’air':egal(0),'pire glissement au départ, par image (cm)':max(1.5),'vitesse après 1 s, au pire (m/s)':min(.5)}],
+ repart:['repart.js',null,{'patte la plus loin de sa place (cm)':max(18.75),'patte avant la plus loin derrière sa place (cm)':max(17.5),'images avec une patte bloquée en l’air':egal(0),'pire glissement au départ, par image (cm)':max(1.5),'vitesse après 1 s, au pire (m/s)':min(.5)}],
  sautsA:['sauts.js',{L:['sofa','bed','chair','tvm','desk']},'sauts'],
  sautsB:['sauts.js',{L:['table','brun','chaise','counter','wc','vanity']},'sauts'],
  departA:['depart.js',{court:1},{'plus grand déplacement d’une patte en une image (cm)':max(6),'pas le plus court (images)':min(5),'glissement d’une patte posée, au pire (cm)':max(1.5)}],
