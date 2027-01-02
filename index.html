@@ -62,6 +62,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <body>
 <div id="wait">Le chat arrive…</div>
 <div id="bub" aria-hidden="true"></div>
+<script src="encodeur.js"></script>
+<script src="rendu-rapide.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
@@ -562,7 +564,7 @@ let PAS_=12;const RELM=[],creuse=(m,h)=>{m.defines={...m.defines,RELIEF:h.toFixe
 {const N=64,d=new Uint8Array(N**3),f=Math.fround,fr=x=>f(x-Math.floor(x)),k=f(.1031);for(let z=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){const s=v=>v>31?v-64:v,a=fr(f(s(x)*k)),b=fr(f(s(y)*k)),c=fr(f(s(z)*k)),t=f(f(f(a*f(c+31.32))+f(b*f(b+31.32)))+f(c*f(a+31.32)));d[x+N*(y+N*z)]=Math.min(255,fr(f(f(f(a+t)+f(b+t))*f(c+t)))*256)}
  const t=new THREE.Data3DTexture(d,N,N,N);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;t.clone=()=>t;for(const m of['standard','physical'])THREE.ShaderLib[m].uniforms.bruT={value:t}}
 const scene=new THREE.Scene(),ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-document.body.prepend(ren.domElement);ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFShadowMap;ren.toneMapping=THREE.NoToneMapping;
+RAPIDE.moteur(THREE,ren);document.body.prepend(ren.domElement);ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFShadowMap;ren.toneMapping=THREE.NoToneMapping;
 /* ---------- Ombres : nettes au contact, de plus en plus douces en s'éloignant de ce qui les porte (sur ordinateur ; le téléphone garde les ombres simples) ----------
    On cherche d'abord ce qui cache la lumière, on en déduit la largeur de la pénombre, puis on moyenne sur cette largeur. */
 const soi_=o=>{o.clone=()=>o;return o},DOUX=!matchMedia('(pointer:coarse)').matches,OM={P:soi_(new THREE.Vector4(10,0,.026,14)),L:soi_(new THREE.Vector4(.95,32,.7,3.34)),F:soi_(new THREE.Vector4(0,0,0,0)),B:soi_(new THREE.Vector4(0,0,0,0))};
@@ -2970,7 +2972,7 @@ const prix=n=>LV[n][0]**2*(.6+.4*LV[n][2]/34),peutMonter=n=>n<LV.length&&(n<=MAX
 if(GPU.forte){lv=MAXI;hold=5}
 // compteur d'images par seconde : touche I, ou #ips à la fin de l'adresse
 let ipsOn=0,ipsN=0,ipsT=0,ipsP=0,ipsV=0;const ipsD=document.createElement('div');ipsD.id='ips';ipsD.hidden=true;document.body.append(ipsD);try{ipsOn=+(localStorage.getItem('boba-ips')||0)}catch{}if(/ips/.test(location.hash))ipsOn=1;ipsD.hidden=!ipsOn;
-function ips(raw){ipsN++;ipsT+=raw;ipsP=Math.max(ipsP,raw);if(ipsT<.5)return;ipsV=ipsN/ipsT;if(ipsOn)ipsD.textContent=`${Math.round(ipsV)} images/s · ${lv>MAXI?'ultra '+(lv-MAXI)+'/'+(LV.length-1-MAXI):'qualité '+(lv+1)+'/'+(MAXI+1)} · ${rtA.width}×${rtA.height}${TPS.ms?' · calcul '+TPS.ms.toFixed(1).replace('.',',')+' ms':''}${GPU.nom?' · '+GPU.nom:''}`;ipsN=ipsT=ipsP=0}
+function ips(raw){ipsN++;ipsT+=raw;ipsP=Math.max(ipsP,raw);if(ipsT<.5)return;ipsV=ipsN/ipsT;if(ipsOn)ipsD.textContent=`${Math.round(ipsV)} images/s · ${lv>MAXI?'ultra '+(lv-MAXI)+'/'+(LV.length-1-MAXI):'qualité '+(lv+1)+'/'+(MAXI+1)} · ${rtA.width}×${rtA.height}${TPS.ms?' · calcul '+TPS.ms.toFixed(1).replace('.',',')+' ms':''}${GPU.nom?' · '+GPU.nom:''}${RAPIDE.actif?' · '+RAPIDE.etat():''}`;ipsN=ipsT=ipsP=0}
 let BORDS4=0;
 function setLv(n){lv=clamp(n,0,LV.length-1);OM.P.x=[6,6,7,8,8,10,12,14,16][lv];OM.P.w=[7,8,9,10,12,16,20,26,32][lv];const[a,b,c,d]=LV[lv],kd=Math.max(1,Math.min(1.25,Math.sqrt(devicePixelRatio)));ratio=a*kd;sortieMin=(d||0)*kd;{const u=lv>MAXI,k=u?4096:3072;if(sun.shadow.mapSize.x!=k){sun.shadow.mapSize.set(k,k);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.radius=3.2*k/3072;const h=u?3072:2048;LS.shadow.mapSize.set(h,h);LS.shadow.map?.dispose();LS.shadow.map=null;LS.shadow.radius=4.5*h/2048;sun.shadow.needsUpdate=LS.shadow.needsUpdate=true}{const a=mAO.uniforms,b=mR.uniforms;a.NO.value=u?28:12;a.NC.value=u?18:9;b.NR.value=u?64:34;mRB.uniforms.NB.value=u?24:14;b.CR.value=u?1.083:1.17;b.AR.value=u?.01:.02}}{const p=[0,0,8,12,16,24,24,24,24][lv];if(p!=PAS_){PAS_=p;for(const m of RELM){m.defines.PAS=p;m.needsUpdate=true}}}{const q=lv<2||ratio>=1.15&&!BORDS4?2:4;if(rtA.samples!=q){rtA.samples=q;rtA.dispose()}}fxl=b;setQ(c);size()}
 function adapt(raw,plus){frames++;ips(raw);if(raw>.25||frames<50||plus)return;avg+=(raw-avg)*.04;tQ_+=raw;if(tQ_<1.6)return;if(avg>(lv>MAXI?.0186:.0225)&&lv>0){if(bump){hold=Math.min(240,hold*2.5);bump=0}setLv(lv-(avg>.04?2:1));avg=1/60;tQ_=0;frames=20}else if(avg<.0182&&tQ_>hold&&peutMonter(lv+1)){bump=1;setLv(lv+1);avg=1/60;tQ_=0;frames=20}else if(tQ_>hold*2)bump=0}
@@ -2982,10 +2984,11 @@ setInterval(()=>versHeure(moodNow()),30000);
 
 let last=0,frames=0,PAS_JEU=.0205;
 function tick(dt){const n=Math.max(1,Math.ceil(dt/PAS_JEU));for(let i=0;i<n;i++){now+=dt/n;step(dt/n,now)}uni.uTime.value=now;camera(dt,now);VIE.apres()}
-function loop(ms){requestAnimationFrame(loop);if(manual||ms-last<12)return;const raw=(ms-last)/1000;last=ms;const rc=Math.min(.05,raw);S.ds=(S.ds||rc)+(rc-(S.ds||rc))*.18;S.de=clamp((S.de||0)+rc-S.ds,-.03,.03);const c_=S.de*.1;S.de-=c_;const dt=clamp(S.ds+c_,.001,.05);frameDt=dt;furLOD();tick(dt);TXV.tick(dt);TPS.deb();render();TPS.fin();
+function loop(ms){requestAnimationFrame(loop);if(manual||ms-last<12)return;RAPIDE.tour(ms)}
+RAPIDE.corps=ms=>{const raw=(ms-last)/1000;last=ms;const rc=Math.min(.05,raw);S.ds=(S.ds||rc)+(rc-(S.ds||rc))*.18;S.de=clamp((S.de||0)+rc-S.ds,-.03,.03);const c_=S.de*.1;S.de-=c_;const dt=clamp(S.ds+c_,.001,.05);frameDt=dt;furLOD();tick(dt);TXV.tick(dt);TPS.deb();RAPIDE.image();render();TPS.fin();RAPIDE.parti();
  idle+=dt;if(idle>3)document.body.style.cursor=cv.style.cursor='none';
  adapt(raw,REF.fait);REF.fait=heurePas()||refSuite();
-}
+};
 // tout ce qui sert plus tard est préparé avant la première image : matières, textures, formes, lumière de chaque pièce
 const souffle=()=>new Promise(r=>setTimeout(r,0));
 /* ---------- Maillages : un triangle plus petit qu'un pixel coûte autant que quatre pixels ----------
@@ -3044,8 +3047,10 @@ async function chauffe(){const r0=room,dit=v=>{$('wait').textContent='Le chat ar
  const L=[];scene.traverse(o=>{if(o.isLight)return;L.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false});ren.shadowMap.needsUpdate=true;ren.setRenderTarget(rtA);try{ren.render(scene,cam)}finally{for(const[o,v,f]of L){o.visible=v;o.frustumCulled=f}ren.setRenderTarget(null)}mCp.uniforms.t.value=rtT[ti].texture;pass(mCp,rtP);for(const p of ren.info.programs)if(!p.garde){p.garde=1;p.usedTimes++}await souffle();AIR.releve(ren);for(let i=0;i<3;i++)tick(.016);first=1;furLOD(1);render()}
 if(location.hash=='#test'){manual=true;setInterval=()=>0;window.T={W,PONT,PHY,get GES(){return GES},leap:leap_,degringole,etageA,etageVers,COUR,sortCour,rentreCour,goC,get trafic(){return TRAFIC},set trafic(v){TRAFIC=v},CCH,MUR,TXV,W,prise,PRISES,qRel,descente,montee,degage,floorOK,bordVers,set bords4(v){BORDS4=v;setLv(lv)},set pasJeu(v){PAS_JEU=v},VOX,POM,PJ,B,HA,hstart,jeuP,attrapeP,tapeP,gestePom,avec,PERS,joueP,prendCanne,presDe,pomD,demandePompon,get carte(){return{free,HG,GR}},get fait(){return doing},set fait(v){doing=v},get HUMEUR(){return E},get GE(){return GES},get QU(){return QU},get CP(){return CP},CPL,OBJ,devant,HUMS:PERS,hstart,get RAG(){return RAG},deposee,echappee,sEloigne,finBras,perdPied,cogne,folle,ADH,ebranle,choisitFen,demandeDeh,PCH,porteCh,pDuck,VKP,palLum,path,LODS,VIE,eyes,PRE,OFM,OFX,OFP,ombresFixes,ombresSuit,AIR,PE,pendu,attire,grab,drop,LIQ,PHY,enVue,RFL,verre,nVer,glassM,CARTE,HAB,intrigue,champVue,approche,recul,curioTick,OM,lampePort,hleve,hasseoir,hallonge,voile,collee,masque_,hidden,capsules,headW,bodyW,CO,recoit,rafale,glissant,HUM0,HUM1,hpose,hva,hfin,hlazy,htourne,HA,HP,hstart,LS,LO,VOL,VK,volRefait:()=>{volM='';volHeure()},doseVol,L,bone,patA,dent,chauffe,envC,REF,ENV,refSuite,versHeure,heurePas,PIG,PLACES,envol,FEN,OUT,DEH,AUTO,bougeFen,arrivee,auBord,fenTick,dehVis,ville,PAL,PALIER,relief,surMarche,dehors,rentre,PT,ouvrePorte,palTick,enfilade,setLights,setR:q=>{room=q;setLights()},THREE,V,PL,sun,cab,niche,NET,vueOrdi,PERS,qui,avec,tous,get H(){return Hu},get par(){return par},set par(v){par=v;qui(v)},doitSortir,agenda,dodo,dial,dGob,appelH,get HUM(){return HUM},piece:r=>{if(room!=r){room=r;setLights()}},PLD,HA,HP,hstart,evt,hs,HG,surPlaid,trainer_,nidPlaid,hw,N,mem,hpath,rout:()=>rout,grimpeR,rebond,murDevant,chute,wcPlan,rideauProche,uni,dSac,CRQ,jeuSac,prendSac,ouvre,toPerch,LIENS,bas,GR,plafond,PLA,perch,leap_,mordR,lacheR,tire,ourlet,dRem,LIB,scr,tvU,cat,vueTele,libVa,libSort,inBox,dSpr,flurry,pin_,dab,wrestle,fishing,bout,by_,spot,tvToggle,C,K_,ctl,takeOver,FT,E,fly,shock,flow,jump,go,face2,swat,pounce,toFloor,dBall,catB,dot,cloths,rubn,shells,drape,setLv,furLOD,uni,rtA,get food(){return food},set food(v){food=v},render,fx,get sh(){return sh},camera,N,B,start,mem,hidden_,dPil,tvU,vigor,get doing(){return doing},ren,shards,tidy,pranks,prank,pends,TWR,get room(){return room},walls,free,dyn,solids,S,cur,poses,cam,ren,scene,tick,setMood,setQ,opt,acts,run,pose,set plan(p){plan=p},get plan(){return plan}}}
 debutVie();VIE.debut();{let vu=0;try{vu=localStorage.getItem('boba-cour');localStorage.setItem('boba-cour','1')}catch{}if(!vu&&!manual)arrivee()}camera(1,0);
+RAPIDE.jeu({ren,scene,cam,rtA,sun,LS,render,get first(){return first},set first(v){first=v},get tn(){return tn},set tn(v){tn=v},get shN(){return shN},set shN(v){shN=v}});
 if(!manual)try{await chauffe()}catch(e){console.warn('préparation',e)}
-REF.tout=manual?1:0;requestAnimationFrame(t=>{last=t;loop(t);$('wait').style.opacity=0});
+if(!manual)await RAPIDE.avantJeu();
+REF.tout=manual?1:0;requestAnimationFrame(t=>{last=t;loop(t);$('wait').style.opacity=0});if(!manual)RAPIDE.pendantJeu();
 </script>
 </body>
 </html>
