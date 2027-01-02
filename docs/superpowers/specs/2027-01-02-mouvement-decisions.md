@@ -105,6 +105,7 @@ Complète la fiche `2027-01-02-mouvement-design.md`. Chaque ligne : ce qui a ét
 - Devant quelqu'un, elle ralentit au pas (0,55 m/s) puis le contourne, sans s'arrêter à distance comme devant un mur : elle doit pouvoir lui toucher les jambes. Le freinage ignorait les gens, que le jeu range avec les pieds de meuble, et elle tombait à chaque course vers quelqu'un d'immobile (8 fois sur 8 ; 5 à 7 dans l'ancien jeu) ; 0 maintenant — coût si faux : elle ralentit un peu tôt en croisant quelqu'un.
 - Les essais de mouvement font sortir les deux personnes, chaque folie commence dans une pièce rangée et dure quatre fois plus longtemps, un départ est refait si elle est partie flairer : tout cela faussait des mesures au hasard — coût si faux : un défaut lié aux gens n'est vu que par « gens », « vie », « folie » et les activités.
 - Essai des glissades d'un rebord : ni le sursaut (les quatre pattes s'écartent d'un coup, voulu par le jeu d'origine) ni la reprise de course ne comptent — coût si faux : un glissement pendant le sursaut passerait inaperçu.
+- Essai des trajets : un trajet quitté pour jouer (insecte, pompon) est compté à part dès qu'elle le quitte, même si elle joue encore 25 s plus tard — sur 588 trajets, 581 arrivées, 7 distractions, aucun blocage ; l'ancien jeu en fait autant (6 distractions sur 98) — coût si faux : aucun, un vrai blocage reste compté.
 
 ## Défauts mineurs laissés tels quels
 

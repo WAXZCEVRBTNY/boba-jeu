@@ -58,12 +58,12 @@
   "stand → sit, avant (cm)": 3.5,
   "sit → stand, arrière (cm)": 8.2,
   "sit → stand, avant (cm)": 7,
-  "walk → sit, arrière (cm)": 13.8,
-  "walk → sit, avant (cm)": 3.5,
+  "walk → sit, arrière (cm)": 17,
+  "walk → sit, avant (cm)": 3.4,
   "stand → loaf, arrière (cm)": 8.1,
-  "stand → loaf, avant (cm)": 4.4,
-  "sit → loaf, arrière (cm)": 10.5,
-  "sit → loaf, avant (cm)": 3.3,
+  "stand → loaf, avant (cm)": 4.5,
+  "sit → loaf, arrière (cm)": 12.6,
+  "sit → loaf, avant (cm)": 4.8,
   "loaf → stand, arrière (cm)": 3.2,
   "loaf → stand, avant (cm)": 0.7,
   "stand → curl, arrière (cm)": 9.9,
@@ -139,8 +139,8 @@
   "image en course (ms)": 1.37
  },
  "trajets": {
-  "vitesse médiane (m/s)": 0.38,
-  "vitesse de pointe (m/s)": 0.43,
+  "vitesse médiane (m/s)": 0.36,
+  "vitesse de pointe (m/s)": 0.41,
   "arrivées manquées": 0,
   "trajets abandonnés pour autre chose": 0,
   "chutes": 0,
@@ -165,10 +165,10 @@
   "courses finies par une chute (sur 20)": 2
  },
  "etages": {
-  "descendre un étage (s)": 27.7,
+  "descendre un étage (s)": 26.8,
   "descendre, dénivelé (m)": -2.83,
-  "remonter un étage (s)": 20.7,
-  "remonter, dénivelé (m)": 2.82,
+  "remonter un étage (s)": 23.1,
+  "remonter, dénivelé (m)": 2.77,
   "bords quittés sans le vouloir (sur 4)": 0
  },
  "omoplates": {
@@ -283,7 +283,7 @@
  },
  "plafonds": {
   "sauts libres essayés": 30,
-  "tête dans un plateau, au pire (cm)": 2.3,
+  "tête dans un plateau, au pire (cm)": 3.2,
   "plus haut saut libre (cm)": 15.5
  },
  "bloque": {
