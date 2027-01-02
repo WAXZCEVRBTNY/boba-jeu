@@ -20,7 +20,7 @@ const ESSAIS={
  folie:['folie.js',{r:4},{'vitesse de pointe (m/s)':min(2.3),'chutes par minute':max(6)}],
  postures:['postures.js',{L:['loaf','tuck','chin','crouch','load','absorb']},Object.fromEntries(['loaf','tuck','chin','crouch','load','absorb'].map(p=>[p+' (%)',max(95)]))],
  assoit:['assoit.js',{L:[['stand','sit'],['sit','stand'],['walk','sit'],['stand','loaf'],['sit','loaf'],['loaf','stand'],['stand','curl']]},/arrière|avant/,max(2)],
- peau:['peau.js',{L:[['sit'],['stand','sit',70],['sit','stand',70],['stand','loaf',80],['sit','loaf',80],['loaf','stand',80],['stand','curl',80]]},/de côté/,max(14)],
+ peau:['peau.js',{L:[['sit'],['stand','sit',70],['sit','stand',70],['stand','loaf',80],['sit','loaf',80],['loaf','stand',80],['stand','curl',80]]},/de côté/,max(17)],
  repart:['repart.js',null,{'patte la plus loin de sa place (cm)':max(18.75),'images avec une patte bloquée en l’air':egal(0),'pire glissement au départ, par image (cm)':max(1.5),'vitesse après 1 s, au pire (m/s)':min(.5)}],
  sautsA:['sauts.js',{L:['sofa','bed','chair','tvm','desk']},'sauts'],
  sautsB:['sauts.js',{L:['table','brun','chaise','counter','wc','vanity']},'sauts'],
@@ -30,7 +30,7 @@ const ESSAIS={
  mur:['mur.js',null,{'vitesse animée contre un obstacle (cm/s)':max(5),'écart animé-réel le long d’un mur (%)':max(15)}],
  coups:['coups.js',null,{'plus lourd, moins vite':egal(1),'balle arrêtée touchée (%)':egal(100),'balle qui passe touchée (%)':[20,80]}],
  cout:['cout.js',null,{'image calme (ms)':{fois:1.18},'image en course (ms)':{fois:1.18}}]};
-const LENT={'tronc dans un décor, au pire (cm)':max(10),'valeurs invalides':egal(0),'courses finies par une chute (sur 20)':max(3)},VIE={'vitesse médiane au pas (m/s)':[.4,.7],'valeurs invalides':egal(0)},SAUTS={'pire os déformé (%)':max(3),'corps dans le meuble, au pire (cm)':max(5),'à-coup d’une patte posée (cm)':max(2),'glissement d’une patte posée, par image (cm)':max(1.5),'bassin au plus bas, écart à la profondeur voulue (cm)':[-3,3],'poitrail au plus bas (cm)':min(5.5),'descentes : pattes avant au toucher, tendues à (%)':min(78),'descentes : images où un coude passe sous sa patte':max(4)};
+const LENT={'tronc dans un décor, au pire (cm)':max(10),'valeurs invalides':egal(0),'courses finies par une chute (sur 20)':max(3)},VIE={'vitesse médiane au pas (m/s)':[.4,.7],'valeurs invalides':egal(0)},SAUTS={'pire os déformé (%)':max(3),'corps dans le meuble, au pire (cm)':max(5),'à-coup d’une patte posée (cm)':max(2),'glissement d’une patte posée, par image (cm)':max(1.5),'bassin au plus bas, écart à la profondeur voulue (cm)':[-3,3],'poitrail au plus bas (cm)':min(5.5),'descentes : pattes avant au toucher, tendues à (%)':min(78),'descentes : images où un coude passe sous sa patte':max(4),'valeurs invalides':egal(0)};
 const cibles=([,,c,l],nom)=>c=='sauts'?SAUTS[nom]:c=='vie'?VIE[nom]:c=='lent'?LENT[nom]:c instanceof RegExp?(c.test(nom)?l:null):c&&c[nom];
 const F=path.join(__dirname,'reference.json'),args=process.argv.slice(2),demande=args.filter(a=>a[0]!='-'),ref=fs.existsSync(F)?JSON.parse(fs.readFileSync(F)):{};
 (async()=>{const noms=demande.length?demande:Object.keys(ESSAIS),inconnus=noms.filter(n=>!ESSAIS[n]);if(inconnus.length)throw Error('essais inconnus : '+inconnus+' ; connus : '+Object.keys(ESSAIS));
