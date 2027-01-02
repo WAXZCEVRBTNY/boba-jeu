@@ -60,6 +60,11 @@ const echine=(ph,v,ga)=>{const k=cl((ga??allure(v))-1,0,1),f=.325+.675*Math.cos(
  const w=k*(.72+.28*lisse(v,7,11)),h=w*(34*f+4),s=w*(1-9*f),p=plie(0,0,h,s); // la courbure se partage entre l'échine et le poitrail : sur une seule articulation, le dos faisait un angle
  return{f,h,s,c:-w*(26.7*f+1.3),dy:p.dy+k*(.055*Math.cos(2*Math.PI*(ph-.02))-.02),dz:p.dz}};
 
-racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,omoplate,plie,echine};
+/* ---------- Sauts ----------
+   G : la pesanteur du monde, la même pour elle et pour les objets. vol : durée d'un arc de hauteur h, départ et arrivée au même niveau.
+   saut : flèche h et portée L d'un saut libre lancé à la vitesse v : 15 cm à l'arrêt, 45 cm en pleine course, et la portée que donne sa vitesse pendant le vol. */
+const G=39,vol=h=>2*Math.sqrt(2*h/G),saut=v=>{const h=.62+1.18*cl(v/12,0,1);return{h,L:Math.max(.75,v*vol(h))}};
+
+racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,omoplate,plie,echine,G,vol,saut};
 if(typeof module!='undefined')module.exports=racine.ALLURE;
 })(typeof window=='undefined'?globalThis:window);

@@ -147,7 +147,7 @@ const LEVE=new Float32Array(n);let libre_=0,mode=0,sans=0,sol_=0,fond=20,stop_=0
 const FS=[[28,25,27,17,17],[8,12,17,14,15],[9,14,19,14,14],[21,20,22,13,12]];
 const tireS=(i,f,h,g)=>{const k=f*f,c=2*f,d=1/(1+c*h+k*h*h);A.subVectors(RF[i],centre(PC[i],P[i],Q[i],i)).multiplyScalar(k).addScaledVector(C.subVectors(VT[i],U[i]),c);const y0=U[i].y;U[i].addScaledVector(A,h*d);if(mode==2&&f<18){const k2=324,d2=1/(1+36*h+k2*h*h);U[i].y=y0+((RF[i].y-PC[i].y)*k2+(VT[i].y-y0)*36)*h*d2}U[i].y+=g*h; // dérapage : souple à l'horizontale, porté à la verticale
  QI.copy(Q[i]).invert().premultiply(TQ[i]);if(QI.w<0)QI.set(-QI.x,-QI.y,-QI.z,-QI.w);const s=Math.hypot(QI.x,QI.y,QI.z),a=2*Math.atan2(s,QI.w);A.set(QI.x,QI.y,QI.z).multiplyScalar(s>1e-6?a/s*k:0).addScaledVector(C.subVectors(WT[i],OM[i]),c);OM[i].addScaledVector(A,h*d)};
-function suit(h){lis();const F=FS[mode-1],m=S.mur==1?0:mode==1&&!S.air?ss(sol_,.12,.42):mode==4&&S.stT>.27?ss(S.stT,.4,.65):1,g=S.air&&mode!=3?G-31:G;for(let i=0;i<n;i++){if(i<5){RF[i].addScaledVector(VT[i],h);tireS(i,lerp(Math.min(fond,F[i]),F[i],m),h,g)}else if(!S.air||mode==3)U[i].y+=G*(mode==3?.65:.4)*h;
+function suit(h){lis();const F=FS[mode-1],m=S.mur==1?0:mode==1&&!S.air?ss(sol_,.12,.42):mode==4&&S.stT>.27?ss(S.stT,.4,.65):1,g=S.air&&mode!=3?G-ALLURE.G:G;for(let i=0;i<n;i++){if(i<5){RF[i].addScaledVector(VT[i],h);tireS(i,lerp(Math.min(fond,F[i]),F[i],m),h,g)}else if(!S.air||mode==3)U[i].y+=G*(mode==3?.65:.4)*h;
   // la surface où elle se pose la porte toujours, même un coussin ou un meuble qu'elle vient de franchir
   if(mode==1&&(S.air?S.grimpeur:sol_)&&P[0].y>(S.by||0)+.15){A.copy(BOUT[i]).applyQuaternion(Q[i]);const y=(S.by||0)-(S.bm?.12:0)+(i>4?.03:OS[i][3]*.6)-Math.min(P[i].y,P[i].y+A.y);if(y>0){const u=Math.min(9,y*24);if(U[i].y<u)U[i].y=u}}ecritV(i)}}
 const veutS=()=>{if(S.bond>0){S.bond--;return S.bk||1}if(S.air||S.flow||S.trou)return 0;if(S.stT!=null&&S.stT<.7&&S.ve<1.2&&(S.lc=='H'||S.lc=='S'))return 4;if(S.on)return 0;return S.skid>0&&S.pose=='skid'&&S.v>.6||(S.pose=='run'||S.pose=='skid')&&S.v>3.4&&Math.abs(S.slip||0)>(mode==2?.25:.5)?2:0};
@@ -163,7 +163,7 @@ function elan(dt,v){vers();for(let i=0;i<5;i++)centre(TC[i],TP[i],TQ[i],i); // J
   QI.copy(TQo[i]).invert().premultiply(TQ[i]);if(QI.w<0)QI.set(-QI.x,-QI.y,-QI.z,-QI.w);WT[i].set(QI.x,QI.y,QI.z).multiplyScalar(Math.min(2/dt,14/Math.max(1e-4,Math.hypot(QI.x,QI.y,QI.z)))*(mode==2?i<2?.35:.75:1))}
  for(let i=0;i<n;i++)TQo[i].copy(TQ[i]);
  // la détente emporte tout le corps, pattes comprises ; à la réception, rien ne l'arrête d'un coup
- DV.subVectors(VT[1],VP0);VP0.copy(VT[1]);if(S.air&&mode==1&&S.mur!=1&&DV.length()<16)for(let i=0;i<n;i++){U[i].addScaledVector(DV,i<5?.75:.85);U[i].y+=31*dt*.75;ecritV(i)}
+ DV.subVectors(VT[1],VP0);VP0.copy(VT[1]);if(S.air&&mode==1&&S.mur!=1&&DV.length()<16)for(let i=0;i<n;i++){U[i].addScaledVector(DV,i<5?.75:.85);U[i].y+=ALLURE.G*dt*.75;ecritV(i)}
  if(S.hal){const h=S.hal*1.7;S.hal=0;if(mode==3)for(const i of[0,1]){U[i].x+=Math.cos(S.yaw)*h*(i?.5:1);U[i].z-=Math.sin(S.yaw)*h*(i?.5:1);ecritV(i)}} // chaque coup de griffe la fait balancer
  sans=S.bm&&!S.air||S.grimpeur&&S.air||libre_?1:0;if(S.air){sol_=0;NU.copy(U[1])}else{if(!sol_)fond=clamp(-NU.y/(2.72*.08),14,34);sol_+=dt}if(S.mur==1||mode==4)fond=15;
  for(const p of P)if(!Number.isFinite(p.x+p.y+p.z)){rd.casse=(rd.casse||0)+1;lache();return}

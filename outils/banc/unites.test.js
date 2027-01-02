@@ -64,3 +64,6 @@ test('échine : au pas et au trot, rien',()=>{for(const v of[0,2.6,4.6,7])for(co
 test('échine : sans à-coup d’une image à l’autre',()=>{for(let i=0;i<200;i++){const a=A.echine(i/200,12),b=A.echine((i+1)/200,12),c=A.echine((i+2)/200,12);entre(Math.abs(a.h-2*b.h+c.h),0,.06)}});
 test('échine : le poitrail descend quand les pattes avant portent, de 3 cm au plus',()=>{const y=ph=>{const e=A.echine(ph,12);return e.dy+poitrail(e.h,e.s)[0]-poitrail(0,0)[0]};entre(y(.55),-.12,-.04);entre(y(.02),0,.06)});
 test('plie : arrondir le dos rapproche les deux bouts et laisse le poitrail à sa hauteur',()=>{const a=poitrail(9,0),b=poitrail(22,-8.7),d=A.plie(9,0,13,-8.7);entre(Math.abs(a[0]-(b[0]+d.dy)),0,1e-9);entre(Math.abs((a[1]-b[1])/2-d.dz),0,1e-9);assert.ok(d.dz>.01);const z=A.plie(9,0,0,0);entre(Math.abs(z.dy)+Math.abs(z.dz),0,1e-12)});
+test('saut : même pesanteur que les objets, 15 cm à l’arrêt, 45 cm lancée, et la portée que donne la vitesse pendant le vol',()=>{assert.equal(A.G,39);
+ const a=A.saut(0),p=A.saut(2.6),c=A.saut(12);entre(a.h,.6,.64);entre(a.L,.74,.76);assert.ok(p.h>.64&&p.h<1.1);entre(c.h,1.7,1.9);entre(c.L,12*2*Math.sqrt(2*c.h/39)-1e-9,12*2*Math.sqrt(2*c.h/39)+1e-9);entre(A.saut(20).h,1.7,1.9)});
+test('saut : durée de vol d’un arc de hauteur donnée',()=>{entre(A.vol(.62),.355,.36);entre(A.vol(1.8),.6,.61)});
