@@ -33,8 +33,9 @@ mus(0,'chest',[0,.74,.47],'head',[0,1.06,.8],.125,.105,.11);                    
 mu_='crane';mus(11,'head',[0,1.215,.77],'head',[0,1.205,.85],.176,.172,.06,1.08);                // crâne
 for(const[s,k]of[[1,'L'],[-1,'R']]){
  const f=s>0?1:2,h=s>0?3:4,x=v=>s*v;
- mu_='epaule';mus(f,'chest',[x(.07),.95,.27],'fu'+k,[x(.125),.77,.39],.062,.1,.08);              // omoplate
- mus(f,'fu'+k,[x(.122),.74,.4],'fl'+k,[x(.133),.45,.3],.106,.062,.03);             // bras
+ mu_='omoplate';mus(f,'chest',[x(.07),.95,.27],'fu'+k,[x(.125),.77,.39],.062,.1,.08);            // omoplate
+ mu_='garrot';mus(0,'chest',[x(.055),.78,.12],'chest',[x(.075),.775,.4],.07,.065,.14);   // bord haut de l'omoplate : enfoui au repos, il soulève la peau du dos quand la patte porte
+ mu_='epaule';mus(f,'fu'+k,[x(.122),.74,.4],'fl'+k,[x(.133),.45,.3],.106,.062,.03);             // bras
  mus(f,'fu'+k,[x(.115),.74,.27],'fl'+k,[x(.13),.48,.262],.09,.045,.07);              // triceps
  mu_='bras';mus(f+4,'fl'+k,[x(.13),.44,.295],'fp'+k,[x(.122),.155,.385],.066,.051,.014);          // avant-bras
  mus(f+4,'fp'+k,[x(.122),.155,.385],'fp'+k,[x(.122),.058,.425],.051,.058,.016);      // main
@@ -344,8 +345,8 @@ function muscles(Q){const{cur,S,pos,quat}=VIF(); // ce qui se tend, se gonfle ou
  {const q=Q[MU.ventre[0]];q.a.y-=.05*as+.01*co;q.b.y-=.045*as+.012*co;q.a.z+=.07*as;q.b.z-=.02*as;q.ra+=.05*as;q.rb+=.035*as+(.005+.016*so)*re;q.ra+=.012*so*re;q.e*=1+.12*la}
  MU.cuisse.forEach((i,k)=>{const q=Q[i];if(k%2){q.a.y-=.045*as;q.b.y-=.05*as;q.ra+=.015*as;q.rb+=.05*as}else{q.b.y-=.045*as;q.b.z+=.02*as;q.rb+=.035*as;q.ra+=.008*as}});
  for(const i of MU.pli){const q=Q[i];q.ra+=.035*as+.02*co;q.rb+=.03*as+.01*co;q.a.y-=.04*as}
- // les omoplates roulent sous la peau quand la patte porte ; le ventre se balance un temps après les hanches
- MU.epaule.forEach((i,j)=>{const q=Q[i],k=j?'R':'L',d=vB.copy(R['fu'+k]).applyMatrix4(mB[idx.chest]).sub(pos['fu'+k]).negate();q.a.addScaledVector(d,1.15)});
+ // les omoplates roulent sous la peau quand la patte porte (S.om, écrit par applyPose) ; le ventre se balance un temps après les hanches
+ MU.omoplate.forEach((i,j)=>{const q=Q[i],b=Q[MU.garrot[j]],k=j?'R':'L',o=S.om&&S.om[k],d=vB.copy(R['fu'+k]).applyMatrix4(mB[idx.chest]).sub(pos['fu'+k]).negate();if(o)d.sub(vA.set(0,o.y,o.z).applyQuaternion(quat.chest));d.multiplyScalar(1.15);q.a.add(d);if(o){vA.set(0,o.haut,o.recul).applyQuaternion(quat.chest);q.a.addScaledVector(vA,.35);d.add(vA)}b.a.add(d);b.b.add(d)}); // le corps du muscle suit à un tiers le bord haut : entier, il perçait la peau en pointe
  {const g=S.amp||0,ph=(S.ph||0)*Math.PI*2,q=Q[MU.ventre[0]],x=.014*g*Math.sin(ph-1.1)*(1-as),y=.006*g*Math.cos(ph*2-1),d=S.vb;q.a.x+=x;q.b.x+=x*.6;q.a.y+=y;q.b.y+=y*.6;
   if(d){q.a.add(d);q.b.addScaledVector(d,.75);for(const i of MU.pli){Q[i].a.addScaledVector(d,.5)}for(const i of MU.cuisse){Q[i].a.addScaledVector(d,.16);Q[i].b.addScaledVector(d,.1)}}}
  for(const i of MU.cou)for(const k of['a','b'])if(prims[i][k=='a'?'A':'B']=='head')q_h(Q[i],k);for(const i of MU.crane){Q[i].ra*=HS;Q[i].rb*=HS}

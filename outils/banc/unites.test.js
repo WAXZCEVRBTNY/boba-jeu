@@ -52,3 +52,7 @@ test('profil : ligne droite, un seul point, points confondus',()=>{
 test('virage : rotation permise, d’autant plus lente qu’elle va vite',()=>{
  assert.ok(A.virage(2,0)>=3.9);assert.ok(A.virage(12,0)<A.virage(6,0));assert.ok(12*A.virage(12,1)<=A.ADH.sol*1.35);
 });
+
+const entre=(x,a,b)=>assert.ok(x>=a&&x<=b,x+' hors de '+a+' à '+b);
+test('omoplate : elle monte sur le poitrail quand la patte porte',()=>{const p=A.omoplate(1,0,0),l=A.omoplate(0,0,0);entre(p.y-l.y,.03,.07);entre(p.haut-l.haut,.2,.3);assert.ok(A.omoplate(1,0,1).haut>p.haut+.02,'tapie, elle dépasse davantage')});
+test('omoplate : l’épaule coulisse vers le pied, le bord haut bascule à l’inverse',()=>{const a=A.omoplate(1,.45,0),r=A.omoplate(1,-.45,0);entre(a.z,.11,.15);entre(r.z,-.15,-.11);entre(A.omoplate(1,2,0).z,.11,.151);assert.ok(a.recul<-.04&&r.recul>.04);entre(Math.abs(A.omoplate(1,0,0).z),0,1e-9)});

@@ -17,9 +17,9 @@ const eq=table([[0,0],[.7,.62],[1.5,1.1],[2.2,1.5],[2.6,1.85],[3.4,2.05],[4.6,2.
 /* ---------- Allures ----------
    T : durée d'un cycle ; du : part du cycle où une patte est posée. Le pied posé recule de v·T·du sous elle : au plus ce que ses pattes peuvent parcourir. */
 const allure=v=>lisse(v,3.4,4.6)+lisse(v,7,9);
-const TP=table([[0,1.22],[1,.92],[1.5,.78],[2,.7],[2.4,.64],[3,.56],[4.6,.45]]),DP=table([[0,.66],[2,.645],[2.6,.625],[3.4,.58],[4.6,.52]]);
-const TT=table([[2,.5],[3.4,.47],[4.6,.43],[6,.4],[9,.36]]),DT=table([[2,.53],[3.4,.5],[4.6,.455],[6,.41],[9,.33]]);
-const TG=table([[5,.39],[7,.37],[9,.345],[12,.32],[14,.305]]),DG=table([[5,.38],[7,.36],[9,.31],[12,.265],[14,.25]]);
+const TP=table([[0,1.22],[1,.92],[1.5,.78],[2,.7],[2.4,.64],[3,.54],[4.6,.42]]),DP=table([[0,.66],[2,.645],[2.6,.625],[3.4,.58],[4.6,.52]]);
+const TT=table([[2,.5],[3.4,.45],[4.6,.395],[6,.36],[9,.33]]),DT=table([[2,.53],[3.4,.5],[4.6,.455],[6,.41],[9,.33]]);
+const TG=table([[5,.37],[7,.345],[9,.325],[12,.3],[14,.285]]),DG=table([[5,.38],[7,.36],[9,.31],[12,.265],[14,.25]]);
 // ga : allure en cours (0 pas, 1 trot, 2 galop) ; sans elle, celle que la vitesse appelle
 const cadence=(v,ga)=>{const but=allure(v),g=ga??but,m=(p,t,l)=>g<1?p(v)+(t(v)-p(v))*g:t(v)+(l(v)-t(v))*(g-1);return{ga:but,T:m(TP,TT,TG),du:m(DP,DT,DG)}};
 
@@ -41,6 +41,13 @@ const profil=(pts,vmax,{lat,frein,fin=0})=>{const n=pts.length,l=[0],v=Array(n).
  if(n<2)return()=>vmax;
  return s=>{let i=1;while(i<n-1&&l[i]<s-1e-9)i++;return Math.min(vmax,Math.sqrt(v[i]**2+2*frein*Math.max(0,l[i]-s)))}};
 
-racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil};
+/* ---------- Omoplate ----------
+   Chez le chat, l'omoplate tient au tronc par des muscles seulement : elle monte quand la patte porte, descend quand elle se lève,
+   et l'épaule coulisse vers le pied de 3 cm et plus, le bord haut basculant à l'inverse.
+   charge : 0 patte en l'air, 1 elle porte ; dz : avance du pied sur sa place de repos ; tapie : 0 à 1.
+   y, z : articulation de l'épaule ; haut, recul : bord haut de l'omoplate. En unités, dans le repère du poitrail. */
+const omoplate=(charge,dz,tapie=0)=>{const c=cl(charge,0,1),z=.15*Math.tanh(dz*.4/.15);return{y:-.03+.045*c,z,haut:-.01+(.27+.03*tapie)*c,recul:-.4*z}};
+
+racine.ALLURE={table,lisse,vit,eq,allure,cadence,ADH,accel,virage,profil,omoplate};
 if(typeof module!='undefined')module.exports=racine.ALLURE;
 })(typeof window=='undefined'?globalThis:window);
