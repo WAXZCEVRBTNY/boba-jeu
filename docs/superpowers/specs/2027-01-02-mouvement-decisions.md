@@ -122,6 +122,6 @@ Complète la fiche `2027-01-02-mouvement-design.md`. Chaque ligne : ce qui a ét
 - Elle peut frotter son flanc 3 s sur place dans un coin (comme avant).
 - Moteur physique de secours : une balle arrêtée manquée sur dix.
 - Hauteur des omoplates, flexion du dos, ouverture de la hanche et vitesse de la patte sont mes choix, faute de chiffres trouvés.
-- Si quelqu'un surgit à 55 cm devant elle en pleine course, elle tombe (comme avant) ; il lui faut 1,5 m pour s'arrêter.
+- Si quelqu'un surgit à 55 cm devant elle en pleine course, elle tombe 8 fois sur 8 (4 à 8 dans l'ancien jeu, près de trois fois plus lent) ; il lui faut 1,5 m pour s'arrêter.
 - Un saut peut finir dans les jambes de quelqu'un debout à l'endroit visé, 17 cm au pire (16 avant).
 - Quand quelqu'un est assis là où elle arrive sur le canapé, elle lui monte dessus d'un coup (comme avant).
