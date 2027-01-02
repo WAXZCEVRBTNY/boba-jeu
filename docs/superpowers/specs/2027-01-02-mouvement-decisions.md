@@ -102,6 +102,9 @@ Complète la fiche `2027-01-02-mouvement-design.md`. Chaque ligne : ce qui a ét
 - Un trajet bloqué par la tête à moins de 25 cm du but compte comme arrivé, sans chercher un autre chemin — l'ancien jeu renonçait au même endroit après 3 s — coût si faux : elle s'arrête 10 à 18 cm avant un but collé au mur, comme avant.
 - L'essai des postures part d'une réception neutre — la valeur dépendait du saut joué avant par la page — coût si faux : aucun.
 - Essai des objets percutés en courant : neuf chocs au lieu de trois, et deux cibles pour la bouilloire (médiane ≤ 2 m/s, pire ≤ 3,3 m/s, soit sa propre vitesse) au lieu d'un maximum de 2,7 — le même code donnait de 1,65 à 3,03 selon le hasard ; ancien jeu : 2,6 et 3,6 — coût si faux : un choc un peu fort passerait inaperçu.
+- Devant quelqu'un, elle ralentit au pas (0,55 m/s) puis le contourne, sans s'arrêter à distance comme devant un mur : elle doit pouvoir lui toucher les jambes. Le freinage ignorait les gens, que le jeu range avec les pieds de meuble, et elle tombait à chaque course vers quelqu'un d'immobile (8 fois sur 8 ; 5 à 7 dans l'ancien jeu) ; 0 maintenant — coût si faux : elle ralentit un peu tôt en croisant quelqu'un.
+- Les essais de mouvement font sortir les deux personnes, chaque folie commence dans une pièce rangée et dure quatre fois plus longtemps, un départ est refait si elle est partie flairer : tout cela faussait des mesures au hasard — coût si faux : un défaut lié aux gens n'est vu que par « gens », « vie », « folie » et les activités.
+- Essai des glissades d'un rebord : ni le sursaut (les quatre pattes s'écartent d'un coup, voulu par le jeu d'origine) ni la reprise de course ne comptent — coût si faux : un glissement pendant le sursaut passerait inaperçu.
 
 ## Défauts mineurs laissés tels quels
 
@@ -118,3 +121,6 @@ Complète la fiche `2027-01-02-mouvement-design.md`. Chaque ligne : ce qui a ét
 - Elle peut frotter son flanc 3 s sur place dans un coin (comme avant).
 - Moteur physique de secours : une balle arrêtée manquée sur dix.
 - Hauteur des omoplates, flexion du dos, ouverture de la hanche et vitesse de la patte sont mes choix, faute de chiffres trouvés.
+- Si quelqu'un surgit à 55 cm devant elle en pleine course, elle tombe (comme avant) ; il lui faut 1,5 m pour s'arrêter.
+- Un saut peut finir dans les jambes de quelqu'un debout à l'endroit visé, 17 cm au pire (16 avant).
+- Quand quelqu'un est assis là où elle arrive sur le canapé, elle lui monte dessus d'un coup (comme avant).

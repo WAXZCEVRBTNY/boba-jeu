@@ -2,19 +2,19 @@
 // Sorti de index.html par outils/module.py. Reçoit du jeu : A0, BARQ, BRU, D, DOUX, E, EV, FEN, GR, L, LIQ, N, OBJ, PAL, PCH, PE, PERS, PHY, PJ, PL, POM, RAS_, S, THREE, TWR, V, VIE, VIS, VOL, VOX, W, XE, ZL, ad, applyPose, bTenu, ball, bb, bowl1, bowl2, brainTick, cab, catB, cb, cell, claw, cloths, croqTick, cur, curioTick, cv_, dBall, dGob, dPil, dPom, dSac, dent, dot, drape, dyn, fly, fwd, glissant, heard, hour, hstart, jet, la, large, lit, lump, mem, next, noise, pDuck, palTick, pends, pendu, perch, pick, pilM, plafond, plaidSol, pm, pos, poses, pq, ps, puff, quat, recoit, restore, ribbon, ridTick, rm, rnd, rndFloor, sBruit, sScratch, sacTenu, shards, shatter, snd, solids, splash, start, step, telC, toBreak, tvU, vieTick, vigor, wx, wz (fixes) ; ADH, AIR, COUR, CP, GES, Hu, LOCO, NZ, R, RAG, RB, capsules, cat, clamp, cogne, ctl, dehTick, derape, devant, doing, eyeU, floorOK, food, headB, inBox, lerp, mood, mouthM, museau, netTick, now, opt, out, petT, plan, porteCh, ptr, ptrT, relief, room, smoothstep, uni, yawnG (lus au dernier moment par JEU_, écrits : food, petT).
 window.creeDeplacement=function(JEU_){'use strict';const{A0,BARQ,BRU,D,DOUX,E,EV,FEN,GR,L,LIQ,N,OBJ,PAL,PCH,PE,PERS,PHY,PJ,PL,POM,RAS_,S,THREE,TWR,V,VIE,VIS,VOL,VOX,W,XE,ZL,ad,applyPose,bTenu,ball,bb,bowl1,bowl2,brainTick,cab,catB,cb,cell,claw,cloths,croqTick,cur,curioTick,cv_,dBall,dGob,dPil,dPom,dSac,dent,dot,drape,dyn,fly,fwd,glissant,heard,hour,hstart,jet,la,large,lit,lump,mem,next,noise,pDuck,palTick,pends,pendu,perch,pick,pilM,plafond,plaidSol,pm,pos,poses,pq,ps,puff,quat,recoit,restore,ribbon,ridTick,rm,rnd,rndFloor,sBruit,sScratch,sacTenu,shards,shatter,snd,solids,splash,start,step,telC,toBreak,tvU,vieTick,vigor,wx,wz}=JEU_;
 // Vitesse permise par ce qu'elle a droit devant : elle voit l'obstacle, freine et s'arrête le museau à 3 cm ; de biais, elle arrive dessus doucement et le longe (ALLURE.bute).
-// Une ligne part du museau dans le sens où elle va, contre des obstacles élargis du rayon du museau, coins arrondis. Les pieds de meuble se contournent ; le bas lui passe sous le nez quand ce n'est pas le joueur qui mène.
-const MUS=.27,H={a:0,x:0,z:0,c:0,p:0};// premier obstacle de la ligne : distance, normale, cosinus (1 de face), de combien le museau y entre déjà
+// Une ligne part du museau dans le sens où elle va, contre des obstacles élargis du rayon du museau, coins arrondis. Les pieds de meuble se contournent, les gens aussi, mais devant eux elle ralentit au pas ; le bas lui passe sous le nez quand ce n'est pas le joueur qui mène.
+const MUS=.27,H={a:0,x:0,z:0,c:0,p:0,h:0};// premier obstacle de la ligne : distance, normale, cosinus (1 de face), de combien le museau y entre déjà, h : c'est quelqu'un
 const rayon=(ox,oz,ux,uz,joueur)=>{let k=7;
- for(const b of solids){if(!b.nav||b.y0>=.8||b.fin||!joueur&&(b.y1??9)<=.8)continue;
+ for(const b of solids){if(!b.nav||b.y0>=.8||b.fin&&!b.hum||!joueur&&(b.y1??9)<=.8)continue;
   let a=-1e9,z=1e9,t,q;if(Math.abs(ux)>1e-6){t=(b.x0-MUS-ox)/ux;q=(b.x1+MUS-ox)/ux;a=Math.min(t,q);z=Math.max(t,q)}else if(ox<=b.x0-MUS||ox>=b.x1+MUS)continue;
   if(Math.abs(uz)>1e-6){t=(b.z0-MUS-oz)/uz;q=(b.z1+MUS-oz)/uz;a=Math.max(a,Math.min(t,q));z=Math.min(z,Math.max(t,q))}else if(oz<=b.z0-MUS||oz>=b.z1+MUS)continue;
   if(a>=k||a>=z||z<=0)continue;a=Math.max(a,0);
   const px=ox+ux*a,pz=oz+uz*a,cx=JEU_.clamp(px,b.x0,b.x1),cz=JEU_.clamp(pz,b.z0,b.z1);let nx=px-cx,nz=pz-cz,l=Math.hypot(nx,nz);
   if(l>MUS+1e-6){/* coin : le contact est sur l'arrondi, ou n'a pas lieu */const wx_=cx-ox,wz_=cz-oz,p=wx_*ux+wz_*uz,h=wx_*wx_+wz_*wz_-p*p;if(h>=MUS*MUS)continue;a=Math.max(0,p-Math.sqrt(MUS*MUS-h));nx=ox+ux*a-cx;nz=oz+uz*a-cz;l=Math.hypot(nx,nz)}
-  if(l>1e-4){nx/=l;nz/=l}else{nx=-ux;nz=-uz}const c=-(ux*nx+uz*nz),e=a>0?a:l-MUS;if(c>.01&&e<k){k=e;H.a=a;H.x=nx;H.z=nz;H.c=c;H.p=Math.max(0,MUS-l)}}
+  if(l>1e-4){nx/=l;nz/=l}else{nx=-ux;nz=-uz}const c=-(ux*nx+uz*nz),e=a>0?a:l-MUS;if(c>.01&&e<k){k=e;H.a=a;H.x=nx;H.z=nz;H.c=c;H.p=Math.max(0,MUS-l);H.h=b.hum}}
  return k<7};
 const bute=(dt,joueur)=>{const w=Math.hypot(S.vx||0,S.vz||0),sy=Math.sin(S.yaw),cy=Math.cos(S.yaw),v=w>2.5,ux=v?S.vx/w:sy,uz=v?S.vz/w:cy,ox=S.x+sy*.68,oz=S.z+cy*.68,g=glissant(),loi=(d,c)=>ALLURE.bute(d-.3*JEU_.smoothstep(c,.8,.95),c,g,dt);
- if(!rayon(ox,oz,ux,uz,joueur))return 1e9;const c=H.c,a=H.a,s=Math.sqrt(Math.max(0,1-c*c));let m=loi(a,c);
+ if(!rayon(ox,oz,ux,uz,joueur))return 1e9;const c=H.c,a=H.a,s=Math.sqrt(Math.max(0,1-c*c));let m=loi(a,c);if(H.h)return Math.max(2.2,m);
  if(s>.2){/* puis elle longe : ce qui barre le chemin au bout (un angle de mur) la freine aussi */const q=H.p+.02,nx=H.x,nz=H.z;if(rayon(ox+ux*a+nx*q,oz+uz*a+nz*q,(ux+c*nx)/s,(uz+c*nz)/s,joueur))m=Math.min(m,loi(a+H.a,H.c)/s)}
  return m};
 return(

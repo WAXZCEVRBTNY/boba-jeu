@@ -1,3 +1,3 @@
-// Course folle : vitesse réelle au sol, chutes.
-a=>{const S=T.S,M=window.M,v=[];let chutes=0,rag=0,n=0;M.graine(a.graine||3);for(let r=0;r<(a.r||2);r++){M.neuf(-7,-4,0);T.start('folie');let px=S.x,pz=S.z;M.va(20*60,i=>{n++;if(T.RAG.on&&!rag)chutes++;rag=T.RAG.on?1:0;const u=Math.hypot(S.x-px,S.z-pz)*15;px=S.x;pz=S.z;if(!S.air&&!S.on&&!T.RAG.on&&S.pose=='run'&&u<9)v.push(u);return i>30&&T.doing!='folie'})}M.fin();
+// Course folle : vitesse réelle au sol, chutes. La pièce est rangée avant chacune.
+a=>{const S=T.S,M=window.M,v=[];let chutes=0,rag=0,n=0;M.graine(a.graine||3);for(let r=0;r<(a.r||2);r++){M.range();M.neuf(-7,-4,0);T.start('folie');let px=S.x,pz=S.z;M.va(20*60,i=>{n++;if(T.RAG.on&&!rag)chutes++;rag=T.RAG.on?1:0;const u=Math.hypot(S.x-px,S.z-pz)*15;px=S.x;pz=S.z;if(!S.air&&!S.on&&!T.RAG.on&&S.pose=='run'&&u<9)v.push(u);return i>30&&T.doing!='folie'})}M.fin();
  return{'vitesse de pointe (m/s)':M.ar(M.cent(v,.995),2),'vitesse médiane (m/s)':M.ar(M.cent(v,.5),2),'temps de course (s)':M.ar(v.length/60),'chutes par minute':M.ar(chutes/n*3600)}}
