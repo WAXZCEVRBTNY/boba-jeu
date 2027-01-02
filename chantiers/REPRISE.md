@@ -43,6 +43,11 @@ Version d'essai complète, rapatriée de l'artefact privé « Le chat dans la pi
 Six interrupteurs : image en avance (`av`), poils du dessus vers le dessous (`poi`), images compressées (`tex`), ombres à une mémoire (`omb`), lampes utiles seulement (`lam`), formes à triangles choisis (`for`). Un bouton mesure les images par seconde sur le téléphone, avec puis sans, et copie les résultats.
 **Inconnu ici** : les résultats sur le téléphone et la façon dont `essai-formes.json` a été fabriqué ; cette conversation n'a laissé aucune note dans le dossier. Les demander à l'utilisateur. `outils/livrer.py` ne copie que `index.html` et les `.js` : il faudra lui ajouter `essai-formes.json` si ce format est retenu. Puis reprendre dans le jeu seulement les changements qui gagnent, sans le panneau. Les scripts du chantier A touchent `index.html`, `humain-vie.js`, `humain-corps.js`, `humain-activites.js` : livrer A d'abord, puis reporter C dessus.
 
+## D. Mouvement de Boba (branche `claude/upbeat-lovelace-ixjtdw`, pas en ligne)
+Fait le 2 janvier 2027 dans une session en ligne, à partir de la version `1798850585-d1f6` : vitesses et allures, appuis des pattes, omoplates, dos, sauts et réceptions, façon de s’asseoir et de se coucher, coups de patte, arrêt contre un mur. Fiche, plan et décisions : `docs/superpowers/`.
+Livrer : copier les fichiers du jeu de la branche dans un chantier, essai court, `outils/livrer.py`, puis l’artefact. **`allure.js` est un fichier nouveau**, chargé par `index.html` : sans lui le jeu ne démarre pas. Si la version en ligne a changé, la fusionner d’abord dans la branche.
+Banc de mesure : `outils/banc/` (voir son LISEZMOI ; demande Node, donc une session en ligne).
+
 ## Essais
 `. outils/test/duo.sh` dans Git Bash, puis `ess NOM "window.X=…;" ESSAI PORT DOSSIER` (4 à la fois au plus, un port chacun) ; `"$PY" -X utf8 outils/test/lis.py $SC/j_NOM/rapport.json`. Sur batterie, tout va trois fois moins vite. 4 unités = 1 m.
 
