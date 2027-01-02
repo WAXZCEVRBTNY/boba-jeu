@@ -22,7 +22,7 @@ const ESSAIS={
  assoit:['assoit.js',{L:[['stand','sit'],['sit','stand'],['walk','sit'],['stand','loaf'],['sit','loaf'],['loaf','stand'],['stand','curl']]},/arrière/,max(2)],
  sautsA:['sauts.js',{L:['sofa','bed','chair','tvm','desk']},'sauts'],
  sautsB:['sauts.js',{L:['table','brun','chaise','counter','wc','vanity']},'sauts'],
- libre:['libre.js',null,{'à l’arrêt, hauteur (cm)':[14,18],'au pas, hauteur (cm)':min(16),'en course, hauteur (cm)':min(30),'à l’arrêt, pesanteur':[38,40],'en course, pesanteur':[38,40],'bond sur la balle, pesanteur':[37,41]}],
+ libre:['libre.js',null,{'à l’arrêt, hauteur (cm)':[14,18],'au pas, hauteur (cm)':min(16),'au pas, portée (cm)':min(24),'en course, hauteur (cm)':min(30),'à l’arrêt, pesanteur':[38,40],'en course, pesanteur':[38,40],'bond sur la balle, pesanteur':[37,41]}],
  plafonds:['plafonds.js',{n:10},{'sauts libres essayés':min(30),'tête dans un plateau, au pire (cm)':max(2)}],
  mur:['mur.js',null,{'vitesse animée contre un obstacle (cm/s)':max(5),'écart animé-réel le long d’un mur (%)':max(15)}],
  coups:['coups.js',null,{'plus lourd, moins vite':egal(1),'balle arrêtée touchée (%)':egal(100),'balle qui passe touchée (%)':[20,80]}],
